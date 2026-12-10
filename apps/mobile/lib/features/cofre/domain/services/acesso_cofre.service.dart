@@ -4,6 +4,7 @@ import '../../../../core/biometrics/autenticacao_biometrica.interface.dart';
 import '../../../../core/errors/app.failure.dart';
 import '../../../../core/protocol/relogio.util.dart';
 import '../enums/estado_acesso_cofre.enum.dart';
+import 'ciclo_vida_cofre.interface.dart';
 
 /// Concessão de uso do cofre; deixa de valer no instante em que o cofre bloqueia.
 final class ConcessaoAcessoCofre {
@@ -18,7 +19,7 @@ final class ConcessaoAcessoCofre {
 /// Autoridade única do bloqueio do cofre e da revogação de concessões (FLUTTER.md).
 /// Bloqueia ao ir para segundo plano e após [inatividadeMaxima] sem atividade; ao bloquear, toda concessão e
 /// toda operação em andamento passam a ser inválidas.
-class ServicoAcessoCofre {
+class ServicoAcessoCofre implements CicloVidaCofreInterface {
   ServicoAcessoCofre({
     required AutenticacaoBiometricaInterface biometria,
     required Relogio relogio,
@@ -89,9 +90,11 @@ class ServicoAcessoCofre {
 
   /// O app saiu de primeiro plano. A fiação deve chamar isto só em `paused`/`hidden`: `inactive` também
   /// ocorre com o diálogo biométrico do sistema e bloquearia o cofre no meio do próprio desbloqueio.
+  @override
   void aoIrParaSegundoPlano() => bloquear();
 
   /// Interação do usuário; reinicia o prazo de inatividade. Sem efeito com o cofre bloqueado.
+  @override
   void registrarAtividade() {
     if (!_desbloqueado || _verificarInatividade()) return;
     _marcarAtividade();
