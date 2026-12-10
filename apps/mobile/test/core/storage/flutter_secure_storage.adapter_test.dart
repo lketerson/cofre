@@ -18,7 +18,12 @@ void main() {
 
   test('grava como base64url e lê de volta os mesmos bytes', () async {
     String? guardado;
-    when(() => falso.write(key: 'k', value: any(named: 'value'))).thenAnswer((i) async {
+    when(
+      () => falso.write(
+        key: 'k',
+        value: any(named: 'value'),
+      ),
+    ).thenAnswer((i) async {
       guardado = i.namedArguments[#value] as String;
     });
     when(() => falso.read(key: 'k')).thenAnswer((_) async => guardado);
@@ -42,7 +47,12 @@ void main() {
 
   test('falhas da plataforma e valor corrompido viram ExcecaoArmazenamento sem vazar a chave', () async {
     when(() => falso.read(key: 'segredo')).thenThrow(PlatformException(code: 'x', message: 'segredo'));
-    when(() => falso.write(key: 'segredo', value: any(named: 'value'))).thenThrow(PlatformException(code: 'x'));
+    when(
+      () => falso.write(
+        key: 'segredo',
+        value: any(named: 'value'),
+      ),
+    ).thenThrow(PlatformException(code: 'x'));
     when(() => falso.delete(key: 'segredo')).thenThrow(PlatformException(code: 'x'));
     when(() => falso.read(key: 'ruim')).thenAnswer((_) async => '!!!');
 
