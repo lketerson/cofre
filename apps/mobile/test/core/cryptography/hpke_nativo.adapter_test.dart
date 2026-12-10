@@ -50,7 +50,7 @@ void main() {
     );
     final p = await servico.gerarParChaves();
     expect(p.chavePublica, [5]);
-    expect(p.chavePrivada.usar((b) => b), [6]);
+    expect(p.chavePrivada.usar(Uint8List.fromList), [6]);
     expect(p.toString(), isNot(contains('6')));
   });
 

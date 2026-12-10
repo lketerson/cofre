@@ -76,6 +76,29 @@ jobs:
           [ -x ./gradlew ] || gradle wrapper
           ./gradlew :app:testDevDebugUnitTest
 
+  android-apk:
+    name: Android (APK dev compila, inclui o hook do sodium)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.2
+          cache: true
+      - run: flutter pub get
+      # Compila a libsodium pelo build hook do pacote sodium (configure + make + NDK).
+      - run: flutter build apk --flavor dev --debug --target-platform android-arm64
+
   ios:
     name: iOS (RunnerTests no simulador)
     runs-on: macos-latest
