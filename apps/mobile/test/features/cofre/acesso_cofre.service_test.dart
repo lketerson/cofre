@@ -144,4 +144,53 @@ void main() {
     servico.registrarAtividade();
     expect(servico.estado, EstadoAcessoCofre.bloqueado);
   });
+
+  test('relógio de parede que volta >30s não impede o bloqueio por inatividade', () async {
+    final curto = ServicoAcessoCofre(
+      biometria: biometria,
+      relogio: relogio,
+      inatividadeMaxima: const Duration(milliseconds: 20),
+    );
+    addTearDown(curto.fechar);
+    await curto.desbloquear();
+    relogio.avancar(const Duration(seconds: -60));
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+    expect(curto.estado, EstadoAcessoCofre.bloqueado);
+  });
+
+  test('diferença negativa de relógio bloqueia na checagem', () async {
+    await servico.desbloquear();
+    relogio.avancar(const Duration(seconds: -5));
+    expect(servico.estado, EstadoAcessoCofre.bloqueado);
+  });
+
+  test('desbloquear com o cofre aberto não pede biometria nem invalida concessões', () async {
+    await servico.desbloquear();
+    final c = servico.adquirirConcessao();
+    biometria.resposta = false;
+    await servico.desbloquear();
+    expect(c.valida, isTrue);
+  });
+
+  test('desbloquear concorrentes compartilham a mesma autenticação', () async {
+    biometria.pendente = Completer<bool>();
+    final a = servico.desbloquear();
+    final b = servico.desbloquear();
+    expect(identical(a, b), isTrue);
+    biometria.pendente!.complete(true);
+    await Future.wait([a, b]);
+    expect(servico.estado, EstadoAcessoCofre.desbloqueado);
+  });
+
+  test('bloquear já bloqueado não invalida nada e executar descarta o resultado recusado', () async {
+    servico.bloquear();
+    await servico.desbloquear();
+    final descartados = <int>[];
+    final f = servico.executar<int>(() async {
+      servico.bloquear();
+      return 7;
+    }, descartar: descartados.add);
+    await expectLater(f, throwsA(isA<FalhaCofreBloqueado>()));
+    expect(descartados, [7]);
+  });
 }

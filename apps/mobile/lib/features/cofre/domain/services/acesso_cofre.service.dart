@@ -37,6 +37,7 @@ class ServicoAcessoCofre {
   DateTime? _ultimaAtividade;
   bool _desbloqueado = false;
   bool _fechado = false;
+  Future<void>? _desbloqueando;
 
   /// Muda a cada bloqueio/desbloqueio; incrementa também ao bloquear para invalidar o que estava pendente.
   int _geracao = 0;
@@ -48,8 +49,15 @@ class ServicoAcessoCofre {
     return _desbloqueado ? EstadoAcessoCofre.desbloqueado : EstadoAcessoCofre.bloqueado;
   }
 
-  /// Autentica e desbloqueia. Se o cofre for bloqueado (ou o serviço fechado) durante a espera, não desbloqueia.
-  Future<void> desbloquear() async {
+  /// Autentica e desbloqueia. Com o cofre já aberto, retorna sem nova biometria; chamadas concorrentes
+  /// compartilham a mesma autenticação. Se o cofre for bloqueado (ou o serviço fechado) durante a espera,
+  /// não desbloqueia.
+  Future<void> desbloquear() {
+    if (_desbloqueado) return Future.value();
+    return _desbloqueando ??= _desbloquear().whenComplete(() => _desbloqueando = null);
+  }
+
+  Future<void> _desbloquear() async {
     final geracao = _geracao;
     final ok = await _biometria.autenticar();
     if (!ok) {
@@ -68,14 +76,19 @@ class ServicoAcessoCofre {
   void bloquear() {
     _timer?.cancel();
     _timer = null;
+    if (!_desbloqueado) {
+      // Já bloqueado: só invalida um desbloqueio em andamento; nada mais mudou.
+      if (_desbloqueando != null) _geracao++;
+      return;
+    }
     _geracao++;
-    if (!_desbloqueado) return;
     _desbloqueado = false;
     _ultimaAtividade = null;
     if (!_fechado) _controlador.add(EstadoAcessoCofre.bloqueado);
   }
 
-  /// O app saiu de primeiro plano.
+  /// O app saiu de primeiro plano. A fiação deve chamar isto só em `paused`/`hidden`: `inactive` também
+  /// ocorre com o diálogo biométrico do sistema e bloquearia o cofre no meio do próprio desbloqueio.
   void aoIrParaSegundoPlano() => bloquear();
 
   /// Interação do usuário; reinicia o prazo de inatividade. Sem efeito com o cofre bloqueado.
@@ -91,7 +104,11 @@ class ServicoAcessoCofre {
   }
 
   /// Roda [operacao] e descarta o resultado (lançando [FalhaCofreBloqueado]) se o cofre bloquear durante a espera.
-  Future<T> executar<T>(Future<T> Function() operacao) async {
+  /// Se o resultado carrega segredos, passe [descartar] para zerá-los quando ele for recusado.
+  ///
+  /// Atenção: [FalhaCofreBloqueado] vinda daqui após a operação já ter produzido efeito (ex.: gravou algo)
+  /// é falha de entrega do resultado, não de execução; o chamador não deve repetir a operação às cegas.
+  Future<T> executar<T>(Future<T> Function() operacao, {void Function(T resultado)? descartar}) async {
     _exigirDesbloqueado();
     final geracao = _geracao;
     final T resultado;
@@ -104,6 +121,7 @@ class ServicoAcessoCofre {
       rethrow;
     }
     if (geracao != _geracao || !_desbloqueado) {
+      descartar?.call(resultado);
       throw const FalhaCofreBloqueado();
     }
     return resultado;
@@ -122,11 +140,13 @@ class ServicoAcessoCofre {
     }
   }
 
-  /// Confere o relógio injetado além do Timer, que pode atrasar com o app suspenso. Retorna `true` se bloqueou.
+  /// Reforço ao Timer para o app suspenso (Timer pausado): confere o relógio injetado. Retorna `true` se bloqueou.
   bool _verificarInatividade() {
     final ultima = _ultimaAtividade;
     if (!_desbloqueado || ultima == null) return false;
-    if (_relogio.agoraUtc().difference(ultima) < inatividadeMaxima) return false;
+    final decorrido = _relogio.agoraUtc().difference(ultima);
+    // Relógio de parede que voltou (negativo) é tratado como expirado: na dúvida, bloqueia.
+    if (!decorrido.isNegative && decorrido < inatividadeMaxima) return false;
     bloquear();
     return true;
   }
@@ -134,6 +154,7 @@ class ServicoAcessoCofre {
   void _marcarAtividade() {
     _ultimaAtividade = _relogio.agoraUtc();
     _timer?.cancel();
-    _timer = Timer(inatividadeMaxima, _verificarInatividade);
+    // O Timer é monotônico: seu disparo bloqueia direto, sem depender do relógio de parede.
+    _timer = Timer(inatividadeMaxima, bloquear);
   }
 }
