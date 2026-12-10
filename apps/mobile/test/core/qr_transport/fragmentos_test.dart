@@ -72,7 +72,7 @@ void main() {
       expect(() => MontadorFragmentos().adicionar(ruim), throwsA(isA<ExcecaoProtocolo>()), reason: ruim);
     }
     expect(
-      () => CodificadorFragmentos.codificar(_bytes(2000), idTransferencia: id, tamanhoCarga: 1),
+      () => CodificadorFragmentos.codificar(Uint8List(1024 * 1024 + 1), idTransferencia: id),
       throwsA(isA<ExcecaoProtocolo>()),
     );
   });
