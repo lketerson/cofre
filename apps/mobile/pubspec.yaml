@@ -17,6 +17,7 @@ dependencies:
   material_ui: 1.1.0
   mobile_scanner: ^7.5.0
   qr_flutter: ^4.1.0
+  sqlite3: 3.9.3
 
 dev_dependencies:
   flutter_test:
@@ -29,3 +30,8 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlcipher
