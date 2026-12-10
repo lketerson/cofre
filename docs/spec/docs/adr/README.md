@@ -20,5 +20,6 @@ Aceito = requisito explícito ou princípio dos artigos; proposto = necessita va
 - [018 — Release](018.md) — proposto — gate de segurança
 
 - [019 — Nomenclatura PT-BR](019.md) — aceito
+- [020 — HPKE no TypeScript](020.md) — proposto
 
 ADRs anteriores preservam nomes históricos de contratos; ADR-019 prevalece na nomenclatura atual.
