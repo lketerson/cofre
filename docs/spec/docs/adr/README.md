@@ -21,4 +21,6 @@ Aceito = requisito explícito ou princípio dos artigos; proposto = necessita va
 
 - [019 — Nomenclatura PT-BR](019.md) — aceito
 
+- [021 — Contrato do POC do relay de login](021.md) — proposto
+
 ADRs anteriores preservam nomes históricos de contratos; ADR-019 prevalece na nomenclatura atual.
