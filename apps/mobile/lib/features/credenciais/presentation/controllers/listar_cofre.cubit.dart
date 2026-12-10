@@ -11,6 +11,7 @@ class ListarCofreCubit extends Cubit<EstadoBase<List<ResumoCredencial>>> {
   final ListarCredenciaisUseCase _listar;
 
   Future<void> carregar() async {
+    if (state is EstadoCarregando<List<ResumoCredencial>>) return;
     emit(const EstadoCarregando());
     try {
       final resumos = await _listar.executar();

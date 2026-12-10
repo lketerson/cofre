@@ -7,7 +7,7 @@ class ExcluirCredencialUseCase {
   final RepositorioCredencialInterface _repositorio;
 
   Future<void> executar(String id) async {
-    if (await _repositorio.obter(id) == null) throw const FalhaCredencialNaoEncontrada();
+    if (!await _repositorio.existe(id)) throw const FalhaCredencialNaoEncontrada();
     await _repositorio.excluir(id);
   }
 }

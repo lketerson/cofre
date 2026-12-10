@@ -1,7 +1,7 @@
 import 'package:cofre/features/credenciais/domain/entities/credencial.entity.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'apoio.dart';
+import 'apoio.fake.dart';
 
 void main() {
   test('toString de campo e credencial não vaza o segredo', () {

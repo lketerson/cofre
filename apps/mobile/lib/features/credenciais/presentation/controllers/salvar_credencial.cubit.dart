@@ -6,6 +6,7 @@ import '../../domain/entities/campo_credencial.entity.dart';
 import '../../domain/usecases/salvar_credencial.usecase.dart';
 
 /// O sucesso carrega só o ID da credencial salva; segredos ficam fora do estado.
+/// Este cubit é dono dos `ValorSecreto` de `campos`: descarta todos ao terminar, com sucesso ou falha.
 class SalvarCredencialCubit extends Cubit<EstadoBase<String>> {
   SalvarCredencialCubit(this._salvar) : super(const EstadoInicial());
 
@@ -26,6 +27,10 @@ class SalvarCredencialCubit extends Cubit<EstadoBase<String>> {
       if (!isClosed) emit(EstadoErro(falha));
     } on Object {
       if (!isClosed) emit(const EstadoErro(FalhaDesconhecida()));
+    } finally {
+      for (final c in campos) {
+        c.segredo.descartar();
+      }
     }
   }
 }

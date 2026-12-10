@@ -5,6 +5,9 @@ import '../repositories/credencial.repository.interface.dart';
 
 /// Credenciais cuja lista de origens contém exatamente a origem pedida (base do preenchimento, #21).
 /// Subdomínio, porta diferente ou HTTP não casam.
+///
+/// Posse dos segredos: as credenciais devolvidas trazem cópias de `ValorSecreto`; o chamador as
+/// descarta (`segredo.descartar()`) assim que terminar de usar. As que não casam são descartadas aqui.
 class BuscarCredenciaisPorOrigemUseCase {
   const BuscarCredenciaisPorOrigemUseCase(this._repositorio);
 
@@ -14,9 +17,16 @@ class BuscarCredenciaisPorOrigemUseCase {
     final alvo = NormalizadorOrigem.normalizar(origem);
     if (alvo == null) throw const FalhaOrigemInvalida();
     final todas = await _repositorio.listar();
-    return [
-      for (final c in todas)
-        if (c.origensPermitidas.contains(alvo)) c,
-    ];
+    final casadas = <Credencial>[];
+    for (final c in todas) {
+      if (c.origensPermitidas.contains(alvo)) {
+        casadas.add(c);
+      } else {
+        for (final campo in c.campos) {
+          campo.segredo.descartar();
+        }
+      }
+    }
+    return casadas;
   }
 }

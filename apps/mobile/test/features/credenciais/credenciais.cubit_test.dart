@@ -15,7 +15,7 @@ import 'package:cofre/features/credenciais/presentation/controllers/listar_cofre
 import 'package:cofre/features/credenciais/presentation/controllers/salvar_credencial.cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'apoio.dart';
+import 'apoio.fake.dart';
 
 /// Repositório que trava em `listar`/`salvar`/`obter` até o teste liberar, para simular fechar durante o await.
 class _RepoLento extends RepositorioCredencialMemoria {
@@ -28,9 +28,27 @@ class _RepoLento extends RepositorioCredencialMemoria {
   }
 
   @override
+  Future<List<ResumoCredencial>> listarResumos() async {
+    await _espera();
+    return super.listarResumos();
+  }
+
+  @override
   Future<List<Credencial>> listar() async {
     await _espera();
     return super.listar();
+  }
+
+  @override
+  Future<bool> existe(String id) async {
+    await _espera();
+    return super.existe(id);
+  }
+
+  @override
+  Future<ResumoCredencial?> obterResumo(String id) async {
+    await _espera();
+    return super.obterResumo(id);
   }
 
   @override
@@ -89,6 +107,36 @@ void main() {
     });
   });
 
+  test('ListarCofreCubit ignora carregar reentrante enquanto carrega', () async {
+    final r = _RepoLento();
+    final cubit = ListarCofreCubit(ListarCredenciaisUseCase(r));
+    final emitidos = <EstadoBase<List<ResumoCredencial>>>[];
+    final sub = cubit.stream.listen(emitidos.add);
+    final f1 = cubit.carregar();
+    final f2 = cubit.carregar();
+    r.liberar.complete();
+    await Future.wait([f1, f2]);
+    await Future<void>.delayed(Duration.zero);
+    await sub.cancel();
+    await cubit.close();
+    expect(emitidos.whereType<EstadoCarregando<List<ResumoCredencial>>>(), hasLength(1));
+    expect(emitidos.whereType<EstadoSucesso<List<ResumoCredencial>>>(), hasLength(1));
+  });
+
+  test('SalvarCredencialCubit descarta os segredos dos campos após salvar (sucesso e falha)', () async {
+    final cubit = SalvarCredencialCubit(_salvar(RepositorioCredencialMemoria()));
+    final ok = campoFicticio();
+    await cubit.salvar(nome: 'A', origensPermitidas: ['https://a.com'], campos: [ok]);
+    expect(cubit.state, isA<EstadoSucesso<String>>());
+    expect(ok.segredo.usar((b) => b.every((x) => x == 0)), isTrue);
+
+    final falha = campoFicticio(id: 'c2');
+    await cubit.salvar(nome: '', origensPermitidas: ['https://a.com'], campos: [falha]);
+    expect(cubit.state, isA<EstadoErro<String>>());
+    expect(falha.segredo.usar((b) => b.every((x) => x == 0)), isTrue);
+    await cubit.close();
+  });
+
   group('SalvarCredencialCubit', () {
     blocTest<SalvarCredencialCubit, EstadoBase<String>>(
       'sucesso carrega só o ID',
@@ -105,7 +153,7 @@ void main() {
     blocTest<SalvarCredencialCubit, EstadoBase<String>>(
       'validação falha vira EstadoErro',
       build: () => SalvarCredencialCubit(_salvar(RepositorioCredencialMemoria())),
-      act: (c) => c.salvar(nome: '', origensPermitidas: [], campos: []),
+      act: (c) => c.salvar(nome: '', origensPermitidas: ['https://a.com'], campos: []),
       expect: () => [
         isA<EstadoCarregando<String>>(),
         isA<EstadoErro<String>>().having((e) => e.falha, 'falha', isA<FalhaCredencialInvalida>()),
@@ -117,7 +165,7 @@ void main() {
       final cubit = SalvarCredencialCubit(_salvar(r));
       final emitidos = <EstadoBase<String>>[];
       final sub = cubit.stream.listen(emitidos.add);
-      final f = cubit.salvar(nome: 'A', origensPermitidas: [], campos: []);
+      final f = cubit.salvar(nome: 'A', origensPermitidas: ['https://a.com'], campos: []);
       await Future<void>.delayed(Duration.zero);
       await cubit.close();
       r.liberar.complete();
@@ -140,7 +188,7 @@ void main() {
 
     test('exclui e emite o ID; fechar durante o await não emite', () async {
       final repo = RepositorioCredencialMemoria();
-      final id = await _salvar(repo).executar(nome: 'A', origensPermitidas: [], campos: []);
+      final id = await _salvar(repo).executar(nome: 'A', origensPermitidas: ['https://a.com'], campos: []);
       final ok = ExcluirCredencialCubit(ExcluirCredencialUseCase(repo));
       await ok.excluir(id);
       expect((ok.state as EstadoSucesso<String>).dados, id);

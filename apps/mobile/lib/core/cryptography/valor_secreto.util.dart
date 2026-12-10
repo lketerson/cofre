@@ -9,8 +9,23 @@ final class ValorSecreto {
 
   int get tamanho => _bytes.length;
 
-  /// Acesso explícito e com escopo; o chamador não guarda a referência.
-  R usar<R>(R Function(Uint8List bytes) acao) => acao(Uint8List.view(_bytes.buffer));
+  /// Acesso explícito e com escopo: [acao] recebe uma cópia, zerada ao terminar (inclusive se a ação
+  /// for assíncrona), então mexer nela não altera o valor e guardá-la não vaza o segredo.
+  R usar<R>(R Function(Uint8List bytes) acao) {
+    final copia = Uint8List.fromList(_bytes);
+    try {
+      final r = acao(copia);
+      if (r is Future) {
+        r.whenComplete(() => copia.fillRange(0, copia.length, 0)).ignore();
+      } else {
+        copia.fillRange(0, copia.length, 0);
+      }
+      return r;
+    } catch (_) {
+      copia.fillRange(0, copia.length, 0);
+      rethrow;
+    }
+  }
 
   /// Melhor esforço: sobrescreve a cópia interna.
   void descartar() => _bytes.fillRange(0, _bytes.length, 0);
