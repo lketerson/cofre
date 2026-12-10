@@ -25,7 +25,7 @@ Aceito = requisito explícito ou princípio dos artigos; proposto = necessita va
 - [021 — Contrato do POC do relay de login](021.md) — proposto
 - [022 — HPKE no Dart: pqforge](022.md) — proposto
 - [023 — QR animado: qr_flutter](023.md) — proposto
-- [024 — Armazenamento local criptografado: sqlite3 + SQLCipher](024.md) — proposto
-- [025 — Backup criptografado: Argon2id + XChaCha20-Poly1305 (sodium)](025.md) — proposto
+- [024 — Armazenamento local criptografado: sqlite3 + SQLCipher](024.md) — aceito
+- [025 — Backup criptografado: Argon2id + XChaCha20-Poly1305 (sodium)](025.md) — aceito
 
 ADRs anteriores preservam nomes históricos de contratos; ADR-019 prevalece na nomenclatura atual.
