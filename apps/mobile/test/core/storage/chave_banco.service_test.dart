@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:cofre/core/errors/app.exception.dart';
 import 'package:cofre/core/storage/chave_banco.service.dart';
 import 'package:cofre/core/storage/seguro.storage.interface.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -32,5 +33,12 @@ void main() {
     final a = Uint8List.fromList(await s.obterOuCriar());
     await s.apagar();
     expect(await s.obterOuCriar(), isNot(a));
+  });
+
+  test('chave guardada com tamanho errado lança e não é sobrescrita', () async {
+    final arm = _Memoria()..mapa['banco_local.chave.v1'] = Uint8List.fromList([1, 2, 3]);
+    final s = ServicoChaveBanco(armazenamento: arm, fonte: FonteFalsa());
+    await expectLater(s.obterOuCriar(), throwsA(isA<ExcecaoArmazenamento>()));
+    expect(arm.mapa['banco_local.chave.v1'], [1, 2, 3]);
   });
 }
