@@ -22,10 +22,11 @@ class _RepositorioSemEspaco extends RepositorioCredencialMemoria {
   int chamadas = 0;
   int falharNa = 0;
 
+  /// A gravação do lote falha (o repositório garante tudo-ou-nada; o rollback real é testado com SQLCipher).
   @override
-  Future<void> salvar(Credencial credencial) async {
+  Future<void> salvarLote(List<Credencial> credenciais) async {
     if (++chamadas == falharNa) throw const FileSystemException('No space left on device', '', OSError('', 28));
-    return super.salvar(credencial);
+    return super.salvarLote(credenciais);
   }
 }
 
@@ -268,7 +269,7 @@ void main() {
   group('sem espaço no armazenamento: a importação é desfeita por inteiro', () {
     test('cofre vazio: nada sobra', () async {
       final arquivo = await exportar();
-      final cheio = _RepositorioSemEspaco()..falharNa = 2;
+      final cheio = _RepositorioSemEspaco()..falharNa = 1;
       final s = ServicoBackup(cheio, sodium, FonteFalsa(), memKiB: CabecalhoBackup.memKiBMin, iteracoes: 2);
       await expectLater(s.importar(arquivo, _senha), _falha(MotivoFalhaBackup.armazenamento));
       expect(await cheio.listarResumos(), isEmpty);
@@ -281,7 +282,7 @@ void main() {
       await cheio.salvar(_cred('id-3', 'outro-local'));
       cheio
         ..chamadas = 0
-        ..falharNa = 2;
+        ..falharNa = 1;
       final s = ServicoBackup(cheio, sodium, FonteFalsa(), memKiB: CabecalhoBackup.memKiBMin, iteracoes: 2);
       await expectLater(
         s.importar(arquivo, _senha, politica: PoliticaConflito.substituir),

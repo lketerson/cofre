@@ -20,5 +20,9 @@ abstract interface class RepositorioCredencialInterface {
   /// Cria ou substitui pelo [Credencial.id]; o repositório guarda cópia e não assume os segredos recebidos.
   Future<void> salvar(Credencial credencial);
 
+  /// Cria ou substitui todas numa transação única: se qualquer uma falhar, nenhuma alteração fica.
+  /// Mesmas regras de [salvar] sobre cópias dos segredos.
+  Future<void> salvarLote(List<Credencial> credenciais);
+
   Future<void> excluir(String id);
 }
