@@ -16,6 +16,14 @@ class ArmazenamentoSeguroFlutter implements ArmazenamentoSeguroInterface {
             iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock_this_device),
           );
 
+  /// Perfil da chave do banco (ADR-024): no Android o Keystore exige biometria a cada acesso; no iOS a
+  /// chave só existe com o aparelho desbloqueado e nunca migra para outro aparelho nem para backup.
+  ArmazenamentoSeguroFlutter.paraChaveBanco()
+    : _armazenamento = const FlutterSecureStorage(
+        aOptions: AndroidOptions.biometric(enforceBiometrics: true),
+        iOptions: IOSOptions(accessibility: KeychainAccessibility.unlocked_this_device),
+      );
+
   final FlutterSecureStorage _armazenamento;
 
   @override
