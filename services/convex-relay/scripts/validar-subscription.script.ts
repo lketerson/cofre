@@ -8,7 +8,12 @@ import { anyApi } from "convex/server";
 const urlCloud = process.env.CONVEX_URL ?? process.env.WXT_CONVEX_URL;
 const urlSite = process.env.CONVEX_SITE_URL;
 if (!urlCloud || !urlSite) throw new Error("defina CONVEX_URL (ou WXT_CONVEX_URL) e CONVEX_SITE_URL");
-if (process.env.CONVEX_DEPLOYMENT?.startsWith("prod")) throw new Error("recusado: deployment de produção");
+// Só roda contra dev: exige CONVEX_DEPLOYMENT "dev:..." e recusa a URL de produção, se conhecida.
+if (!process.env.CONVEX_DEPLOYMENT?.startsWith("dev"))
+  throw new Error("recusado: exige CONVEX_DEPLOYMENT começando com dev");
+const urlProd = process.env.CONVEX_URL_PROD;
+if (urlProd && [urlCloud, urlSite].some((u) => u.replace(/\/$/, "") === urlProd.replace(/\/$/, "")))
+  throw new Error("recusado: URL de produção");
 
 const b64 = (n: number) => randomBytes(n).toString("base64url");
 const sessionId = b64(22);
