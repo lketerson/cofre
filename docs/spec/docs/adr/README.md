@@ -23,5 +23,6 @@ Aceito = requisito explícito ou princípio dos artigos; proposto = necessita va
 - [020 — HPKE no TypeScript](020.md) — proposto
 
 - [021 — Contrato do POC do relay de login](021.md) — proposto
+- [022 — HPKE no Dart: pqforge](022.md) — proposto
 
 ADRs anteriores preservam nomes históricos de contratos; ADR-019 prevalece na nomenclatura atual.
