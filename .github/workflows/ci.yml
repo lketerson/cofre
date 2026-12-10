@@ -23,6 +23,8 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm audit
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test
@@ -42,5 +44,17 @@ jobs:
           flutter-version: 3.50.2
           cache: true
       - run: flutter pub get
+      - run: dart format --set-exit-if-changed -o none .
       - run: flutter analyze
       - run: flutter test
+
+  segredos:
+    name: Varredura de segredos (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

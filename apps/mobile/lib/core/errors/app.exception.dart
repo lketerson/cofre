@@ -13,6 +13,22 @@ class ExcecaoRede extends ExcecaoApp {
   const ExcecaoRede({super.causaSegura}) : super('rede');
 }
 
+class ExcecaoTempoLimite extends ExcecaoApp {
+  const ExcecaoTempoLimite({super.causaSegura}) : super('tempo_limite');
+}
+
+class ExcecaoArmazenamento extends ExcecaoApp {
+  const ExcecaoArmazenamento({super.causaSegura}) : super('armazenamento');
+}
+
+class ExcecaoCriptografia extends ExcecaoApp {
+  const ExcecaoCriptografia({super.causaSegura}) : super('criptografia');
+}
+
+class ExcecaoProtocolo extends ExcecaoApp {
+  const ExcecaoProtocolo({super.causaSegura}) : super('protocolo');
+}
+
 class ExcecaoDecodificacao extends ExcecaoApp {
   const ExcecaoDecodificacao({super.causaSegura}) : super('decodificacao');
 }

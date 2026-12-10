@@ -1,0 +1,31 @@
+{
+  "descricao": "Vetores de NormalizadorOrigem. esperado null = recusar. idna: true = só o TS converte (o Dart recusa host não ASCII).",
+  "casos": [
+    { "entrada": "https://exemplo.com", "esperado": "https://exemplo.com" },
+    { "entrada": "https://Exemplo.COM/login?x=1#y", "esperado": "https://exemplo.com" },
+    { "entrada": "https://exemplo.com:443/", "esperado": "https://exemplo.com" },
+    { "entrada": "https://exemplo.com:8443/a", "esperado": "https://exemplo.com:8443" },
+    { "entrada": "https://conta.exemplo.com", "esperado": "https://conta.exemplo.com" },
+    { "entrada": "https://127.0.0.1", "esperado": "https://127.0.0.1" },
+    { "entrada": "http://exemplo.com", "esperado": null },
+    { "entrada": "ftp://exemplo.com", "esperado": null },
+    { "entrada": "javascript:alert(1)", "esperado": null },
+    { "entrada": "https://usuario:senha@exemplo.com", "esperado": null },
+    { "entrada": "https://usuario@exemplo.com", "esperado": null },
+    { "entrada": "https://exemplo.com.", "esperado": null },
+    { "entrada": "https://", "esperado": null },
+    { "entrada": "exemplo.com", "esperado": null },
+    { "entrada": "", "esperado": null },
+    { "entrada": "https://ex%61mplo.com", "esperado": null },
+    { "entrada": "https://exämplo.com", "esperado": "https://xn--exmplo-cua.com", "idna": true },
+    { "entrada": "https://xn--exmplo-cua.com", "esperado": "https://xn--exmplo-cua.com" }
+  ],
+  "comparacoes": [
+    { "a": "https://exemplo.com", "b": "https://exemplo.com:443/x", "iguais": true },
+    { "a": "https://exemplo.com", "b": "https://conta.exemplo.com", "iguais": false },
+    { "a": "https://exemplo.com", "b": "https://exemplo.com.evil.com", "iguais": false },
+    { "a": "https://exemplo.com", "b": "https://exemplo.com:8443", "iguais": false },
+    { "a": "https://exemplo.com", "b": "http://exemplo.com", "iguais": false },
+    { "a": "http://exemplo.com", "b": "http://exemplo.com", "iguais": false }
+  ]
+}
