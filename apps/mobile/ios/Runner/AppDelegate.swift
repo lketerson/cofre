@@ -13,5 +13,6 @@ import UIKit
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     HpkeCanal.registrar(messenger: engineBridge.applicationRegistrar.messenger())
+    ExclusaoBackupCanal.registrar(messenger: engineBridge.applicationRegistrar.messenger())
   }
 }
