@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Espelho dos tokens de packages/design-system/tokens.css (tema claro e escuro).
 abstract final class CoresCofre {
