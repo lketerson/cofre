@@ -21,13 +21,6 @@
       "env": {
         "API_TOKEN": "${HOSTINGER_KEY}"
       }
-    },
-    "github": {
-      "type": "http",
-      "url": "https://api.githubcopilot.com/mcp/",
-      "headers": {
-        "Authorization": "Bearer ${GITHUB_PESSOAL}"
-      }
     }
   }
 }
