@@ -6,6 +6,11 @@ on:
     paths-ignore:
       - "docs/**"
 
+# Só PRs para dev/main (nunca push de branch de trabalho ou sync/*); um push novo no PR cancela a execução anterior.
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   typescript:
     name: TypeScript (website, extensão, convex, e-mails)

@@ -24,6 +24,16 @@ O workspace pnpm cobre só o TypeScript. O Flutter fica fora dele (`apps/mobile`
 - Branch `main` → produção (cofre.lketerson.com, Convex prod). Branch `dev` → dev (dev-cofre.lketerson.com, Convex dev).
 - Local: `.env.dev.local` e `.env.prod.local` na raiz (modelo em `.env.example`). Perfis "Dev"/"Prod" no VS Code.
 
+## Branches
+
+- `dev` é permanente e é a branch padrão: todo trabalho de dev chega nela. `main` só recebe promoção `dev` → `main`.
+- Cada entrega nasce numa branch de trabalho (ex.: `feat/login`) saída de `dev`.
+- As entregas prontas são agregadas numa branch `sync/<lote>` (ex.: `sync/2026-12-lote1`), e abre-se **um** PR
+  `sync/*` → `dev` por lote. Não abrir PR de branch de trabalho direto para `dev`.
+- Promoção para produção: PR `dev` → `main` (merge commit; não apagar `dev`).
+- CI (GitHub Actions) roda só em PR com base `dev` ou `main`; push em branch de trabalho ou `sync/*` não roda CI.
+  O deploy do Convex roda no push em `dev`/`main` que mexe em `services/convex-relay/`.
+
 ## Regras invioláveis
 
 - Nunca usar credenciais reais em testes, logs, prompts, screenshots ou fixtures.

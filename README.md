@@ -33,6 +33,12 @@ pnpm dev                          # website em http://localhost:3000
 No VS Code, os perfis **Dev** e **Prod** (Run and Debug) sobem o website, o app e a extensão apontando para o Convex
 de cada ambiente. Detalhes em [`AGENTS.md`](AGENTS.md).
 
+## Fluxo de branches
+
+`feat/*` (trabalho) → `sync/<lote>` (agrega o lote) → PR para `dev` → PR de promoção `dev` → `main`.
+`dev` é a branch padrão e vai para o ambiente de dev; `main` é produção. O CI só roda nos PRs para `dev` e `main`.
+Detalhes em [`AGENTS.md`](AGENTS.md#branches).
+
 ## Licença
 
 [PolyForm Noncommercial 1.0.0](LICENSE). Uso comercial não é permitido sem autorização.
