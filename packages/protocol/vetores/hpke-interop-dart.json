@@ -1,5 +1,5 @@
 {
-  "descricao": "Selagens feitas pelo nativo do Android (Tink) para o TS abrir: RFC 9180 base, kem 0x0020 / kdf 0x0001 / aead 0x0002. Chaves de teste geradas, dados fictícios. Valores em hex; o TS abre (chavePrivada, enc, ct, info; aad sempre vazio) e confere pt.",
+  "descricao": "Selagens feitas pelo nativo do Android (Tink) pelo canal cofre/hpke, no aparelho, para o TS abrir: RFC 9180 base, kem 0x0020 / kdf 0x0001 / aead 0x0002. Chaves de teste geradas, dados fictícios. Valores em hex; o TS abre (chavePrivada, enc, ct, info; aad sempre vazio) e confere pt.",
   "suite": {
     "mode": 0,
     "kem_id": 32,
@@ -9,30 +9,30 @@
   "casos": [
     {
       "nome": "login_request",
-      "chavePrivada": "f74d45ffa844f0eca3267fcc40997962fabf30550d8b978f8c6c4a625f44a9b6",
-      "chavePublica": "7e7a62e0b1fa9bbd4b065979db0c8e6b8cc3ecaefd90ab472b66a21649b0fc74",
+      "chavePrivada": "cff9657323215bd3f103295bd89a836e2320420b175d58d82219dfead2b668bf",
+      "chavePublica": "806d7c28ee149f786cddeae713d0995064260ad0162787a51a3c9b83bccdaa3f",
       "info": "636f6672652f6c6f67696e2f76317c73657373616f2d66696374696369612d30303032",
       "pt": "7b226368616c6c656e6765223a226465736166696f2d666963746963696f2d3432227d",
-      "enc": "1c575e7f53408e907bb65e4a7047402293cb21d1d1ded91f9627ff64c969cd08",
-      "ct": "b4cc9fd16e3a4177de6b9aab359de3298d1dd93584de724bc6ad5d9352da8e875ea4a35a58ad592846eea987ca2e333d3b1568"
+      "enc": "f5df89cb692b47971a262fcae2b2633cbaab30906fb9a6f7f93f1f41e2fbc848",
+      "ct": "6833e77bc11e52991971e0a29b1650dd81bc1aea55056b37c5ead05287d5f668b96dfd914fbd990788d36e911b03284c4dd0d6"
     },
     {
       "nome": "pt_acentuado",
-      "chavePrivada": "af7bc2b946a43c5a61d04f1ee82b026fcdc8b75974750f7d98d430a0b98f3ab2",
-      "chavePublica": "27adccf4f09e6e45985b7af7ba416f70f61de9f29f5339ba7802b20e3c899960",
+      "chavePrivada": "5f3f28a4bb3ded59da21cae20b4b78026b1410f5490530097d57ff702bc61bab",
+      "chavePublica": "f54a54d70ecc66519f5328748207621950c1dc851153fbc73f94bb9b7492c13d",
       "info": "636f6672652f6c6f67696e2f7631",
       "pt": "6461646f2066696374c3ad63696f206163656e747561646f3a2061c3a7c3a36f",
-      "enc": "a3a444ad6cbc41dcd49ab64a8c72a21798d7208d1d4690cc67fc3f1a68431901",
-      "ct": "5d59ed3a5cc83b09f3b3ffc82ddbaab2fe0343496216785b20d2ee5b2be2581e1cc08380d843d777ba12b642830c5a13"
+      "enc": "2d678e95ee7f85f181fdb6d14847629345fba93461430a0cbd8d0551de1afd5f",
+      "ct": "9a8055759d48b009e926d783c18f936c855a6985ad339120d35d3d553d86771f5c3847ee63a10a3786015ea8c7ca471c"
     },
     {
       "nome": "pt_vazio",
-      "chavePrivada": "5761c964a526d5b77b210b87498de186faa87ddae98c8338c23d4009c5ca9894",
-      "chavePublica": "39ecf8b70ac7b5ac85b1ed75ccb277cbfc4dfb9d5d358d662d155ac4d0583a31",
+      "chavePrivada": "2fe525944bf2da36478ca0ef0099999aa02625e16a725f626bca9b7263f00eac",
+      "chavePublica": "8b9132c85b7ca64a1b7bc16922e8d27cb700915c16c21fdf1319563ced8a9054",
       "info": "636f6672652f7465737465",
       "pt": "",
-      "enc": "99e52369476d08806672384db17c578aab15376b46b867de223f5e018058d276",
-      "ct": "5cc022928ef8a3a3382a45f5098eea9a"
+      "enc": "2ce0a3a07cd1f0c39f89d4455009f8dde41e3e45939773417201484c212ba631",
+      "ct": "d12600209e7b3768a90e362ab19696f5"
     }
   ]
 }
