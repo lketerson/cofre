@@ -1,6 +1,6 @@
 import 'package:cofre/core/qr_transport/mobile_scanner.adapter.dart';
 import 'package:cofre/core/qr_transport/qr_flutter.adapter.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:mocktail/mocktail.dart';
