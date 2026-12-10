@@ -31,6 +31,14 @@ final class FalhaTransferencia extends FalhaApp {
   const FalhaTransferencia() : super('transferencia');
 }
 
+final class FalhaCredencialInvalida extends FalhaApp {
+  const FalhaCredencialInvalida() : super('credencial_invalida');
+}
+
+final class FalhaCredencialNaoEncontrada extends FalhaApp {
+  const FalhaCredencialNaoEncontrada() : super('credencial_nao_encontrada');
+}
+
 final class FalhaDesconhecida extends FalhaApp {
   const FalhaDesconhecida() : super('desconhecida');
 }
