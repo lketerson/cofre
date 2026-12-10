@@ -58,7 +58,7 @@ void main() {
       final dir = Directory.systemTemp.createTempSync('cofre_excl_');
       addTearDown(() => dir.deleteSync(recursive: true));
       final espia = _Espia();
-      final banco = BancoLocalSqlite(caminho: '${dir.path}/c.db', exclusaoBackup: espia);
+      final banco = BancoLocalSqlite.arquivo(caminho: '${dir.path}/c.db', exclusaoBackup: espia);
       addTearDown(banco.fechar);
       await banco.abrir(chave);
       expect(espia.chamadas, [
@@ -69,7 +69,7 @@ void main() {
     test('falha na exclusão falha fechado: banco não fica aberto', () async {
       final dir = Directory.systemTemp.createTempSync('cofre_excl_');
       addTearDown(() => dir.deleteSync(recursive: true));
-      final banco = BancoLocalSqlite(caminho: '${dir.path}/c.db', exclusaoBackup: _Espia(falha: true));
+      final banco = BancoLocalSqlite.arquivo(caminho: '${dir.path}/c.db', exclusaoBackup: _Espia(falha: true));
       await expectLater(banco.abrir(chave), throwsA(isA<ExcecaoArmazenamento>()));
       expect(banco.aberto, isFalse);
     });

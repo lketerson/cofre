@@ -106,6 +106,15 @@ jobs:
           path: apps/mobile/build/app/outputs/flutter-apk/app-dev-debug.apk
           retention-days: 7
           if-no-files-found: error
+      # Alvo de evidência da F2 (#28): sem UI, imprime linhas EVIDENCIA_F2 no logcat. Reaproveita o hook compilado.
+      - run: flutter build apk --flavor dev --debug --target-platform android-arm64 -t lib/evidencia.main.dart --dart-define=CONVEX_SITE_URL=${{ vars.CONVEX_SITE_URL_DEV }}
+      - run: cp build/app/outputs/flutter-apk/app-dev-debug.apk build/app/outputs/flutter-apk/evidencia-dev-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cofre-dev-evidencia-apk
+          path: apps/mobile/build/app/outputs/flutter-apk/evidencia-dev-debug.apk
+          retention-days: 7
+          if-no-files-found: error
 
   ios:
     name: iOS (RunnerTests no simulador)
