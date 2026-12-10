@@ -65,7 +65,7 @@ final class RunnerTests: XCTestCase {
     XCTAssertEqual(try HpkeNativo.abrir(chavePrivada: par.privada, enc: env.enc, info: info, ct: env.ct), claro)
     XCTAssertThrowsError(try HpkeNativo.abrir(chavePrivada: par.privada, enc: env.enc, info: Data([0]), ct: env.ct))
     var adulterado = env.ct
-    adulterado[0] ^= 1
+    adulterado[adulterado.startIndex] ^= 1  // ct pode ser fatia de Data com startIndex != 0
     XCTAssertThrowsError(try HpkeNativo.abrir(chavePrivada: par.privada, enc: env.enc, info: info, ct: adulterado))
   }
 }
