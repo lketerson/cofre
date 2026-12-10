@@ -20,20 +20,11 @@ export class ExcecaoCriptografia extends Error {
 
 /**
  * HPKE RFC 9180, modo base, DHKEM(X25519, HKDF-SHA256) / HKDF-SHA256 / AES-256-GCM.
- * `info` e `aad` são bytes exatos do protocolo (domínio + versão; hash do request): quem chama monta.
+ * O aad é sempre vazio (o Tink público do mobile não aceita aad): o contexto (domínio, versão, sessionId,
+ * origem, hash do request) vai no `info`, em bytes exatos que quem chama monta.
  */
 export interface ServicoCriptografiaInterface {
   gerarParChaves(): Promise<ParChavesHpke>;
-  selar(
-    chavePublicaDestinatario: Uint8Array,
-    info: Uint8Array,
-    aad: Uint8Array,
-    textoPlano: Uint8Array,
-  ): Promise<EnvelopeHpke>;
-  abrir(
-    chavePrivadaDestinatario: Uint8Array,
-    envelope: EnvelopeHpke,
-    info: Uint8Array,
-    aad: Uint8Array,
-  ): Promise<Uint8Array>;
+  selar(chavePublicaDestinatario: Uint8Array, info: Uint8Array, textoPlano: Uint8Array): Promise<EnvelopeHpke>;
+  abrir(chavePrivadaDestinatario: Uint8Array, envelope: EnvelopeHpke, info: Uint8Array): Promise<Uint8Array>;
 }

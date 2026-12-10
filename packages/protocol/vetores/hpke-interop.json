@@ -1,5 +1,5 @@
 {
-  "descricao": "Selagens feitas pelo TS (@hpke/core) para o Dart abrir: RFC 9180 base, kem 0x0020 / kdf 0x0001 / aead 0x0002. Chaves de teste geradas, dados fictícios. Valores em hex; o Dart abre (chavePrivada, enc, ct, info, aad) e confere pt.",
+  "descricao": "Selagens feitas pelo TS (@hpke/core) para o nativo abrir: RFC 9180 base, kem 0x0020 / kdf 0x0001 / aead 0x0002. Chaves de teste geradas, dados fictícios. Valores em hex; o Dart abre (chavePrivada, enc, ct, info; aad sempre vazio) e confere pt.",
   "suite": {
     "mode": 0,
     "kem_id": 32,
@@ -9,33 +9,30 @@
   "casos": [
     {
       "nome": "login_response",
-      "chavePrivada": "2618c75493b5e065c2e5c96b7211c893e06f051122421f07d65e673d807618d8",
-      "chavePublica": "4cb9a614fa1ff715ad527e38910ec3f55c8720ba0217d8abbaf3fd4a5d1f6a17",
-      "info": "636f6672652f6c6f67696e2f7631",
-      "aad": "73657373616f2d66696374696369612d30303031",
+      "chavePrivada": "664e509d9e499539793fa7e914cf111ba0139847460e33cef34c9363e4f9ddd2",
+      "chavePublica": "2a58abeaffd56d70c12f6c4debb102cce929f4673ccc10f69e32deb7eee68047",
+      "info": "636f6672652f6c6f67696e2f76317c73657373616f2d66696374696369612d303030317c68747470733a2f2f6578656d706c6f2e696e76616c6964",
       "pt": "7b226669656c6473223a7b227573756172696f223a2266756c616e6f406578656d706c6f2e696e76616c6964222c2273656e6861223a2273656e68612d66696374696369612d313233227d7d",
-      "enc": "dd2ce55bb462b2d368425c2152b75a23b337933e7ee47aa127b6d302038cbb27",
-      "ct": "dc34aac8511f5b06635645e8d3fd12ed5a9f48f4992c9eed28a35f91b9fd881bf7dd6c2fdccecb0f9a3cca1d620296430e97f847c7f072aebe1a63c6c739912db8d8f20ff704c0e2caad98d5940009a5ee6e06cc679aacf01f4719c7"
+      "enc": "3267bea883c31b4aca32f92ffc98c4d0f6ae4cd5cd37192de6c2c963dbae3e27",
+      "ct": "6e25771260812799011ef541de926122fca6a0e1ad9707281c2f7a57b2ccaa5a98312627876a94ff5f9e1d4e7b9731bb71a00d39f57a887acfc6a76b70060d1a068074304c4a81cfa394fcc034b5e26d72baa6a2665a32d388f2490d"
     },
     {
-      "nome": "aad_vazio",
-      "chavePrivada": "184f3cde634139950bd0e9efc0f5bb077ccb79bdc59d6bffef517b776b198981",
-      "chavePublica": "01a07f11912d023425921dbbdb788847129b76665e42278f1f1af10673718729",
+      "nome": "pt_acentuado",
+      "chavePrivada": "6eede6236b4faefece444a944deecb49ceb4e338a88de7b4e29e6bc026ece1c0",
+      "chavePublica": "7191fb719127e07ae516514f071b11a1ae2e9e2317725e6a1aa048f29cf60b15",
       "info": "636f6672652f6c6f67696e2f7631",
-      "aad": "",
       "pt": "6461646f2066696374c3ad63696f206163656e747561646f3a2061c3a7c3a36f",
-      "enc": "f707dc9517e1c00b58239d78e023db45549a059b5856c3e63730448bc1abad2e",
-      "ct": "5cce1d0baea456dfacffcd768cd792b491961c3bec62041f54f01e8d5505eb3ee41b30efc49cf6d275138780fdd3a199"
+      "enc": "4d9aec7e0726581504998a0fb0953d4c5ccc9684674f6a46e9d72b027747a81a",
+      "ct": "ea1f0802bac02974981c5159a38e6818f1b240e0ad4dc46fb9f6ddb0b491a029f3ff082319c9881a6ed669627e48bfdc"
     },
     {
       "nome": "pt_vazio",
-      "chavePrivada": "58ab96eaa0a346214e9a8fe7699d43486c31a52bde26f37a664f61275c14fae9",
-      "chavePublica": "ad17c1479017047f25ae8f1b8a0a813f4711325378f28135d7cdd23b091e5114",
+      "chavePrivada": "2f0efd7bbc236b9a8d4d456572c500e9da01608495545fec7eb8786942d636db",
+      "chavePublica": "998e5a5104cb5fafa1a8f72b3ffcfaa4f7b691ce8522c55abb0ef06ae8698654",
       "info": "636f6672652f7465737465",
-      "aad": "78",
       "pt": "",
-      "enc": "25fc7ff3f3165276c6d250ef05df2300c5b2e848d54854c9fb079b2c5a926b54",
-      "ct": "7c9d7cfb4c86551d9a838757d906948a"
+      "enc": "60184c7312a7b072ec1d2ee92b185821ee978f11402ec335410ad71078bd362a",
+      "ct": "2f8fb3baa3f88b525705358dcebadef1"
     }
   ]
 }

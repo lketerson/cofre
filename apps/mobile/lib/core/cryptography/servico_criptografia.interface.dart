@@ -22,6 +22,7 @@ final class EnvelopeSelado {
 }
 
 /// HPKE RFC 9180, modo base, DHKEM(X25519, HKDF-SHA256), HKDF-SHA256, AES-256-GCM (single-shot).
+/// AAD sempre vazio: o contexto do protocolo vai inteiro no [info].
 /// Falhas lançam [ExcecaoCriptografia] sem detalhes sensíveis.
 abstract interface class ServicoCriptografiaInterface {
   Future<ParChavesHpke> gerarParChaves();
@@ -29,7 +30,6 @@ abstract interface class ServicoCriptografiaInterface {
   Future<EnvelopeSelado> selar({
     required Uint8List chavePublicaDestinatario,
     required Uint8List info,
-    required Uint8List aad,
     required Uint8List textoClaro,
   });
 
@@ -37,7 +37,6 @@ abstract interface class ServicoCriptografiaInterface {
     required ParChavesHpke destinatario,
     required Uint8List chaveEncapsulada,
     required Uint8List info,
-    required Uint8List aad,
     required Uint8List textoCifrado,
   });
 }
