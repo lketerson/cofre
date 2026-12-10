@@ -8,7 +8,10 @@
  * @module
  */
 
+import type * as crons from "../crons.js";
 import type * as http from "../http.js";
+import type * as regras_sessao_login from "../regras_sessao_login.js";
+import type * as sessoes_login from "../sessoes_login.js";
 import type * as status from "../status.js";
 
 import type {
@@ -18,7 +21,10 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  crons: typeof crons;
   http: typeof http;
+  regras_sessao_login: typeof regras_sessao_login;
+  sessoes_login: typeof sessoes_login;
   status: typeof status;
 }>;
 
