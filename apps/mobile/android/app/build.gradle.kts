@@ -52,6 +52,13 @@ android {
     }
 }
 
+dependencies {
+    implementation("com.google.crypto.tink:tink-android:1.24.0")
+    testImplementation("junit:junit:4.13.2")
+    // org.json de verdade: o do android.jar é stub nos testes JVM.
+    testImplementation("org.json:json:20240303")
+}
+
 kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17

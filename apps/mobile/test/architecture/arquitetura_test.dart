@@ -23,7 +23,6 @@ void main() {
     'package:go_router/': 'lib/core/navigation/go_router.adapter.dart',
     'package:flutter_secure_storage/': 'lib/core/storage/flutter_secure_storage.adapter.dart',
     'package:mobile_scanner/': 'lib/core/qr_transport/mobile_scanner.adapter.dart',
-    'package:pqforge/': 'lib/core/cryptography/pqforge_hpke.adapter.dart',
     'package:qr_flutter/': 'lib/core/qr_transport/qr_flutter.adapter.dart',
   };
 
