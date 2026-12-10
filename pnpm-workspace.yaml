@@ -6,3 +6,8 @@ packages:
 allowBuilds:
   esbuild: true
   sharp: false
+
+# Correções de segurança em dependências transitivas (pnpm audit): next>postcss e convex>ws.
+overrides:
+  postcss: ">=8.5.23"
+  ws: ">=8.23.0"

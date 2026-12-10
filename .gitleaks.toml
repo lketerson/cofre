@@ -1,0 +1,7 @@
+# Usa as regras padrão do gitleaks; só os vetores públicos de teste (RFC 9180 e fixtures fictícias) ficam de fora.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Vetores de teste públicos e fictícios"
+paths = ['''packages/protocol/vetores/''']
