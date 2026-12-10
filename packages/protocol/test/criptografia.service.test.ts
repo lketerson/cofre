@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { AeadId, CipherSuite, HkdfSha256, KemId, KdfId, Aes256Gcm } from "@hpke/core";
 import { DhkemX25519HkdfSha256 } from "@hpke/dhkem-x25519";
 import interop from "../vetores/hpke-interop.json";
+import interopDart from "../vetores/hpke-interop-dart.json";
 import rfc from "../vetores/hpke-rfc9180.json";
 import { ExcecaoCriptografia, ServicoCriptografia } from "../src";
 
@@ -135,5 +136,22 @@ describe("interoperabilidade TS → Dart (hpke-interop.json)", () => {
       casos,
     };
     writeFileSync(new URL("../vetores/hpke-interop.json", import.meta.url), JSON.stringify(arquivo, null, 2) + "\n");
+  });
+});
+
+describe("interoperabilidade Dart → TS (hpke-interop-dart.json)", () => {
+  it("abre todas as selagens feitas pelo Dart", async () => {
+    const servico = new ServicoCriptografia();
+    expect(interopDart.suite).toEqual({ mode: 0, kem_id: 32, kdf_id: 1, aead_id: 2 });
+    expect(interopDart.casos.length).toBeGreaterThan(0);
+    for (const c of interopDart.casos) {
+      const pt = await servico.abrir(
+        bytes(c.chavePrivada),
+        { chaveEncapsulada: bytes(c.enc), textoCifrado: bytes(c.ct) },
+        bytes(c.info),
+        bytes(c.aad),
+      );
+      expect(hex(pt), c.nome).toBe(c.pt);
+    }
   });
 });
