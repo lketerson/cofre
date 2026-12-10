@@ -69,8 +69,12 @@ jobs:
       - run: flutter pub get
       # Gera local.properties/flutter.sdk que o Gradle precisa; os testes JVM não exigem APK.
       - run: flutter build apk --config-only --flavor dev
-      - run: ./gradlew :app:testDevDebugUnitTest
+      # gradlew e o jar do wrapper são ignorados no git; o Flutter os injeta, e o gradle do runner cobre se não.
+      - name: gradle testDevDebugUnitTest
         working-directory: apps/mobile/android
+        run: |
+          [ -x ./gradlew ] || gradle wrapper
+          ./gradlew :app:testDevDebugUnitTest
 
   ios:
     name: iOS (RunnerTests no simulador)
@@ -86,8 +90,8 @@ jobs:
           flutter-version: 3.50.2
           cache: true
       - run: flutter pub get
-      - run: pod install
-        working-directory: apps/mobile/ios
+      # Podfile não é versionado: o Flutter o gera e roda o pod install.
+      - run: flutter build ios --config-only --no-codesign --debug
       # O projeto só tem o scheme Runner (sem flavors no iOS). Usa o primeiro iPhone disponível no runner.
       - name: xcodebuild test
         working-directory: apps/mobile/ios
