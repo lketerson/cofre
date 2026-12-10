@@ -1,0 +1,33 @@
+name: Deploy Convex
+
+# main -> deployment prod; dev -> deployment dev. As deploy keys ficam em secrets do repositório.
+on:
+  push:
+    branches: [main, dev]
+    paths:
+      - "services/convex-relay/**"
+  workflow_dispatch:
+
+concurrency:
+  group: convex-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/convex-relay
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: npx convex deploy -y
+        env:
+          CONVEX_DEPLOY_KEY: ${{ github.ref_name == 'main' && secrets.CONVEX_DEPLOY_KEY_PROD || secrets.CONVEX_DEPLOY_KEY_DEV }}

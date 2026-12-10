@@ -1,0 +1,8 @@
+docs
+.next
+.output
+.wxt
+node_modules
+**/convex/_generated
+pnpm-lock.yaml
+apps/mobile

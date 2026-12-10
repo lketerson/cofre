@@ -1,0 +1,12 @@
+{
+  "name": "@cofre/design-system",
+  "version": "0.0.0",
+  "private": true,
+  "exports": {
+    "./tokens.css": "./tokens.css",
+    "./components/*": "./components/*.tsx"
+  },
+  "peerDependencies": {
+    "react": "19.1.0"
+  }
+}

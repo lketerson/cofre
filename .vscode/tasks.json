@@ -1,0 +1,42 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Convex: dev (watch, deployment dev)",
+      "type": "shell",
+      "command": "pnpm dev:convex",
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "Convex: deploy prod",
+      "type": "shell",
+      "command": "pnpm --filter convex-relay deploy",
+      "problemMatcher": []
+    },
+    {
+      "label": "Check (TS)",
+      "type": "shell",
+      "command": "pnpm check",
+      "group": "test",
+      "problemMatcher": ["$tsc"]
+    },
+    {
+      "label": "Check (Flutter)",
+      "type": "shell",
+      "command": "flutter analyze && flutter test",
+      "options": {
+        "cwd": "${workspaceFolder}/apps/mobile"
+      },
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "E-mails: preview",
+      "type": "shell",
+      "command": "pnpm --filter @cofre/emails preview",
+      "isBackground": true,
+      "problemMatcher": []
+    }
+  ]
+}

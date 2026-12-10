@@ -1,0 +1,8 @@
+{
+  "recommendations": [
+    "dart-code.flutter",
+    "dbaeumer.vscode-eslint",
+    "esbenp.prettier-vscode",
+    "bradlc.vscode-tailwindcss"
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "mcpServers": {
+    "convex": {
+      "command": "cmd",
+      "args": ["/c", "npx", "-y", "convex@latest", "mcp", "start", "--project-dir", "services/convex-relay"]
+    },
+    "resend": {
+      "command": "cmd",
+      "args": ["/c", "npx", "-y", "resend-mcp"],
+      "env": {
+        "RESEND_API_KEY": "${RESEND_PESSOAL}"
+      }
+    },
+    "vercel": {
+      "type": "http",
+      "url": "https://mcp.vercel.com"
+    },
+    "hostinger": {
+      "command": "cmd",
+      "args": ["/c", "npx", "-y", "hostinger-api-mcp"],
+      "env": {
+        "API_TOKEN": "${HOSTINGER_KEY}"
+      }
+    },
+    "github": {
+      "type": "http",
+      "url": "https://api.githubcopilot.com/mcp/",
+      "headers": {
+        "Authorization": "Bearer ${GITHUB_PESSOAL}"
+      }
+    }
+  }
+}

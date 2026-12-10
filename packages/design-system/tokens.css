@@ -1,0 +1,258 @@
+/* Financeiro Orbs — tokens. Escuro é o padrão (linguagem thinkingorbs); claro só com data-theme="light". */
+:root {
+  color-scheme: dark;
+  --bg: #050506;
+  --surface: #0d0d0f;
+  --surface-2: #151518;
+  --border: #1f1f23;
+  --border-strong: #64676e;
+  --grid: #18181b;
+  --skeleton: #18181b;
+  --text: #ededee;
+  --text-2: #9b9ca3;
+  --text-3: #7d7f86;
+  --accent: #ededee;
+  --on-accent: #050506;
+  --focus: #8ea6ff;
+  --good: #3dbe84;
+  --warn: #e0a23a;
+  --crit: #f26b6b;
+  --info: #8ea6ff;
+  --tag-1: #5c7cfa;
+  --tag-2: #12b886;
+  --tag-3: #df7a00;
+  --tag-4: #d6336c;
+  --tag-5: #9775fa;
+  --tag-6: #1c9fb5;
+  --scrim: rgba(0, 0, 0, 0.72);
+  --shadow-float: 0 18px 40px -16px rgba(0, 0, 0, 0.8);
+  --dot: #1c1c20;
+  --font-sans: "Geist", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  /* escala única: múltiplos de 4 */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  /* semânticos — celular (<600) */
+  --gutter: 16px; /* lateral da tela */
+  --section-gap: 24px; /* entre seções */
+  --area-gap: 32px; /* entre grandes áreas (topo da página, blocos principais) */
+  --grid-gap: 16px; /* entre cards lado a lado */
+  --card-pad: 16px; /* padding interno de card */
+  --title-gap: 8px; /* título de seção → conteúdo */
+  --list-gap: 12px; /* entre itens de lista e campos de formulário */
+  --inner-gap: 4px; /* dentro de um mesmo item (nome → meta) */
+  --content-max: 1200px; /* largura máxima da área de conteúdo */
+  --measure: 68ch; /* largura máxima de texto corrido */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 22px;
+  --radius-pill: 999px;
+  /* fundo com grade de pontos, eco do orbe */
+  --bg-fill: radial-gradient(circle at 1px 1px, var(--dot) 1px, transparent 1.4px) 0 0/20px 20px, var(--bg);
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f3f4f6;
+  --surface: #ffffff;
+  --surface-2: #f7f8fa;
+  --border: #e7e8eb;
+  --border-strong: #80858d;
+  --grid: #eeeff1;
+  --skeleton: #eff0f2;
+  --text: #111214;
+  --text-2: #5f636b;
+  --text-3: #656a73;
+  --accent: #111214;
+  --on-accent: #ffffff;
+  --focus: #3b5bdb;
+  --good: #0f7a51;
+  --warn: #9a5b00;
+  --crit: #c92a2a;
+  --info: #3b5bdb;
+  --tag-1: #3b5bdb;
+  --tag-2: #0ca678;
+  --tag-3: #e8590c;
+  --tag-4: #c2255c;
+  --tag-5: #7048e8;
+  --tag-6: #1098ad;
+  --scrim: rgba(17, 18, 20, 0.32);
+  --shadow-float: 0 18px 40px -16px rgba(17, 18, 20, 0.28);
+  --dot: #e2e4e8;
+}
+/* shared screen helpers */
+.eb {
+  font: 500 11px/14px var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.ax {
+  fill: var(--text-3);
+  font: 400 10px var(--font-mono);
+}
+.lb {
+  fill: var(--text);
+  font: 500 11px var(--font-sans);
+}
+.gl {
+  stroke: var(--grid);
+  stroke-width: 1;
+}
+.bl {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+/* tablet 600–839 */
+@media (min-width: 600px) {
+  :root {
+    --gutter: 24px;
+    --grid-gap: 24px;
+    --card-pad: 24px;
+    --title-gap: 12px;
+    --list-gap: 16px;
+  }
+}
+/* desktop 840+ */
+@media (min-width: 840px) {
+  :root {
+    --gutter: 32px;
+    --area-gap: 48px;
+    --inner-gap: 8px;
+  }
+}
+@media (min-width: 1280px) {
+  :root {
+    --gutter: 48px;
+    --section-gap: 32px;
+  }
+}
+/* grades responsivas: 1 coluna no celular, 2 no tablet, 2+ no desktop */
+.g-kpi,
+.g-3,
+.g-2 {
+  display: grid;
+  gap: var(--grid-gap);
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 600px) {
+  .g-kpi,
+  .g-3,
+  .g-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 840px) {
+  .g-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .g-kpi {
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  }
+  .span-2 {
+    grid-column: span 2;
+  }
+}
+@media (min-width: 600px) and (max-width: 839px) {
+  .g-3 > .span-2 {
+    grid-column: span 2;
+  }
+}
+.prose {
+  max-width: var(--measure);
+}
+.ct {
+  margin: 0;
+  font: 500 11px/14px var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+/* ---- Layout responsivo do app: sidebar no desktop, barra no topo no tablet, abas embaixo no celular ---- */
+.only-desk {
+  display: contents;
+}
+.no-desk {
+  display: none;
+}
+.tab-only,
+.mob-only {
+  display: none;
+}
+@media (max-width: 839px) {
+  .only-desk {
+    display: none;
+  }
+  .no-desk {
+    display: block;
+  }
+}
+@media (min-width: 600px) and (max-width: 839px) {
+  .tab-only {
+    display: flex;
+  }
+}
+@media (max-width: 599px) {
+  .mob-only {
+    display: flex;
+  }
+  main.app-main {
+    padding-bottom: calc(64px + var(--section-gap) + var(--safe-bottom)) !important;
+  }
+  main.app-main h1 {
+    font-size: 24px !important;
+    line-height: 30px !important;
+  }
+}
+/* PWA instalado: o aviso já é um link e o + da barra cobre o adicionar */
+@media (display-mode: standalone) {
+  .no-pwa {
+    display: none !important;
+  }
+}
+@media (display-mode: standalone) and (max-width: 599px) {
+  .no-pwa-mob {
+    display: none !important;
+  }
+}
+/* linhas densas que se reorganizam no celular */
+@media (max-width: 599px) {
+  .r-plan {
+    grid-template-columns: minmax(0, 1fr) auto !important;
+  }
+  .r-plan > :nth-child(2) {
+    grid-column: 1/-1;
+    order: 3;
+  }
+  .r-plan > :nth-child(4) {
+    display: none !important;
+  }
+  .r-bill,
+  .r-mem {
+    grid-template-columns: auto minmax(0, 1fr) auto !important;
+  }
+  .r-bill > :nth-child(4),
+  .r-mem > :nth-child(3) {
+    display: none !important;
+  }
+  .r-sum {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+@media (min-width: 600px) and (max-width: 839px) {
+  .r-sum {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}

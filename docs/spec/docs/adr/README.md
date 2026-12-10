@@ -1,0 +1,24 @@
+# Índice ADR
+Aceito = requisito explícito ou princípio dos artigos; proposto = necessita validação. Não editar histórico aceito: criar ADR substituto.
+- [001 — Local-first](001.md) — aceito
+- [002 — Flutter](002.md) — aceito
+- [003 — Atomicidade](003.md) — aceito
+- [004 — BLoC](004.md) — aceito
+- [005 — HTTP](005.md) — aceito
+- [006 — Navegação](006.md) — aceito
+- [007 — Erros](007.md) — aceito
+- [008 — Relay](008.md) — proposto
+- [009 — Storage](009.md) — proposto
+- [010 — Criptografia](010.md) — proposto
+- [011 — Migração](011.md) — aceito para requisito; codec proposto
+- [012 — Backup](012.md) — proposto
+- [013 — Extensão](013.md) — proposto
+- [014 — Pareamento](014.md) — proposto — gate de segurança
+- [015 — DI](015.md) — proposto
+- [016 — Monorepo](016.md) — proposto
+- [017 — Design system](017.md) — aceito
+- [018 — Release](018.md) — proposto — gate de segurança
+
+- [019 — Nomenclatura PT-BR](019.md) — aceito
+
+ADRs anteriores preservam nomes históricos de contratos; ADR-019 prevalece na nomenclatura atual.

@@ -1,0 +1,23 @@
+node_modules/
+.pnpm-debug.log*
+*.tsbuildinfo
+next-env.d.ts
+.next/
+out/
+build/
+coverage/
+test-results/
+playwright-report/
+.output/
+.wxt/
+.vercel
+.DS_Store
+*.pem
+.react-email/
+
+# env: nunca commitar; só o exemplo
+.env*
+!.env.example
+
+# zip original da spec (o conteúdo está em docs/spec)
+*.zip

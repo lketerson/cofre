@@ -1,0 +1,21 @@
+# Login protocol v1 — proposta
+Não implementar com credenciais reais até POC e revisão. HPKE RFC 9180 candidato: X25519/HKDF-SHA256/AES-256-GCM, biblioteca auditável e vetores oficiais. Não construir HPKE manualmente. TLS adicional obrigatório.
+
+```mermaid
+sequenceDiagram
+ participant E as Extension
+ participant R as Relay
+ participant M as Mobile
+ E->>R: create session (token hashes)
+ E-->>M: QR request + ephemeral public key + writer token
+ M->>R: validate pending session
+ M->>M: verify paired identity, origin, consent, biometric
+ M->>R: authorize encrypted envelope
+ R-->>E: authorized status
+ E->>R: atomic claim
+ R-->>E: ciphertext
+ E->>E: decrypt, verify context, revalidate document, fill
+```
+Request: version=1, type=login_request, sessionId, relayId (allowlist), extensionPublicKey, writerToken, origin, requestedFields, expiresAt, deviceId, signature (paired mode). QR gerado em UI confiável. Reader token nunca no QR. Assinatura cobre contexto canônico incluindo chave efêmera, origem, campos, sessão, prazo e hash do token. Não registrar QR. Pareamento inicial troca chaves públicas de identidade por canal óptico com confirmação humana de código curto derivado do transcript; especificação criptográfica final pendente. Identidade do receptor não prova integridade do computador. Revogação local impede novas autorizações.
+
+Response plaintext: version, type=login_response, sessionId, requestHash, origin, fields (somente solicitados e autorizados). Envelope: sessionId, encapsulatedKey, ciphertext. HPKE info com domínio de protocolo e versão; AAD com hash canônico do request e contexto; definir bytes exatos e vetores antes de implementar. Não reutilizar contexto/chave efêmera entre sessões. Mobile valida origem exata e exibe conta e dispositivo, exige confirmação por operação. Extensão valida requestHash, origem, campos, prazo, tab/frame/document e destino. Consumo único, sem retry de claim; cancelar em navegação ou perda de chave. TOTP futuro envia código atual, nunca seed para navegador. QR avulso não autentica receptor: restringir a POC até decisão de segurança.

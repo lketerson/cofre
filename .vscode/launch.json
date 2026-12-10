@@ -1,0 +1,89 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Website (Dev)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/apps/website/node_modules/next/dist/bin/next",
+      "args": ["dev", "--turbopack"],
+      "cwd": "${workspaceFolder}/apps/website",
+      "envFile": "${workspaceFolder}/.env.dev.local",
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"],
+      "serverReadyAction": {
+        "action": "debugWithChrome",
+        "pattern": "- Local:.+(https?://\\S+)",
+        "uriFormat": "%s",
+        "webRoot": "${workspaceFolder}/apps/website"
+      }
+    },
+    {
+      "name": "Mobile (Dev)",
+      "type": "dart",
+      "request": "launch",
+      "program": "lib/main.dart",
+      "cwd": "${workspaceFolder}/apps/mobile",
+      "args": ["--flavor", "dev", "--dart-define-from-file=../../.env.dev.local"]
+    },
+    {
+      "name": "Extensão (Dev)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/apps/browser-extension/node_modules/wxt/bin/wxt.mjs",
+      "args": ["--mode", "dev"],
+      "cwd": "${workspaceFolder}/apps/browser-extension",
+      "envFile": "${workspaceFolder}/.env.dev.local",
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"]
+    },
+    {
+      "name": "Website (Prod)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/apps/website/node_modules/next/dist/bin/next",
+      "args": ["dev", "--turbopack"],
+      "cwd": "${workspaceFolder}/apps/website",
+      "envFile": "${workspaceFolder}/.env.prod.local",
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"],
+      "serverReadyAction": {
+        "action": "debugWithChrome",
+        "pattern": "- Local:.+(https?://\\S+)",
+        "uriFormat": "%s",
+        "webRoot": "${workspaceFolder}/apps/website"
+      }
+    },
+    {
+      "name": "Mobile (Prod)",
+      "type": "dart",
+      "request": "launch",
+      "program": "lib/main.dart",
+      "cwd": "${workspaceFolder}/apps/mobile",
+      "args": ["--flavor", "prod", "--dart-define-from-file=../../.env.prod.local"]
+    },
+    {
+      "name": "Extensão (Prod)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/apps/browser-extension/node_modules/wxt/bin/wxt.mjs",
+      "args": ["--mode", "prod"],
+      "cwd": "${workspaceFolder}/apps/browser-extension",
+      "envFile": "${workspaceFolder}/.env.prod.local",
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"]
+    }
+  ],
+  "compounds": [
+    {
+      "name": "Dev",
+      "configurations": ["Website (Dev)", "Mobile (Dev)", "Extensão (Dev)"],
+      "stopAll": true
+    },
+    {
+      "name": "Prod",
+      "configurations": ["Website (Prod)", "Mobile (Prod)", "Extensão (Prod)"],
+      "stopAll": true
+    }
+  ]
+}
