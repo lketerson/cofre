@@ -37,6 +37,17 @@ class RepositorioCredencialMemoria implements RepositorioCredencialInterface {
     _descartarCampos(anterior);
   }
 
+  /// Tudo ou nada: as cópias são feitas antes de tocar no mapa, que só muda ao final.
+  @override
+  Future<void> salvarLote(List<Credencial> credenciais) async {
+    final copias = [for (final c in credenciais) _copiar(c)];
+    for (final c in copias) {
+      final anterior = _porId[c.id];
+      _porId[c.id] = c;
+      _descartarCampos(anterior);
+    }
+  }
+
   @override
   Future<void> excluir(String id) async => _descartarCampos(_porId.remove(id));
 

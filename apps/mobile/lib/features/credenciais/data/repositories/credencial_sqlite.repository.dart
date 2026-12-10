@@ -101,34 +101,45 @@ class RepositorioCredencialSqlite implements RepositorioCredencialInterface {
   }
 
   @override
-  Future<void> salvar(Credencial credencial) async {
+  Future<void> salvar(Credencial credencial) => salvarLote([credencial]);
+
+  /// Uma única transação para o lote todo: `transacao` do banco não é reentrante, então a gravação de cada
+  /// credencial ([_gravar]) não abre transação própria.
+  @override
+  Future<void> salvarLote(List<Credencial> credenciais) async {
     await _preparar();
+    await _banco.transacao(() async {
+      for (final c in credenciais) {
+        await _gravar(c);
+      }
+    });
+  }
+
+  Future<void> _gravar(Credencial credencial) async {
     // Cópias próprias dos segredos, zeradas no fim: o banco copia os bytes ao gravar.
     final segredos = [for (final f in credencial.campos) f.segredo.usar(Uint8List.fromList)];
     try {
-      await _banco.transacao(() async {
-        await _apagar(credencial.id);
-        await _banco.executar('insert into credenciais (id, nome, criado_em, atualizado_em) values (?, ?, ?, ?)', [
+      await _apagar(credencial.id);
+      await _banco.executar('insert into credenciais (id, nome, criado_em, atualizado_em) values (?, ?, ?, ?)', [
+        credencial.id,
+        credencial.nome,
+        credencial.criadoEm.microsecondsSinceEpoch,
+        credencial.atualizadoEm.microsecondsSinceEpoch,
+      ]);
+      for (var i = 0; i < credencial.origensPermitidas.length; i++) {
+        await _banco.executar('insert into origens (credencial_id, ordem, origem) values (?, ?, ?)', [
           credencial.id,
-          credencial.nome,
-          credencial.criadoEm.microsecondsSinceEpoch,
-          credencial.atualizadoEm.microsecondsSinceEpoch,
+          i,
+          credencial.origensPermitidas[i],
         ]);
-        for (var i = 0; i < credencial.origensPermitidas.length; i++) {
-          await _banco.executar('insert into origens (credencial_id, ordem, origem) values (?, ?, ?)', [
-            credencial.id,
-            i,
-            credencial.origensPermitidas[i],
-          ]);
-        }
-        for (var i = 0; i < credencial.campos.length; i++) {
-          final f = credencial.campos[i];
-          await _banco.executar(
-            'insert into campos (id, credencial_id, ordem, tipo, rotulo, segredo) values (?, ?, ?, ?, ?, ?)',
-            [f.id, credencial.id, i, f.tipo.name, f.rotulo, segredos[i]],
-          );
-        }
-      });
+      }
+      for (var i = 0; i < credencial.campos.length; i++) {
+        final f = credencial.campos[i];
+        await _banco.executar(
+          'insert into campos (id, credencial_id, ordem, tipo, rotulo, segredo) values (?, ?, ?, ?, ?, ?)',
+          [f.id, credencial.id, i, f.tipo.name, f.rotulo, segredos[i]],
+        );
+      }
     } finally {
       for (final s in segredos) {
         s.fillRange(0, s.length, 0);
