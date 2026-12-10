@@ -1,0 +1,1 @@
+enum EstadoAcessoCofre { bloqueado, desbloqueado }
