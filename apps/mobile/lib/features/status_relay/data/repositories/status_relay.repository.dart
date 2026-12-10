@@ -22,6 +22,8 @@ class RepositorioStatusRelay implements RepositorioStatusRelayInterface {
       return resposta.dados;
     } on ExcecaoRede {
       throw const FalhaConexao();
+    } on ExcecaoTempoLimite {
+      throw const FalhaConexao();
     } on ExcecaoApp {
       throw const FalhaDesconhecida();
     }

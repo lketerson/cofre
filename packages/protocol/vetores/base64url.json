@@ -1,0 +1,12 @@
+{
+  "descricao": "Vetores de CodecBase64Url (RFC 4648 §5, sem padding, canônico). bytes em hex; esperado null = recusar.",
+  "codificar": [
+    { "hex": "", "texto": "" },
+    { "hex": "66", "texto": "Zg" },
+    { "hex": "666f", "texto": "Zm8" },
+    { "hex": "666f6f", "texto": "Zm9v" },
+    { "hex": "fbff", "texto": "-_8" },
+    { "hex": "00ff10", "texto": "AP8Q" }
+  ],
+  "recusar": ["Zg==", "Zm8=", "+/8", "Z", "Zh", "Zm9", "Zm9v!", "Zm 9v", "Zm9v\n"]
+}
