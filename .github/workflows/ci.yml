@@ -90,10 +90,8 @@ jobs:
           flutter-version: 3.50.2
           cache: true
       - run: flutter pub get
-      # Gera Generated.xcconfig; o Podfile é versionado (iOS 17), então o pod install roda explícito.
+      # Plugins via Swift Package Manager (sem CocoaPods); iOS 17 fica no pbxproj. Gera o Generated.xcconfig.
       - run: flutter build ios --config-only --no-codesign --debug
-      - run: pod install
-        working-directory: apps/mobile/ios
       # O projeto só tem o scheme Runner (sem flavors no iOS). Usa o primeiro iPhone disponível no runner.
       - name: xcodebuild test
         working-directory: apps/mobile/ios
