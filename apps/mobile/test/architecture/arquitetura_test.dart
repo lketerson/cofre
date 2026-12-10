@@ -25,6 +25,7 @@ void main() {
     'package:mobile_scanner/': 'lib/core/qr_transport/mobile_scanner.adapter.dart',
     'package:sqlite3/': 'lib/core/storage/sqlite3.adapter.dart',
     'package:qr_flutter/': 'lib/core/qr_transport/qr_flutter.adapter.dart',
+    'package:sodium/': 'lib/core/cryptography/sodium.adapter.dart',
   };
 
   test('pacotes de fornecedor só dentro do seu adapter', () {
