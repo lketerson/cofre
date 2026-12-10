@@ -31,7 +31,7 @@ void main() {
     final sodium = await CriptografiaBackupSodium.criar();
 
     Future<(BancoLocalSqlite, RepositorioCredencialSqlite, ServicoBackup)> abrir(String nome, int semente) async {
-      final banco = BancoLocalSqlite(caminho: '${dir.path}/$nome');
+      final banco = BancoLocalSqlite.arquivo(caminho: '${dir.path}/$nome', exclusaoBackup: ExclusaoBackupNula());
       await banco.abrir(Uint8List.fromList(List.generate(32, (i) => i + semente)));
       final repo = RepositorioCredencialSqlite(banco);
       final servico = ServicoBackup(

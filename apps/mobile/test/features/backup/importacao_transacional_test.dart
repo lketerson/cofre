@@ -30,7 +30,7 @@ void main() {
 
   setUp(() async {
     dir = Directory.systemTemp.createTempSync('cofre_importacao_');
-    banco = BancoLocalSqlite(caminho: '${dir.path}/cofre.db');
+    banco = BancoLocalSqlite.arquivo(caminho: '${dir.path}/cofre.db', exclusaoBackup: ExclusaoBackupNula());
     await banco.abrir(Uint8List.fromList(List.generate(32, (i) => i + 7)));
     repo = RepositorioCredencialSqlite(banco);
     importador = ServicoImportacaoCredenciais(repo, FonteFalsa());

@@ -4,6 +4,9 @@ import 'dart:typed_data';
 import 'package:cofre/core/errors/app.exception.dart';
 import 'package:cofre/core/storage/sqlite3.adapter.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../features/credenciais/apoio.fake.dart';
+
 import 'package:sqlite3/sqlite3.dart' as plano;
 
 Uint8List chave(int base) => Uint8List.fromList(List.generate(32, (i) => (base + i) & 0xff));
@@ -27,14 +30,14 @@ void main() {
   });
 
   test('abre e fecha com a chave certa e os dados persistem', () async {
-    final a = BancoLocalSqlite(caminho: caminho);
+    final a = BancoLocalSqlite.arquivo(caminho: caminho, exclusaoBackup: ExclusaoBackupNula());
     await a.abrir(chave(1));
     await a.executar('create table t (v text)');
     await a.executar('insert into t values (?)', ['x']);
     await a.fechar();
     expect(a.aberto, isFalse);
 
-    final b = BancoLocalSqlite(caminho: caminho);
+    final b = BancoLocalSqlite.arquivo(caminho: caminho, exclusaoBackup: ExclusaoBackupNula());
     await b.abrir(chave(1));
     expect(await b.consultar('select v from t'), [
       {'v': 'x'},
@@ -44,12 +47,12 @@ void main() {
   });
 
   test('chave errada falha fechado, sem vazar a chave', () async {
-    final a = BancoLocalSqlite(caminho: caminho);
+    final a = BancoLocalSqlite.arquivo(caminho: caminho, exclusaoBackup: ExclusaoBackupNula());
     await a.abrir(chave(1));
     await a.executar('create table t (v text)');
     await a.fechar();
 
-    final b = BancoLocalSqlite(caminho: caminho);
+    final b = BancoLocalSqlite.arquivo(caminho: caminho, exclusaoBackup: ExclusaoBackupNula());
     await expectLater(
       b.abrir(chave(2)),
       throwsA(
@@ -61,14 +64,14 @@ void main() {
   });
 
   test('chave com tamanho errado é recusada', () async {
-    final b = BancoLocalSqlite(caminho: caminho);
+    final b = BancoLocalSqlite.arquivo(caminho: caminho, exclusaoBackup: ExclusaoBackupNula());
     await expectLater(b.abrir(Uint8List(16)), throwsA(isA<ExcecaoArmazenamento>()));
     expect(File(caminho).existsSync(), isFalse);
   });
 
   test('o arquivo não tem texto claro nem abre sem chave', () async {
     const marca = 'MARCA_FICTICIA_QWXZ';
-    final a = BancoLocalSqlite(caminho: caminho);
+    final a = BancoLocalSqlite.arquivo(caminho: caminho, exclusaoBackup: ExclusaoBackupNula());
     await a.abrir(chave(7));
     await a.executar('create table segredos (nome text, valor blob)');
     await a.executar('insert into segredos values (?, ?)', [marca, Uint8List.fromList('${marca}_SEGREDO'.codeUnits)]);
@@ -86,7 +89,7 @@ void main() {
   });
 
   test('transação desfaz se a ação lançar e serializa chamadas', () async {
-    final a = BancoLocalSqlite(caminho: caminho);
+    final a = BancoLocalSqlite.arquivo(caminho: caminho, exclusaoBackup: ExclusaoBackupNula());
     await a.abrir(chave(3));
     await a.executar('create table t (v integer)');
     await expectLater(
