@@ -43,8 +43,7 @@ void main() {
       });
     }
     final json = const JsonEncoder.withIndent('  ').convert({
-      'descricao':
-          'Selagens feitas pelo nativo do Android (Tink) pelo canal cofre/hpke, no aparelho, para o TS abrir: RFC 9180 base, kem 0x0020 / kdf 0x0001 / aead 0x0002. Chaves de teste geradas, dados fictícios. Valores em hex; o TS abre (chavePrivada, enc, ct, info; aad sempre vazio) e confere pt.',
+      'descricao': 'Selagens feitas pelo nativo do Android (Tink) pelo canal cofre/hpke, no aparelho, para o TS abrir: RFC 9180 base, kem 0x0020 / kdf 0x0001 / aead 0x0002. Chaves de teste geradas, dados fictícios. Valores em hex; o TS abre (chavePrivada, enc, ct, info; aad sempre vazio) e confere pt.',
       'suite': {'mode': 0, 'kem_id': 32, 'kdf_id': 1, 'aead_id': 2},
       'casos': saida,
     });
