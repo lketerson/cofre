@@ -97,7 +97,8 @@ jobs:
           cache: true
       - run: flutter pub get
       # Compila a libsodium pelo build hook do pacote sodium (configure + make + NDK).
-      - run: flutter build apk --flavor dev --debug --target-platform android-arm64
+      # URL pública do relay dev (variável do repositório); sem ela o app cai no main (destino_nao_permitido).
+      - run: flutter build apk --flavor dev --debug --target-platform android-arm64 --dart-define=CONVEX_SITE_URL=${{ vars.CONVEX_SITE_URL_DEV }}
       # APK instalável nos aparelhos de teste (só dados fictícios; nada de .env no build).
       - uses: actions/upload-artifact@v4
         with:
