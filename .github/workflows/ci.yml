@@ -98,6 +98,13 @@ jobs:
       - run: flutter pub get
       # Compila a libsodium pelo build hook do pacote sodium (configure + make + NDK).
       - run: flutter build apk --flavor dev --debug --target-platform android-arm64
+      # APK instalável nos aparelhos de teste (só dados fictícios; nada de .env no build).
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cofre-dev-debug-apk
+          path: apps/mobile/build/app/outputs/flutter-apk/app-dev-debug.apk
+          retention-days: 7
+          if-no-files-found: error
 
   ios:
     name: iOS (RunnerTests no simulador)
