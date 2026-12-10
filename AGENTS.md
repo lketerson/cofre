@@ -33,6 +33,8 @@ O workspace pnpm cobre só o TypeScript. O Flutter fica fora dele (`apps/mobile`
 - Promoção para produção: PR `dev` → `main` (merge commit; não apagar `dev`).
 - CI (GitHub Actions) roda só em PR com base `dev` ou `main`; push em branch de trabalho ou `sync/*` não roda CI.
   O deploy do Convex roda no push em `dev`/`main` que mexe em `services/convex-relay/`.
+- A Vercel só faz deploy de `dev` (Preview, dev-cofre) e `main` (Production); outras branches não geram deploy
+  (`git.deploymentEnabled` em `apps/website/vercel.json`).
 
 ## Regras invioláveis
 
