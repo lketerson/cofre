@@ -40,8 +40,9 @@ final class MontadorFragmentos {
     }
     final antigo = _cargas[f.indice];
     if (antigo == null) {
-      if (_bytes + f.carga.length > limites.envelopeMaximo)
+      if (_bytes + f.carga.length > limites.envelopeMaximo) {
         throw const ExcecaoProtocolo(causaSegura: 'envelope_grande');
+      }
       _bytes += f.carga.length;
       _cargas[f.indice] = f.carga;
       return true;
