@@ -7,6 +7,8 @@ import {
   type ServicoCriptografiaInterface,
 } from "./criptografia.service.interface";
 
+const AAD_VAZIO = new Uint8Array(0);
+
 /** Implementação sobre @hpke/core (ADR proposto 020). Não monta primitivas: só chama a suíte RFC 9180. */
 export class ServicoCriptografia implements ServicoCriptografiaInterface {
   private readonly suite = new CipherSuite({
@@ -27,33 +29,23 @@ export class ServicoCriptografia implements ServicoCriptografiaInterface {
     }
   }
 
-  async selar(
-    chavePublicaDestinatario: Uint8Array,
-    info: Uint8Array,
-    aad: Uint8Array,
-    textoPlano: Uint8Array,
-  ): Promise<EnvelopeHpke> {
+  async selar(chavePublicaDestinatario: Uint8Array, info: Uint8Array, textoPlano: Uint8Array): Promise<EnvelopeHpke> {
     try {
       const recipientPublicKey = await this.suite.kem.deserializePublicKey(chavePublicaDestinatario);
-      const { enc, ct } = await this.suite.seal({ recipientPublicKey, info }, textoPlano, aad);
+      const { enc, ct } = await this.suite.seal({ recipientPublicKey, info }, textoPlano, AAD_VAZIO);
       return { chaveEncapsulada: new Uint8Array(enc), textoCifrado: new Uint8Array(ct) };
     } catch {
       throw new ExcecaoCriptografia("selar");
     }
   }
 
-  async abrir(
-    chavePrivadaDestinatario: Uint8Array,
-    envelope: EnvelopeHpke,
-    info: Uint8Array,
-    aad: Uint8Array,
-  ): Promise<Uint8Array> {
+  async abrir(chavePrivadaDestinatario: Uint8Array, envelope: EnvelopeHpke, info: Uint8Array): Promise<Uint8Array> {
     try {
       const recipientKey = await this.suite.kem.deserializePrivateKey(chavePrivadaDestinatario);
       const pt = await this.suite.open(
         { recipientKey, enc: envelope.chaveEncapsulada, info },
         envelope.textoCifrado,
-        aad,
+        AAD_VAZIO,
       );
       return new Uint8Array(pt);
     } catch {
