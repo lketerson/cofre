@@ -14,9 +14,13 @@ Uint8List _hex(Object? s) {
 
 void main() {
   const servico = PqforgeHpkeAdapter();
-  final casos = (lerVetores('hpke-interop')['casos']! as List).cast<Map<String, Object?>>();
+  // hpke-interop.json: selado pelo TS; hpke-interop-dart.json: selado pelo Dart (o TS o abre no teste dele).
+  final casos = [
+    for (final arquivo in ['hpke-interop', 'hpke-interop-dart'])
+      ...(lerVetores(arquivo)['casos']! as List).cast<Map<String, Object?>>(),
+  ];
 
-  test('o arquivo traz casos', () => expect(casos, isNotEmpty));
+  test('os arquivos trazem casos', () => expect(casos, isNotEmpty));
 
   for (final c in casos) {
     final destinatario = ParChavesHpke(

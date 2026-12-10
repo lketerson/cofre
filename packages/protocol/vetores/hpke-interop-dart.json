@@ -1,0 +1,41 @@
+{
+  "descricao": "Selagens feitas pelo Dart (pqforge) para o TS abrir: RFC 9180 base, kem 0x0020 / kdf 0x0001 / aead 0x0002. Chaves de teste geradas, dados fictícios. Valores em hex; o TS abre (chavePrivada, enc, ct, info, aad) e confere pt.",
+  "suite": {
+    "mode": 0,
+    "kem_id": 32,
+    "kdf_id": 1,
+    "aead_id": 2
+  },
+  "casos": [
+    {
+      "nome": "login_request",
+      "chavePrivada": "b80c87e4a55dd9b7aed19ccdb4dfe2f4ea2d9e925ab5343289bd1309e8817c6c",
+      "chavePublica": "fde10b154d6af7a11488a02c7ff567d1a5b9ee78e7c7aaca46f51d8232c07c5b",
+      "info": "636f6672652f6c6f67696e2f7631",
+      "aad": "73657373616f2d66696374696369612d30303032",
+      "pt": "7b226368616c6c656e6765223a226465736166696f2d666963746963696f2d3432227d",
+      "enc": "c724bd7b42d389ec03e95a777f0f8f039dbc891c5958fd955561a5d3faa0fd3d",
+      "ct": "a0402e5d09bf8d7580a011712c1738e7d36c5f5f1f5f77fbc7ab828ce6f2e05e6df671e45c9af7feca827cae7b5969e982632e"
+    },
+    {
+      "nome": "aad_vazio",
+      "chavePrivada": "90417522a90cb7cee2030c8994d61b4049bfe30ff132dfcadc1119d82e948342",
+      "chavePublica": "0c5c8cfca629c9af6d3f5e869d4cbd2c5c31511d5d5bf8b188d7382f49182270",
+      "info": "636f6672652f6c6f67696e2f7631",
+      "aad": "",
+      "pt": "6461646f2066696374c3ad63696f206163656e747561646f3a2061c3a7c3a36f",
+      "enc": "a067c9a7e80710e03c0ae1aed982b4c723a97d3cc9abc940d4596cbb582f920f",
+      "ct": "b2202a9c3bbfdaf8085c30a0dd9695005a1f79cfdd03f2f35b375d3cf49d22fa6cc284567c1d1880696fe09612eb8bb5"
+    },
+    {
+      "nome": "pt_vazio",
+      "chavePrivada": "78a7e9c0ae756ae56d73df1f629632c635ec21b791ae663a0c3cd42895e33367",
+      "chavePublica": "eba83ac8670abfb12919b670198ed356b01a2a84be5ce05ecbc8eed481f4d11a",
+      "info": "636f6672652f7465737465",
+      "aad": "78",
+      "pt": "",
+      "enc": "b502bc3d4c79f13dff658b21800ca44fd3f94bc8418878647ad9fe33a10b4250",
+      "ct": "f678f4d2a9b1bb90d2248d3ea087c87e"
+    }
+  ]
+}
