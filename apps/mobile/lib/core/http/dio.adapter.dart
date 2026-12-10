@@ -35,7 +35,12 @@ class ClienteHttpDio implements ClienteHttpInterface {
         ),
       );
     } on DioException catch (erro) {
-      throw ExcecaoRede(causaSegura: erro.type.name);
+      throw switch (erro.type) {
+        DioExceptionType.connectionTimeout ||
+        DioExceptionType.sendTimeout ||
+        DioExceptionType.receiveTimeout => ExcecaoTempoLimite(causaSegura: erro.type.name),
+        _ => ExcecaoRede(causaSegura: erro.type.name),
+      };
     }
     try {
       return RespostaHttp(dados: decodificar(resposta.data), codigoStatus: resposta.statusCode ?? 0);

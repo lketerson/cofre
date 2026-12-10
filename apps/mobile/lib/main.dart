@@ -8,5 +8,5 @@ import 'features/status_relay/data/repositories/status_relay.repository.dart';
 
 void main() {
   final http = ClienteHttpDio(urlBase: Uri.parse(ConfiguracaoAmbiente.urlRelay));
-  runApp(CofreApp(router: criarGoRouter(), repositorioStatus: RepositorioStatusRelay(http)));
+  runApp(CofreApp(router: criarRoteador().configuracao, repositorioStatus: RepositorioStatusRelay(http)));
 }
