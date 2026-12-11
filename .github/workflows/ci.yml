@@ -96,6 +96,16 @@ jobs:
           flutter-version: 3.50.2
           cache: true
       - run: flutter pub get
+      # Assina com a keystore de debug fixa (secret), senão cada build gera uma chave e `install -r` apaga o cofre.
+      # Sem o secret (PR de fork) cai na chave de debug local.
+      - name: keystore de debug fixa
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/debug.keystore"
+            echo "COFRE_DEBUG_KEYSTORE=$RUNNER_TEMP/debug.keystore" >> "$GITHUB_ENV"
+          fi
       # Compila a libsodium pelo build hook do pacote sodium (configure + make + NDK).
       # URL pública do relay dev (variável do repositório); sem ela o app cai no main (destino_nao_permitido).
       - run: flutter build apk --flavor dev --debug --target-platform android-arm64 --dart-define=CONVEX_SITE_URL=${{ vars.CONVEX_SITE_URL_DEV }}
@@ -115,6 +125,14 @@ jobs:
           path: apps/mobile/build/app/outputs/flutter-apk/evidencia-dev-debug.apk
           retention-days: 7
           if-no-files-found: error
+      # Prova: os dois APKs precisam ter o mesmo SHA-256 de certificado (e o mesmo entre runs).
+      - name: certificado dos APKs
+        working-directory: apps/mobile/build/app/outputs/flutter-apk
+        run: |
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          for apk in app-dev-debug.apk evidencia-dev-debug.apk; do
+            echo "$apk: $("$APKSIGNER" verify --print-certs "$apk" | grep 'SHA-256 digest')"
+          done
 
   ios:
     name: iOS (RunnerTests no simulador)
