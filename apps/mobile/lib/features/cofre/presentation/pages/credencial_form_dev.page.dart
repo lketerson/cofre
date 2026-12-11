@@ -5,6 +5,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design_system/cofre.theme.dart';
+import '../../../../core/design_system/componentes.widget.dart';
+import '../../../../core/design_system/icones.theme.dart';
+import '../../../../core/design_system/orbe.widget.dart';
 import '../../../../core/cryptography/valor_secreto.util.dart';
 import '../../../../core/state/base.state.dart';
 import '../../../credenciais/domain/entities/campo_credencial.entity.dart';
@@ -116,50 +119,84 @@ class _CredencialFormDevPageState extends State<CredencialFormDevPage> {
       builder: (context, estado) {
         final salvando = estado is EstadoCarregando<String>;
         return Scaffold(
-          appBar: AppBar(title: Text(widget.id == null ? 'Nova credencial (fictícia)' : 'Editar credencial')),
+          appBar: AppBar(title: Text(widget.id == null ? 'Nova credencial' : 'Editar credencial')),
           body: _falhou
-              ? const Center(child: Text('Credencial indisponível.'))
+              ? const EstadoCentral(
+                  topo: Icon(IconesCofre.warningCircle, size: 40),
+                  titulo: 'Credencial indisponível.',
+                  texto: 'Volte e abra a lista de novo.',
+                )
               : !_pronto
-              ? const Center(child: CircularProgressIndicator())
-              : ListView(
-                  padding: EdgeInsets.all(context.medidas.margem),
+              ? const Center(
+                  child: Orbe(variante: VarianteOrbe.trabalhando, rotulo: 'Abrindo a credencial'),
+                )
+              // O rodapé fica no corpo, e não no bottomNavigationBar, para subir junto com o teclado.
+              : Column(
                   children: [
-                    Column(
-                      spacing: context.medidas.lista,
+                    Expanded(
+                      child: ListView(
+                        padding: EdgeInsets.all(context.medidas.margem),
+                        children: [
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            spacing: context.medidas.secao,
+                            children: [
+                              TextField(
+                                key: const Key('campo-origem'),
+                                controller: _origem,
+                                keyboardType: TextInputType.url,
+                                decoration: const InputDecoration(
+                                  labelText: 'Site',
+                                  helperText: 'Endereço https. Mais de um? Separe por vírgula.',
+                                ),
+                              ),
+                              TextField(
+                                key: const Key('campo-nome'),
+                                controller: _nome,
+                                decoration: const InputDecoration(labelText: 'Nome'),
+                              ),
+                              TextField(
+                                key: const Key('campo-usuario'),
+                                controller: _usuario,
+                                autocorrect: false,
+                                decoration: const InputDecoration(labelText: 'Usuário ou e-mail'),
+                              ),
+                              TextField(
+                                key: const Key('campo-senha'),
+                                controller: _senha,
+                                obscureText: true,
+                                autocorrect: false,
+                                enableSuggestions: false,
+                                decoration: InputDecoration(
+                                  labelText: 'Senha',
+                                  helperText: 'A senha fica só no celular.',
+                                ),
+                              ),
+                            ],
+                          ),
+                          if (estado is EstadoErro<String>)
+                            Padding(
+                              padding: EdgeInsets.only(top: context.medidas.secao),
+                              child: const AvisoBanner(
+                                key: Key('erro-salvar'),
+                                icone: IconesCofre.warningCircle,
+                                titulo: 'Dados inválidos ou cofre bloqueado.',
+                                texto: 'Confira o site (https) e tente de novo.',
+                                tom: TomCofre.critico,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    RodapeAcoes(
                       children: [
-                        TextField(
-                          key: const Key('campo-nome'),
-                          controller: _nome,
-                          decoration: const InputDecoration(labelText: 'Nome'),
-                        ),
-                        TextField(
-                          key: const Key('campo-origem'),
-                          controller: _origem,
-                          decoration: const InputDecoration(labelText: 'Origem (https, separe por vírgula)'),
-                        ),
-                        TextField(
-                          key: const Key('campo-usuario'),
-                          controller: _usuario,
-                          decoration: const InputDecoration(labelText: 'Usuário'),
-                        ),
-                        TextField(
-                          key: const Key('campo-senha'),
-                          controller: _senha,
-                          obscureText: true,
-                          decoration: const InputDecoration(labelText: 'Senha'),
+                        FilledButton(
+                          key: const Key('botao-salvar'),
+                          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+                          onPressed: salvando ? null : () => _salvar(context),
+                          child: Text(salvando ? 'Salvando…' : 'Salvar'),
                         ),
                       ],
-                    ),
-                    if (estado is EstadoErro<String>)
-                      Padding(
-                        padding: EdgeInsets.only(top: context.medidas.lista),
-                        child: const Text('Dados inválidos ou cofre bloqueado.', key: Key('erro-salvar')),
-                      ),
-                    SizedBox(height: context.medidas.margem),
-                    FilledButton(
-                      key: const Key('botao-salvar'),
-                      onPressed: salvando ? null : () => _salvar(context),
-                      child: const Text('Salvar'),
                     ),
                   ],
                 ),
