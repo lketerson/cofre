@@ -59,7 +59,12 @@ class ComposicaoDev {
     final fonte = FonteAleatoriaSegura();
     final banco = BancoLocalSqlite.arquivo(caminho: _caminhoBanco(), exclusaoBackup: ExclusaoBackupNativa());
     final biometria = AutenticacaoBiometricaLocalAuth();
-    final acesso = ServicoAcessoCofre(biometria: biometria, relogio: relogio);
+    // Só no flavor dev: 10 min para dar tempo aos testes manuais; o padrão de produção segue o ADR-024 (30 s).
+    final acesso = ServicoAcessoCofre(
+      biometria: biometria,
+      relogio: relogio,
+      inatividadeMaxima: const Duration(minutes: 10),
+    );
     final sessao = SessaoCofre(
       acesso: acesso,
       banco: banco,
