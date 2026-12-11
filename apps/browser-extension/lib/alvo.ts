@@ -1,4 +1,5 @@
 import { normalizarOrigem } from "@cofre/protocol";
+import type { ResultadoPreenchimento } from "./preencher.pagina";
 
 /** Onde o login vai preencher: só o frame principal de uma aba, num documento e origem exatos. */
 export interface AlvoAba {
@@ -14,7 +15,7 @@ export interface PortaAbaInterface {
   /** Estado atual do frame principal; `null` se a aba sumiu, navegou para fora ou a permissão foi revogada. */
   situacaoAtual(alvo: AlvoAba): Promise<SituacaoAba | null>;
   /** Preenche na página; a própria página revalida origem e frame antes de escrever. */
-  preencher(alvo: AlvoAba, campos: Record<string, string>): Promise<boolean>;
+  preencher(alvo: AlvoAba, campos: Record<string, string>): Promise<ResultadoPreenchimento>;
 }
 
 /** Revalida aba, frame, documento e origem imediatamente antes de preencher. */
