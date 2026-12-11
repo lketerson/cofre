@@ -2,6 +2,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design_system/cofre.theme.dart';
+import '../../../../core/design_system/componentes.widget.dart';
+import '../../../../core/design_system/icones.theme.dart';
+import '../../../../core/design_system/orbe.widget.dart';
 import '../../../../core/qr_transport/leitor_qr_dev.util.dart';
 import '../controllers/pareamento_dev.cubit.dart';
 
@@ -30,32 +33,79 @@ class _PareamentoDevPageState extends State<PareamentoDevPage> {
   @override
   Widget build(BuildContext context) {
     final cubit = context.read<PareamentoDevCubit>();
+    final medidas = context.medidas;
     return Scaffold(
-      appBar: AppBar(title: const Text('Parear / login (dev)')),
+      appBar: AppBar(title: const Text('Parear e entrar')),
       body: BlocConsumer<PareamentoDevCubit, EstadoPareamentoDev>(
         listenWhen: (a, b) => a.fase != b.fase,
         listener: (_, _) => _codigo.clear(),
-        builder: (context, e) => ListView(
-          padding: EdgeInsets.all(context.medidas.margem),
-          children: [
-            if (e.aviso.isNotEmpty) Text(e.aviso, key: const Key('aviso-pareamento')),
-            SizedBox(height: context.medidas.titulo),
-            ...switch (e.fase) {
-              FasePareamentoDev.lendo => [
-                SizedBox(
-                  height: 240,
-                  child: e.cameraFalhou
-                      ? const Center(child: Text('Câmera indisponível (permissão?).', key: Key('camera-falhou')))
-                      : widget.leitor.construirPrevisao(),
+        builder: (context, e) {
+          final fim = e.fase == FasePareamentoDev.concluido || e.fase == FasePareamentoDev.encerrado;
+          if (fim) {
+            return EstadoCentral(
+              key: const Key('aviso-pareamento'),
+              topo: Icon(
+                e.fase == FasePareamentoDev.concluido ? IconesCofre.checkCircle : IconesCofre.x,
+                size: 40,
+                color: e.fase == FasePareamentoDev.concluido ? context.cores.sucesso : context.cores.texto2,
+              ),
+              titulo: e.aviso.isEmpty ? 'Pronto.' : e.aviso,
+              acao: FilledButton(
+                key: const Key('botao-recomecar'),
+                onPressed: cubit.recomecar,
+                child: const Text('Ler outro QR-Code'),
+              ),
+            );
+          }
+          final List<Widget> corpo;
+          final List<Widget> rodape;
+          switch (e.fase) {
+            case FasePareamentoDev.lendo:
+              corpo = [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(medidas.raioGrande),
+                  child: AspectRatio(
+                    aspectRatio: 1,
+                    child: e.cameraFalhou
+                        ? DecoratedBox(
+                            decoration: context.decoracaoRebaixada,
+                            child: const EstadoCentral(
+                              key: Key('camera-falhou'),
+                              topo: Icon(IconesCofre.cameraSlash, size: 40),
+                              titulo: 'Câmera indisponível.',
+                              texto: 'Libere a câmera para o Cofre nas configurações do celular.',
+                            ),
+                          )
+                        : Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              widget.leitor.construirPrevisao(),
+                              const MiraCamera(),
+                              Positioned(
+                                left: 0,
+                                right: 0,
+                                bottom: medidas.margem,
+                                child: const Center(
+                                  child: Orbe(
+                                    tamanho: TamanhoOrbe.pequeno,
+                                    variante: VarianteOrbe.procurando,
+                                    rotulo: 'Procurando QR-Code',
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                  ),
                 ),
-                SizedBox(height: context.medidas.margem),
+                Text('Aponte para o QR-Code no popup da extensão.', style: context.textos.bodyMedium),
+                SizedBox(height: medidas.titulo),
+                Text('DEPURAÇÃO', style: context.textos.labelSmall),
                 TextField(
                   key: const Key('campo-qr-dev'),
                   controller: _qr,
                   obscureText: true,
-                  decoration: const InputDecoration(labelText: 'Depuração: texto do QR'),
+                  decoration: const InputDecoration(labelText: 'Texto base64url do QR-Code'),
                 ),
-                SizedBox(height: context.medidas.titulo),
                 FilledButton(
                   key: const Key('botao-injetar-qr'),
                   onPressed: () {
@@ -64,23 +114,34 @@ class _PareamentoDevPageState extends State<PareamentoDevPage> {
                   },
                   child: const Text('Injetar'),
                 ),
-              ],
-              FasePareamentoDev.aguardandoCodigo => [
+              ];
+              rodape = const [];
+            case FasePareamentoDev.aguardandoCodigo:
+              corpo = [
+                Text('Digite o código da extensão', style: context.textos.headlineSmall),
                 Text(
-                  'Digite o código mostrado na extensão. Tentativas restantes: ${e.tentativasRestantes}',
-                  key: const Key('tentativas-restantes'),
+                  'O computador mostra 6 dígitos. O celular nunca mostra este código.',
+                  style: context.textos.bodyMedium?.copyWith(color: context.cores.texto2),
                 ),
-                SizedBox(height: context.medidas.titulo),
                 TextField(
                   key: const Key('campo-codigo'),
                   controller: _codigo,
                   keyboardType: TextInputType.number,
                   obscureText: true,
                   maxLength: 6,
+                  style: context.textoMono,
                   decoration: const InputDecoration(labelText: 'Código de 6 dígitos'),
                 ),
+                Text(
+                  'Tentativas restantes: ${e.tentativasRestantes}',
+                  key: const Key('tentativas-restantes'),
+                  style: context.textos.bodySmall,
+                ),
+              ];
+              rodape = [
                 FilledButton(
                   key: const Key('botao-confirmar-codigo'),
+                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
                   onPressed: () {
                     final digitado = _codigo.text;
                     _codigo.clear();
@@ -93,11 +154,23 @@ class _PareamentoDevPageState extends State<PareamentoDevPage> {
                   onPressed: cubit.cancelarPareamento,
                   child: const Text('Cancelar'),
                 ),
-              ],
-              FasePareamentoDev.aguardandoLogin => [
-                Text('Login em ${e.origem}', key: const Key('texto-origem')),
-                Text('Campos pedidos: ${e.camposPedidos.join(', ')}', key: const Key('texto-campos')),
-                if (e.contas.length > 1)
+              ];
+            case FasePareamentoDev.aguardandoLogin:
+              final host = Uri.tryParse(e.origem)?.host ?? '';
+              corpo = [
+                Text(
+                  host.isEmpty ? 'Pedido de login' : 'Entrar em $host?',
+                  style: context.textos.headlineSmall,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Text(e.origem, key: const Key('texto-origem'), style: context.textoMono),
+                LinhaDados(
+                  rotulo: 'Campos pedidos',
+                  valor: Text(e.camposPedidos.join(', '), key: const Key('texto-campos')),
+                ),
+                if (e.contas.length > 1) ...[
+                  Text('Qual conta usar?', style: context.textos.titleMedium),
                   RadioGroup<String>(
                     key: const Key('lista-contas'),
                     groupValue: e.contaEscolhida,
@@ -105,32 +178,62 @@ class _PareamentoDevPageState extends State<PareamentoDevPage> {
                     child: Column(
                       children: [
                         for (final c in e.contas)
-                          RadioListTile<String>(key: Key('conta-${c.id}'), value: c.id, title: Text(c.nome)),
+                          RadioListTile<String>(
+                            key: Key('conta-${c.id}'),
+                            value: c.id,
+                            title: Text(c.nome, maxLines: 1, overflow: TextOverflow.ellipsis),
+                          ),
                       ],
                     ),
                   ),
-                SizedBox(height: context.medidas.titulo),
-                FilledButton(
+                ],
+              ];
+              rodape = [
+                FilledButton.icon(
                   key: const Key('botao-confirmar-login'),
+                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
                   onPressed: (e.contas.length > 1 && e.contaEscolhida == null) ? null : cubit.confirmarLogin,
-                  child: const Text('Confirmar com biometria'),
+                  icon: const Icon(IconesCofre.fingerprint),
+                  label: const Text('Confirmar com biometria'),
                 ),
                 TextButton(
                   key: const Key('botao-recusar-login'),
                   onPressed: cubit.recusarLogin,
                   child: const Text('Recusar'),
                 ),
-              ],
-              FasePareamentoDev.concluido || FasePareamentoDev.encerrado => [
-                FilledButton(
-                  key: const Key('botao-recomecar'),
-                  onPressed: cubit.recomecar,
-                  child: const Text('Ler outro QR'),
+              ];
+            case FasePareamentoDev.concluido || FasePareamentoDev.encerrado:
+              corpo = const [];
+              rodape = const [];
+          }
+          // O rodapé fica no corpo, e não no bottomNavigationBar, para subir junto com o teclado.
+          return Column(
+            children: [
+              Expanded(
+                child: ListView(
+                  padding: EdgeInsets.all(medidas.margem),
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: medidas.margem,
+                      children: [
+                        if (e.aviso.isNotEmpty)
+                          AvisoBanner(
+                            key: const Key('aviso-pareamento'),
+                            icone: IconesCofre.warningCircle,
+                            titulo: e.aviso,
+                            tom: TomCofre.alerta,
+                          ),
+                        ...corpo,
+                      ],
+                    ),
+                  ],
                 ),
-              ],
-            },
-          ],
-        ),
+              ),
+              if (rodape.isNotEmpty) RodapeAcoes(children: rodape),
+            ],
+          );
+        },
       ),
     );
   }
