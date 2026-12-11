@@ -21,11 +21,9 @@ import '../../core/storage/sqlite3.adapter.dart';
 import '../../features/cofre/domain/services/acesso_cofre.service.dart';
 import '../../features/cofre/domain/services/sessao_cofre.service.dart';
 import '../../features/cofre/presentation/controllers/desbloqueio.cubit.dart';
-import '../../features/cofre/presentation/controllers/leitor_qr.cubit.dart';
 import '../../features/cofre/presentation/pages/cofre_dev.page.dart';
 import '../../features/cofre/presentation/pages/credencial_form_dev.page.dart';
 import '../../features/cofre/presentation/pages/desbloqueio.page.dart';
-import '../../features/cofre/presentation/pages/leitor_qr_dev.page.dart';
 import '../../features/pareamento/data/relay_pareamento_http.repository.dart';
 import '../../features/pareamento/data/repositorio_pareamentos_sqlite.repository.dart';
 import '../../features/pareamento/domain/services/adicionar_celular.service.dart';
@@ -154,10 +152,6 @@ class ComposicaoDev {
           salvar: SalvarCredencialUseCase(repositorio, RelogioSistema(), FonteAleatoriaSegura()),
         )..iniciar(),
         child: PareamentoDevPage(leitor: leitor),
-      ),
-      const RotaLeitorQr(): (_) => BlocProvider(
-        create: (_) => LeitorQrCubit(leitor)..iniciar(),
-        child: LeitorQrDevPage(leitor: leitor),
       ),
     };
   }
