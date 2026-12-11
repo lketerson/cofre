@@ -162,6 +162,17 @@ function falhou(e: unknown, deNovo?: () => Promise<void>, minha = geracao) {
       ],
       [botao("Tentar de novo", "secundario bloco", tentar)],
     );
+  if (causa === "aba")
+    return void mostrar(
+      [
+        estado("warn", "magnifying-glass"),
+        el("h3", "", "Não deu para ler esta aba"),
+        paragrafo(
+          "O navegador só libera a aba em que você clicou no Cofre. Clique no ícone do Cofre na página do site e tente de novo.",
+        ),
+      ],
+      [fechar()],
+    );
   if (causa === "cancelada")
     return void mostrar(
       [
@@ -314,7 +325,7 @@ async function entrar() {
 /** ADR-032: o celular cria a credencial deste site; a extensão só recebe a confirmação, nunca a senha. */
 async function adicionar() {
   const [aba] = await browser.tabs.query({ active: true, currentWindow: true });
-  if (aba?.id === undefined) throw new Error("alvo");
+  if (aba?.id === undefined) throw new Error("aba");
   const { sessionId, qr } = await chamar<{ sessionId: string; qr: string }>({ tipo: "adicionar", tabId: aba.id });
   const minha = telaQr(qr, sessionId);
   try {

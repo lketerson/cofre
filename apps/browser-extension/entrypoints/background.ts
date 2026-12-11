@@ -35,7 +35,7 @@ export default defineBackground(() => {
       case "confirmarPareamento":
         return obter().confirmarPareamento(p.sessionId);
       case "login": {
-        const alvo = await porta.capturar(p.tabId);
+        const alvo = await capturar(p.tabId);
         if (!alvo) throw new ErroSessao("alvo");
         return obter().iniciarLogin(alvo, p.campos);
       }
@@ -43,8 +43,8 @@ export default defineBackground(() => {
         return obter().aguardarLogin(p.sessionId);
       case "adicionar": {
         // só a origem da aba importa aqui: nada é escrito na página
-        const alvo = await porta.capturar(p.tabId);
-        if (!alvo) throw new ErroSessao("alvo");
+        const alvo = await capturar(p.tabId);
+        if (!alvo) throw new ErroSessao("aba");
         return obter().iniciarAdicionar(alvo.origin);
       }
       case "aguardarAdicionar":
@@ -54,6 +54,15 @@ export default defineBackground(() => {
       case "desparear":
         await servico?.cancelarTodas();
         return revogarPareamento(armazem);
+    }
+  }
+
+  /** Sem a permissão da aba (activeTab caiu ao navegar, página do navegador) o executeScript lança: vira "aba" (#50). */
+  async function capturar(tabId: number) {
+    try {
+      return await porta.capturar(tabId);
+    } catch {
+      throw new ErroSessao("aba");
     }
   }
 
