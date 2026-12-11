@@ -62,7 +62,12 @@ export default defineBackground(() => {
     if (remetente.id !== browser.runtime.id || remetente.tab) return false;
     tratar(p).then(
       (dados) => sendResponse({ ok: true, dados } satisfies Resposta),
-      (e) => sendResponse({ ok: false, erro: e instanceof ErroSessao ? e.causa : "falha" } satisfies Resposta),
+      (e) => {
+        if (e instanceof ErroSessao) return sendResponse({ ok: false, erro: e.causa } satisfies Resposta);
+        // só o nome do erro: a mensagem pode trazer dados (#45)
+        console.warn("cofre: falha inesperada", e instanceof Error ? e.name : typeof e);
+        sendResponse({ ok: false, erro: "falha" } satisfies Resposta);
+      },
     );
     return true; // resposta assíncrona
   });
