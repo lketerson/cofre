@@ -1,6 +1,10 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/design_system/cofre.theme.dart';
+import '../../../../core/design_system/componentes.widget.dart';
+import '../../../../core/design_system/icones.theme.dart';
+import '../../../../core/design_system/orbe.widget.dart';
 import '../../../../core/navigation/app.router.interface.dart';
 import '../../../../core/state/base.state.dart';
 import '../../../credenciais/domain/entities/resumo_credencial.entity.dart';
@@ -8,7 +12,7 @@ import '../../../credenciais/presentation/controllers/excluir_credencial.cubit.d
 import '../../../credenciais/presentation/controllers/listar_cofre.cubit.dart';
 import '../../domain/services/acesso_cofre.service.dart';
 
-/// Lista provisória de dev (ADR-029): só metadados; segredo nunca aparece aqui.
+/// Prancheta "Lista de credenciais" (#36): só metadados; segredo nunca aparece aqui.
 class CofreDevPage extends StatelessWidget {
   const CofreDevPage({super.key, required this.acesso, required this.roteador, required this.abrirFormulario});
 
@@ -31,24 +35,24 @@ class CofreDevPage extends StatelessWidget {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Cofre (dev)'),
+          title: const Text('Credenciais'),
           actions: [
             IconButton(
               key: const Key('botao-leitor-qr'),
               tooltip: 'Ler QR',
-              icon: const Icon(Icons.qr_code_scanner),
+              icon: const Icon(IconesCofre.qrCode),
               onPressed: () => roteador.empilhar<void>(const RotaLeitorQr()),
             ),
             IconButton(
               key: const Key('botao-pareamento'),
               tooltip: 'Parear / login',
-              icon: const Icon(Icons.link),
+              icon: const Icon(IconesCofre.link),
               onPressed: () => roteador.empilhar<void>(const RotaPareamento()),
             ),
             IconButton(
               key: const Key('botao-bloquear'),
               tooltip: 'Bloquear',
-              icon: const Icon(Icons.lock),
+              icon: const Icon(IconesCofre.lockSimple),
               onPressed: acesso.bloquear,
             ),
           ],
@@ -57,25 +61,63 @@ class CofreDevPage extends StatelessWidget {
           key: const Key('botao-nova-credencial'),
           tooltip: 'Nova credencial fictícia',
           onPressed: () => _abrir(context, null),
-          child: const Icon(Icons.add),
+          child: const Icon(IconesCofre.plus),
         ),
         body: BlocBuilder<ListarCofreCubit, EstadoBase<List<ResumoCredencial>>>(
           builder: (context, estado) => switch (estado) {
-            EstadoInicial() || EstadoCarregando() => const Center(child: CircularProgressIndicator()),
-            EstadoErro() => const Center(child: Text('Não foi possível listar.')),
-            EstadoSucesso(:final dados) when dados.isEmpty => const Center(child: Text('Nenhuma credencial.')),
+            EstadoInicial() || EstadoCarregando() => const Center(
+              child: Orbe(variante: VarianteOrbe.trabalhando, rotulo: 'Carregando credenciais'),
+            ),
+            EstadoErro() => const EstadoCentral(
+              topo: Icon(IconesCofre.warningCircle, size: 40),
+              titulo: 'Não foi possível listar.',
+              texto: 'Bloqueie e abra o cofre de novo.',
+            ),
+            EstadoSucesso(:final dados) when dados.isEmpty => EstadoCentral(
+              topo: const Orbe(),
+              titulo: 'Nenhuma credencial.',
+              texto: 'Adicione a primeira para entrar nos sites pelo celular.',
+              acao: FilledButton.icon(
+                onPressed: () => _abrir(context, null),
+                icon: const Icon(IconesCofre.key),
+                label: const Text('Adicionar credencial'),
+              ),
+            ),
             EstadoSucesso(:final dados) => ListView(
+              padding: EdgeInsets.only(
+                top: context.medidas.titulo,
+                bottom: context.medidas.area * 3,
+              ), // folga para o FAB
               children: [
                 for (final c in dados)
                   ListTile(
                     key: Key('credencial-${c.id}'),
-                    title: Text(c.nome),
-                    subtitle: Text(c.origensPermitidas.join(', ')),
+                    minTileHeight: 60,
+                    leading: Container(
+                      width: 36,
+                      height: 36,
+                      decoration: context.decoracaoRebaixada.copyWith(
+                        borderRadius: BorderRadius.circular(context.medidas.raioPequeno),
+                      ),
+                      child: const Icon(IconesCofre.globe, size: 18),
+                    ),
+                    title: Text(
+                      c.nome,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.textos.bodyMedium?.copyWith(fontWeight: FontWeight.w500),
+                    ),
+                    subtitle: Text(
+                      c.origensPermitidas.join(', '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.textos.bodySmall,
+                    ),
                     onTap: () => _abrir(context, c.id),
                     trailing: IconButton(
                       key: Key('excluir-${c.id}'),
                       tooltip: 'Excluir',
-                      icon: const Icon(Icons.delete),
+                      icon: const Icon(IconesCofre.trash),
                       onPressed: () => context.read<ExcluirCredencialCubit>().excluir(c.id),
                     ),
                   ),
