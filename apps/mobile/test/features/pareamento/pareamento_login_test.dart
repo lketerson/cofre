@@ -55,6 +55,11 @@ final class _Hpke implements ServicoCriptografiaInterface {
   }) => throw UnimplementedError();
 }
 
+final class _AssinaturaQualquer implements AssinaturaEd25519Interface {
+  @override
+  bool verificar({required Uint8List chavePublica, required Uint8List mensagem, required Uint8List assinatura}) => true;
+}
+
 final class _Aleatoria implements FonteAleatoria {
   @override
   Uint8List bytes(int n) => Uint8List.fromList(List.filled(n, n == 16 ? 0xc3 : 0xd4));
@@ -230,6 +235,17 @@ void main() {
       'assinatura',
       login: true,
     );
+    for (final origem in ['https://Exemplo.test', 'https://exemplo.test/', 'https://exemplo.test:443']) {
+      test('login: origin não canônica ($origem) é recusada mesmo com assinatura aceita', () {
+        final partes = (log['qr']! as String).split('.');
+        final qr = '${b64(edita(log['request']! as String, 'https://exemplo.test', origem))}.${partes[1]}';
+        final c = CodecPareamento(Sha256Crypto(), _AssinaturaQualquer());
+        expect(
+          () => c.lerPedidoLogin(qr, tAgoraPar, relays, {idDispositivoB64: chaveIdentidadeB64}),
+          throwsA(isA<ExcecaoProtocolo>().having((x) => x.causaSegura, 'causa', 'origem')),
+        );
+      });
+    }
     recusa('login: sem assinatura', () => (log['qr']! as String).split('.')[0], 'formato', login: true);
     recusa('login: expirado', () => log['qr']! as String, 'expirado', agora: 1800000240000, login: true);
     recusa('login: relay fora da allowlist', () => log['qr']! as String, 'relay', rel: {'outro'}, login: true);

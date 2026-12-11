@@ -1,5 +1,6 @@
 // ignore_for_file: prefer_initializing_formals
 import 'dart:async';
+import 'dart:typed_data';
 
 import '../../../../core/cryptography/fonte_aleatoria.util.dart';
 import '../../../../core/cryptography/servico_criptografia.interface.dart';
@@ -47,7 +48,7 @@ final class PareamentoCelular {
   final _controlador = StreamController<EstadoPareamento>.broadcast();
   EstadoPareamento _estado = const PareamentoOcioso();
 
-  String? _codigoEsperado;
+  Uint8List? _codigoEsperado;
   String? _idDispositivo;
   String? _chaveIdentidade;
   int _expiraEmMs = 0;
@@ -81,7 +82,8 @@ final class PareamentoCelular {
       _descartar(MotivoDescarte.relayRecusou);
       rethrow;
     }
-    _codigoEsperado = _codec.codigo(lido.hash, idDispositivo, nonce);
+    _codigoEsperado = Uint8List.fromList(_codec.codigo(lido.hash, idDispositivo, nonce).codeUnits);
+    nonce.fillRange(0, nonce.length, 0);
     _idDispositivo = CodecBase64Url.codificar(idDispositivo);
     _chaveIdentidade = pedido.chaveIdentidadeExtensao;
     _expiraEmMs = pedido.expiraEmMs;
@@ -96,7 +98,7 @@ final class PareamentoCelular {
       _descartar(MotivoDescarte.expirado);
       throw const ExcecaoProtocolo(causaSegura: 'sessao_expirada');
     }
-    if (_iguais(digitado, _codigoEsperado!)) {
+    if (_iguais(digitado.codeUnits, _codigoEsperado!)) {
       await _repositorio.gravar(
         ParceiroPareado(
           idDispositivo: _idDispositivo!,
@@ -132,6 +134,7 @@ final class PareamentoCelular {
   }
 
   void _limpar() {
+    _codigoEsperado?.fillRange(0, _codigoEsperado!.length, 0);
     _codigoEsperado = null;
     _idDispositivo = null;
     _chaveIdentidade = null;
@@ -143,10 +146,10 @@ final class PareamentoCelular {
   }
 
   /// Comparação sem saída antecipada: o código é curto, mas não vaza posição do primeiro erro.
-  static bool _iguais(String a, String b) {
+  static bool _iguais(List<int> a, List<int> b) {
     var d = a.length ^ b.length;
     for (var i = 0; i < a.length && i < b.length; i++) {
-      d |= a.codeUnitAt(i) ^ b.codeUnitAt(i);
+      d |= a[i] ^ b[i];
     }
     return d == 0;
   }

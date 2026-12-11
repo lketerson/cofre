@@ -20,6 +20,10 @@ final class RotaLeitorQr extends RotaApp {
   const RotaLeitorQr();
 }
 
+final class RotaPareamento extends RotaApp {
+  const RotaPareamento();
+}
+
 abstract interface class RoteadorAppInterface {
   void irPara(RotaApp rota);
   Future<T?> empilhar<T>(RotaApp rota);
