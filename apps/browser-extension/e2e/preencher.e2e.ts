@@ -8,6 +8,8 @@ const HTML = `<form><input id="u" type="email"><input id="s" type="password"></f
 
 // #49: sites em duas etapas, primeiro só o e-mail, depois só a senha
 const SO_EMAIL = `<form><input id="u" type="email" autocomplete="username"><button>Continuar</button></form>`;
+const SENHA_ESCONDIDA = `<form><input id="u" type="email" autocomplete="username"><input id="s" type="password" style="display:none"><button>Continuar</button></form>`;
+const SENHA_FORA_DA_TELA = `<form><input id="u" type="email" autocomplete="username"><input id="s" type="password" aria-hidden="true" tabindex="-1" style="position:absolute;left:-9999px"><button>Continuar</button></form>`;
 const SO_SENHA = `<form><input id="s" type="password"><button>Entrar</button></form>`;
 
 async function abrir(page: Page, origem = ORIGEM, html = HTML) {
@@ -63,4 +65,27 @@ test("duas etapas: senha sozinha não vai para tela sem campo de senha", async (
   await abrir(page, ORIGEM, SO_EMAIL);
   expect(await rodar(page, ORIGEM, { password: "senha-ficticia" })).toBe("nada");
   await expect(page.locator("#u")).toHaveValue("");
+});
+
+for (const [nome, html] of [
+  ["display:none", SENHA_ESCONDIDA],
+  ["fora da tela", SENHA_FORA_DA_TELA],
+] as const) {
+  test(`duas etapas: senha escondida (${nome}) não conta como campo de senha`, async ({ page }) => {
+    await abrir(page, ORIGEM, html);
+    expect(await rodar(page, ORIGEM)).toBe("so_usuario");
+    await expect(page.locator("#u")).toHaveValue("usuario@exemplo.test");
+    await expect(page.locator("#s")).toHaveValue("");
+  });
+}
+
+test("duas etapas na mesma página: some o e-mail, aparece a senha", async ({ page }) => {
+  await abrir(page, ORIGEM, SENHA_ESCONDIDA);
+  expect(await rodar(page, ORIGEM)).toBe("so_usuario");
+  await page.evaluate(() => {
+    document.getElementById("u")!.style.display = "none";
+    document.getElementById("s")!.style.display = "";
+  });
+  expect(await rodar(page, ORIGEM, { password: "senha-ficticia" })).toBe("completo");
+  await expect(page.locator("#s")).toHaveValue("senha-ficticia");
 });

@@ -14,7 +14,13 @@ export type ResultadoPreenchimento = "completo" | "so_usuario" | "nada";
 
 export function preencherNaPagina(origem: string, campos: Record<string, string>): ResultadoPreenchimento {
   if (location.origin !== origem || window !== window.top) return "nada";
-  const visivel = (e: HTMLInputElement) => !e.disabled && !e.readOnly && e.type !== "hidden" && e.offsetParent !== null;
+  // campo escondido (display:none, fora da tela, aria-hidden) não conta: sites de duas etapas deixam a senha no DOM
+  const visivel = (e: HTMLInputElement) => {
+    if (e.disabled || e.readOnly || e.type === "hidden" || e.offsetParent === null) return false;
+    if (e.closest("[aria-hidden='true']")) return false;
+    const r = e.getBoundingClientRect();
+    return r.width > 1 && r.height > 1 && r.right > 0 && r.bottom > 0;
+  };
   const entradas = Array.from(document.querySelectorAll<HTMLInputElement>("input")).filter(visivel);
   const deTexto = (e: HTMLInputElement) => ["text", "email", "tel", ""].includes(e.type);
   const escrever = (e: HTMLInputElement | undefined, valor: string | undefined) => {
