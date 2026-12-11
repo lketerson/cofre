@@ -43,6 +43,11 @@ O workspace pnpm cobre só o TypeScript. O Flutter fica fora dele (`apps/mobile`
 - Segredo nunca em state, `toString`, Equatable `props`, URL ou `extra` de rota.
 - Identificadores próprios em PT-BR; arquivos `nome.tipo.ext` (ADR-019, `docs/spec/docs/architecture/CONVENTIONS.md`).
 - Dart: Dio e GoRouter só dentro de `dio.adapter.dart` / `go_router.adapter.dart`; o resto usa as interfaces.
+- Flutter: dois temas, claro e escuro (`TemaCofre` em `lib/core/design_system/cofre.theme.dart`, espelho de
+  `packages/design-system/tokens.css`). Telas leem cor, medida, tipografia e decoração só pelo `context`
+  (`context.cores`, `context.medidas`, `context.textos`, `context.decoracaoCartao`) e usam os widgets Material, que
+  já vêm estilizados pelo tema (botões, campos, cartões, textos). Valores fixos só no `design_system`;
+  `test/architecture/arquitetura_test.dart` barra o resto.
 - Nada de `.env*.local`, chaves ou tokens no git.
 - Commits em conventional commits com descrição em PT-BR; PR pequena; ADR quando mudar decisão.
 

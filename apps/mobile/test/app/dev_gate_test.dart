@@ -16,7 +16,7 @@ void main() {
   });
 
   group('roteador de prod', () {
-    for (final caminho in ['/dev/cofre', '/dev/desbloqueio', '/dev/leitor-qr', '/dev/pareamento']) {
+    for (final caminho in ['/dev/cofre', '/dev/desbloqueio', '/dev/pareamento']) {
       testWidgets('$caminho não existe: nenhuma tela do cofre é montada', (tester) async {
         tester.platformDispatcher.defaultRouteNameTestValue = caminho;
         addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
@@ -26,7 +26,7 @@ void main() {
           'botao-desbloquear',
           'botao-bloquear',
           'botao-nova-credencial',
-          'campo-qr-dev',
+          'contagem-leituras',
           'campo-codigo',
           'botao-confirmar-login',
           'botao-pareamento',

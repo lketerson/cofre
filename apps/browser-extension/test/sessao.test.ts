@@ -3,19 +3,23 @@ import {
   codificarBase64Url,
   codigoPareamento,
   decodificarBase64Url,
+  infoAdicionar,
   infoLogin,
   infoPareamento,
+  lerAddRequest,
   lerLoginRequest,
   lerPairingRequest,
+  montarAddResponse,
   montarLoginResponse,
   montarPairingResponse,
 } from "@cofre/protocol";
 import { describe, expect, it, vi } from "vitest";
 import type { AlvoAba, PortaAbaInterface, SituacaoAba } from "../lib/alvo";
+import type { ResultadoPreenchimento } from "../lib/preencher.pagina";
 import type { ArmazemInterface } from "../lib/armazem.interface";
 import { lerPareamento, obterIdentidade } from "../lib/identidade.service";
 import type { EnvelopeRelay, RelayInterface, StatusSessao } from "../lib/relay.interface";
-import { ErroSessao, ServicoSessoes } from "../lib/sessao.service";
+import { ErroSessao, INTERVALO_SEGUNDA_ETAPA_MS, PRAZO_SEGUNDA_ETAPA_MS, ServicoSessoes } from "../lib/sessao.service";
 
 const RELAY = "relay-teste";
 const ORIGEM = "https://exemplo.test";
@@ -85,16 +89,26 @@ class PortaFalsa implements PortaAbaInterface {
   atual: SituacaoAba | null;
   preenchidos: Record<string, string>[] = [];
   aceitar = true;
+  /** sem campo de senha visível: a página só escreve o usuário (#49) */
+  soUsuario = false;
+  alvosPreenchidos: AlvoAba[] = [];
   constructor(public alvo: AlvoAba) {
     this.atual = { tabId: alvo.tabId, frameId: 0, documentId: alvo.documentId, origin: alvo.origin };
   }
   async situacaoAtual() {
     return this.atual;
   }
-  async preencher(_a: AlvoAba, campos: Record<string, string>) {
-    if (!this.aceitar) return false;
+  async preencher(a: AlvoAba, campos: Record<string, string>): Promise<ResultadoPreenchimento> {
+    if (!this.aceitar) return "nada";
+    if (this.soUsuario && campos.username !== undefined) {
+      this.preenchidos.push({ username: campos.username });
+      this.alvosPreenchidos.push(a);
+      return "so_usuario";
+    }
+    if (this.soUsuario) return "nada";
     this.preenchidos.push(campos);
-    return true;
+    this.alvosPreenchidos.push(a);
+    return "completo";
   }
 }
 
@@ -227,7 +241,7 @@ describe("gate F4: login", () => {
     const { ctx, sessionId, qr } = await login();
     const espera = ctx.s.aguardarLogin(sessionId);
     await responderLogin(ctx, qr, sessionId);
-    await espera;
+    expect(await espera).toBe("pronto");
     expect(ctx.porta.preenchidos).toEqual([{ username: "usuario@exemplo.test", password: "senha-ficticia-123" }]);
   });
 
@@ -379,5 +393,216 @@ describe("gate F4: login", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("#49: login em duas etapas", () => {
+  const descansar = () => new Promise<void>((r) => setTimeout(r, 0));
+
+  /** Serviço com relógio e espera manuais: `passo()` libera uma volta do laço da segunda etapa. */
+  async function duasEtapas() {
+    const ctx = montar();
+    ctx.porta.soUsuario = true;
+    let agora = Date.now();
+    const fila: (() => void)[] = [];
+    ctx.s = new ServicoSessoes({
+      relay: ctx.relay,
+      cripto,
+      armazem: ctx.armazem,
+      porta: ctx.porta,
+      relayId: RELAY,
+      agora: () => agora,
+      esperar: (ms) => new Promise((r) => fila.push(() => ((agora += ms), r()))),
+    });
+    await parearComCelular(ctx);
+    const { sessionId, qr } = await ctx.s.iniciarLogin(alvo, campos);
+    const espera = ctx.s.aguardarLogin(sessionId);
+    await responderLogin(ctx, qr, sessionId);
+    const etapa = await espera;
+    const passo = async () => {
+      await descansar();
+      fila.shift()?.();
+      await descansar();
+    };
+    /** a próxima tela, já com o campo de senha */
+    const telaDaSenha = (mudar: Partial<SituacaoAba> = {}) => {
+      ctx.porta.soUsuario = false;
+      ctx.porta.atual = { tabId: alvo.tabId, frameId: 0, documentId: "doc-2", origin: ORIGEM, ...mudar };
+    };
+    return { ctx, etapa, passo, fila, telaDaSenha };
+  }
+
+  it("preenche o usuário, e a senha sozinha na próxima tela da mesma origem", async () => {
+    const { ctx, etapa, passo, fila, telaDaSenha } = await duasEtapas();
+    expect(etapa).toBe("senha");
+    expect(ctx.porta.preenchidos).toEqual([{ username: "usuario@exemplo.test" }]);
+    await passo(); // ainda na tela do usuário: não há campo de senha
+    expect(ctx.porta.preenchidos).toHaveLength(1);
+    telaDaSenha();
+    await passo();
+    expect(ctx.porta.preenchidos[1]).toEqual({ password: "senha-ficticia-123" });
+    expect(ctx.porta.alvosPreenchidos[1]?.documentId).toBe("doc-2");
+    await passo();
+    expect(fila).toHaveLength(0);
+    expect(ctx.porta.preenchidos).toHaveLength(2);
+  });
+
+  it("outra origem, outra aba ou subframe encerra sem preencher a senha", async () => {
+    for (const mudar of [{ origin: "https://atacante.test" }, { tabId: 99 }, { frameId: 3 }]) {
+      const { ctx, passo, fila, telaDaSenha } = await duasEtapas();
+      telaDaSenha(mudar);
+      await passo();
+      telaDaSenha();
+      await passo();
+      expect(fila).toHaveLength(0);
+      expect(ctx.porta.preenchidos).toHaveLength(1);
+    }
+  });
+
+  it("aba sem acesso continua tentando até o prazo e depois desiste", async () => {
+    const { ctx, passo, fila, telaDaSenha } = await duasEtapas();
+    ctx.porta.atual = null;
+    for (let i = 0; i < PRAZO_SEGUNDA_ETAPA_MS / INTERVALO_SEGUNDA_ETAPA_MS; i++) await passo();
+    telaDaSenha();
+    await passo();
+    expect(fila).toHaveLength(0);
+    expect(ctx.porta.preenchidos).toHaveLength(1);
+  });
+
+  it("cancelarTodas e um login novo na mesma aba descartam a senha guardada", async () => {
+    for (const parar of [
+      (ctx: ReturnType<typeof montar>) => ctx.s.cancelarTodas(),
+      (ctx: ReturnType<typeof montar>) => ctx.s.iniciarLogin(alvo, campos),
+    ]) {
+      const { ctx, passo, telaDaSenha } = await duasEtapas();
+      await parar(ctx);
+      telaDaSenha();
+      await passo();
+      await passo();
+      expect(ctx.porta.preenchidos).toHaveLength(1);
+    }
+  });
+
+  it("resposta só com usuário termina na primeira tela", async () => {
+    const ctx = montar();
+    ctx.porta.soUsuario = true;
+    await parearComCelular(ctx);
+    const { sessionId, qr } = await ctx.s.iniciarLogin(alvo, ["username"]);
+    const espera = ctx.s.aguardarLogin(sessionId);
+    await responderLogin(ctx, qr, sessionId, { campos: { username: "usuario@exemplo.test" } });
+    expect(await espera).toBe("pronto");
+  });
+});
+
+/** Celular fictício confirmando que salvou: só sessão, hash e origem, sem segredo. */
+async function responderAdicionar(
+  ctx: ReturnType<typeof montar>,
+  qr: string,
+  sessionId: string,
+  o: { origemNaResposta?: string; origemNoInfo?: string; hashErrado?: boolean } = {},
+) {
+  const identidade = await obterIdentidade(ctx.armazem);
+  const { request, hash } = await lerAddRequest(qr, {
+    agoraMs: Date.now(),
+    relaysPermitidos: [RELAY],
+    identidades: new Map([[b64(celular.deviceId), identidade.chavePublica]]),
+  });
+  const h = o.hashErrado ? new Uint8Array(32).fill(1) : hash;
+  const resposta = montarAddResponse({ sessionId, requestHash: b64(h), origin: o.origemNaResposta ?? request.origin });
+  const env = await cripto.selar(
+    decodificarBase64Url(request.extensionPublicKey, 32),
+    infoAdicionar(sessionId, o.origemNoInfo ?? request.origin, h),
+    resposta,
+  );
+  const e = { encapsulatedKey: b64(env.chaveEncapsulada), ciphertext: b64(env.textoCifrado) };
+  ctx.relay.autorizar(sessionId, e);
+  return { e, request };
+}
+
+describe("ADR-032: adicionar site", () => {
+  async function adicionar() {
+    const ctx = montar();
+    await parearComCelular(ctx);
+    const { sessionId, qr, origem } = await ctx.s.iniciarAdicionar(ORIGEM + "/entrar?x=1");
+    return { ctx, sessionId, qr, origem };
+  }
+
+  it("confirma quando o celular salvou, e o pedido leva a origem canônica e o deviceId pareado", async () => {
+    const { ctx, sessionId, qr, origem } = await adicionar();
+    expect(origem).toBe(ORIGEM);
+    const espera = ctx.s.aguardarAdicionar(sessionId);
+    const { request } = await responderAdicionar(ctx, qr, sessionId);
+    await espera;
+    expect(request.origin).toBe(ORIGEM);
+    expect(request.deviceId).toBe(b64(celular.deviceId));
+    expect(ctx.porta.preenchidos).toEqual([]);
+  });
+
+  it("sem pareamento é recusado", async () => {
+    const ctx = montar();
+    await expect(ctx.s.iniciarAdicionar(ORIGEM)).rejects.toMatchObject({ causa: "nao_pareado" });
+  });
+
+  it("só https: http e páginas internas são recusados antes de abrir sessão", async () => {
+    const ctx = montar();
+    await parearComCelular(ctx);
+    const antes = ctx.relay.reivindicacoes;
+    for (const u of ["http://exemplo.test", "chrome://extensions", "file:///c:/x.html"])
+      await expect(ctx.s.iniciarAdicionar(u)).rejects.toMatchObject({ causa: "origem" });
+    expect(ctx.relay.reivindicacoes).toBe(antes);
+  });
+
+  it("resposta com outra origem ou outro hash é recusada", async () => {
+    for (const o of [
+      { origemNaResposta: "https://atacante.test" },
+      { origemNoInfo: "https://atacante.test" },
+      { hashErrado: true },
+    ]) {
+      const { ctx, sessionId, qr } = await adicionar();
+      const espera = ctx.s.aguardarAdicionar(sessionId);
+      const rejeitada = expect(espera).rejects.toBeInstanceOf(Error);
+      await responderAdicionar(ctx, qr, sessionId, o);
+      await rejeitada;
+    }
+  });
+
+  it("replay: a confirmação vale uma vez só", async () => {
+    const { ctx, sessionId, qr } = await adicionar();
+    const espera = ctx.s.aguardarAdicionar(sessionId);
+    await responderAdicionar(ctx, qr, sessionId);
+    await espera;
+    await expect(ctx.s.aguardarAdicionar(sessionId)).rejects.toMatchObject({ causa: "sessao_perdida" });
+  });
+
+  it("replay: confirmação de outra sessão não abre", async () => {
+    const { ctx, sessionId, qr } = await adicionar();
+    const outra = await ctx.s.iniciarAdicionar(ORIGEM);
+    const espera = ctx.s.aguardarAdicionar(outra.sessionId);
+    const rejeitada = expect(espera).rejects.toMatchObject({ causa: "envelope" });
+    const { e } = await responderAdicionar(ctx, qr, sessionId);
+    ctx.relay.autorizar(outra.sessionId, e);
+    await rejeitada;
+  });
+
+  it("sessão expirada não reivindica", async () => {
+    const ctx = montar();
+    await parearComCelular(ctx);
+    let agora = Date.now();
+    const s = new ServicoSessoes({
+      relay: ctx.relay,
+      cripto,
+      armazem: ctx.armazem,
+      porta: ctx.porta,
+      relayId: RELAY,
+      agora: () => agora,
+    });
+    const { sessionId, qr } = await s.iniciarAdicionar(ORIGEM);
+    const espera = s.aguardarAdicionar(sessionId);
+    const rejeitada = expect(espera).rejects.toMatchObject({ causa: "expirado" });
+    agora += 121_000;
+    const antes = ctx.relay.reivindicacoes;
+    await responderAdicionar(ctx, qr, sessionId);
+    await rejeitada;
+    expect(ctx.relay.reivindicacoes).toBe(antes);
   });
 });

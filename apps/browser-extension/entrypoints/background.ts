@@ -35,12 +35,20 @@ export default defineBackground(() => {
       case "confirmarPareamento":
         return obter().confirmarPareamento(p.sessionId);
       case "login": {
-        const alvo = await porta.capturar(p.tabId);
+        const alvo = await capturar(p.tabId);
         if (!alvo) throw new ErroSessao("alvo");
         return obter().iniciarLogin(alvo, p.campos);
       }
       case "aguardarLogin":
         return obter().aguardarLogin(p.sessionId);
+      case "adicionar": {
+        // só a origem da aba importa aqui: nada é escrito na página
+        const alvo = await capturar(p.tabId);
+        if (!alvo) throw new ErroSessao("aba");
+        return obter().iniciarAdicionar(alvo.origin);
+      }
+      case "aguardarAdicionar":
+        return obter().aguardarAdicionar(p.sessionId);
       case "cancelar":
         return obter().cancelar(p.sessionId);
       case "desparear":
@@ -49,12 +57,26 @@ export default defineBackground(() => {
     }
   }
 
+  /** Sem a permissão da aba (activeTab caiu ao navegar, página do navegador) o executeScript lança: vira "aba" (#50). */
+  async function capturar(tabId: number) {
+    try {
+      return await porta.capturar(tabId);
+    } catch {
+      throw new ErroSessao("aba");
+    }
+  }
+
   browser.runtime.onMessage.addListener((p: Pedido, remetente, sendResponse) => {
     // só as páginas da própria extensão (o popup) comandam o background
     if (remetente.id !== browser.runtime.id || remetente.tab) return false;
     tratar(p).then(
       (dados) => sendResponse({ ok: true, dados } satisfies Resposta),
-      (e) => sendResponse({ ok: false, erro: e instanceof ErroSessao ? e.causa : "falha" } satisfies Resposta),
+      (e) => {
+        if (e instanceof ErroSessao) return sendResponse({ ok: false, erro: e.causa } satisfies Resposta);
+        // só o nome do erro: a mensagem pode trazer dados (#45)
+        console.warn("cofre: falha inesperada", e instanceof Error ? e.name : typeof e);
+        sendResponse({ ok: false, erro: "falha" } satisfies Resposta);
+      },
     );
     return true; // resposta assíncrona
   });

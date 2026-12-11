@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../design_system/cofre.theme.dart';
+
 /// Exibe os quadros em loop como QR (adapter do qr_flutter; único arquivo que importa o pacote).
 /// Os quadros já são texto; não passe segredo em claro.
 class QrAnimado extends StatefulWidget {
@@ -42,12 +44,15 @@ class _QrAnimadoState extends State<QrAnimado> {
   @override
   Widget build(BuildContext context) {
     final quadro = widget.quadros[_atual % widget.quadros.length];
+    final cores = context.cores;
     return QrImageView(
       key: ValueKey(quadro),
       data: quadro,
       size: widget.tamanho,
       errorCorrectionLevel: QrErrorCorrectLevel.M,
-      backgroundColor: const Color(0xFFFFFFFF),
+      backgroundColor: cores.fundoQr,
+      eyeStyle: QrEyeStyle(eyeShape: QrEyeShape.square, color: cores.frenteQr),
+      dataModuleStyle: QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: cores.frenteQr),
       gapless: false,
     );
   }

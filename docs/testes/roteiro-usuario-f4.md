@@ -45,7 +45,7 @@ Use **só dados fictícios**: nada de senha ou conta real em nenhum passo.
 | C5 | Com duas credenciais para a mesma origem, repita C2–C3 | O app mostra a lista de contas; o botão só habilita depois de escolher uma |
 | C6 (negativo) | Repita C2–C3 e toque em **Recusar** | Nada é preenchido; o popup avisa a falha |
 | C7 (negativo) | Repita C2 numa página de outra origem sem credencial | O app diz que nenhuma credencial serve para a origem; nada é preenchido |
-| C8 (negativo) | Gere o QR (C2) e espere mais de 10 minutos antes de ler | O app recusa o QR expirado |
+| C8 (negativo) | Gere o QR (C2) e espere mais de 2 minutos (TTL da sessão) antes de ler | O app recusa o QR expirado |
 
 ## D. Câmera lendo QR (issue #12)
 

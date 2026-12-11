@@ -52,15 +52,16 @@ class ServicoAcessoCofre implements CicloVidaCofreInterface {
 
   /// Autentica e desbloqueia. Com o cofre já aberto, retorna sem nova biometria; chamadas concorrentes
   /// compartilham a mesma autenticação. Se o cofre for bloqueado (ou o serviço fechado) durante a espera,
-  /// não desbloqueia.
-  Future<void> desbloquear() {
+  /// não desbloqueia. [autenticar] troca a biometria padrão por outra prova (ex.: a leitura da chave no
+  /// Keystore, que já pede biometria) e recebe a padrão para usar quando precisar.
+  Future<void> desbloquear({Future<bool> Function(Future<bool> Function() padrao)? autenticar}) {
     if (_desbloqueado) return Future.value();
-    return _desbloqueando ??= _desbloquear().whenComplete(() => _desbloqueando = null);
+    return _desbloqueando ??= _desbloquear(autenticar).whenComplete(() => _desbloqueando = null);
   }
 
-  Future<void> _desbloquear() async {
+  Future<void> _desbloquear(Future<bool> Function(Future<bool> Function() padrao)? autenticar) async {
     final geracao = _geracao;
-    final ok = await _biometria.autenticar();
+    final ok = autenticar == null ? await _biometria.autenticar() : await autenticar(_biometria.autenticar);
     if (!ok) {
       throw const FalhaAutenticacao();
     }

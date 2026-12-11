@@ -20,6 +20,8 @@ final class CodecPareamento {
   static const _dominioCodigo = 'cofre/pareamento/v1/codigo';
   static const _dominioLogin = 'cofre/login/v1';
   static const _dominioAssinatura = 'cofre/login/v1/assinatura';
+  static const _dominioAdicionar = 'cofre/adicionar/v1';
+  static const _dominioAssinaturaAdicionar = 'cofre/adicionar/v1/assinatura';
 
   static const _chavesPedidoPareamento = [
     'version',
@@ -43,6 +45,17 @@ final class CodecPareamento {
     'expiresAt',
     'deviceId',
   ];
+  static const _chavesPedidoAdicionar = [
+    'version',
+    'type',
+    'sessionId',
+    'relayId',
+    'extensionPublicKey',
+    'writerToken',
+    'origin',
+    'expiresAt',
+    'deviceId',
+  ];
 
   final Sha256Interface _sha256;
   final AssinaturaEd25519Interface _assinatura;
@@ -63,6 +76,9 @@ final class CodecPareamento {
 
   Uint8List infoLogin(String idSessao, String origem, Uint8List hash) =>
       _juntar([utf8.encode(_dominioLogin), lp(idSessao), lp(origem), hash]);
+
+  Uint8List infoAdicionar(String idSessao, String origem, Uint8List hash) =>
+      _juntar([utf8.encode(_dominioAdicionar), lp(idSessao), lp(origem), hash]);
 
   /// 6 dígitos: u32 big-endian dos 4 primeiros bytes de SHA-256(domínio ‖ hash ‖ deviceId ‖ nonce) mod 10^6.
   String codigo(Uint8List hash, Uint8List idDispositivo, Uint8List nonceCelular) {
@@ -111,38 +127,90 @@ final class CodecPareamento {
     Set<String> relaysPermitidos,
     Map<String, String> identidades,
   ) {
-    final partes = qr.split('.');
-    if (partes.length != 2) throw const ExcecaoProtocolo(causaSegura: 'formato');
-    final bytes = _decodificar(partes[0], tamanhoMaximoPedido);
-    final assinatura = _decodificar(partes[1], 64);
-    final r = _lerJson(bytes, _chavesPedidoLogin, 'login_request');
-    final idDispositivo = _binario(r['deviceId'], 16);
-    final identidade = identidades[idDispositivo];
-    if (identidade == null) throw const ExcecaoProtocolo(causaSegura: 'dispositivo_desconhecido');
-    final mensagem = _juntar([utf8.encode(_dominioAssinatura), bytes]);
-    if (!_assinatura.verificar(
-      chavePublica: _decodificar(identidade, 32),
-      mensagem: mensagem,
-      assinatura: assinatura,
-    )) {
-      throw const ExcecaoProtocolo(causaSegura: 'assinatura');
-    }
+    final (r, bytes) = _lerAssinado(qr, _chavesPedidoLogin, 'login_request', _dominioAssinatura, identidades);
     final campos = r['requestedFields'];
     if (campos is! List || campos.isEmpty || campos.length > 8) throw const ExcecaoProtocolo(causaSegura: 'campo');
-    final origem = _texto(r['origin'], 253);
-    if (NormalizadorOrigem.normalizar(origem) != origem) throw const ExcecaoProtocolo(causaSegura: 'origem');
     final pedido = PedidoLogin(
       idSessao: _texto(r['sessionId']),
       idRelay: _texto(r['relayId']),
       chavePublicaExtensao: _binario(r['extensionPublicKey'], 32),
       tokenEscrita: _texto(r['writerToken']),
-      origem: origem,
+      origem: _origem(r['origin']),
       camposPedidos: [for (final c in campos) _texto(c, 32)],
       expiraEmMs: _prazo(r['expiresAt'], agoraMs),
-      idDispositivo: idDispositivo,
+      idDispositivo: _texto(r['deviceId']),
     );
     if (!relaysPermitidos.contains(pedido.idRelay)) throw const ExcecaoProtocolo(causaSegura: 'relay');
     return PedidoLido(pedido: pedido, bytes: bytes, hash: hashPedido(bytes));
+  }
+
+  /// QR de adicionar site (ADR-032): mesmo formato assinado do login, com outro domínio de assinatura.
+  PedidoLido<PedidoAdicionar> lerPedidoAdicionar(
+    String qr,
+    int agoraMs,
+    Set<String> relaysPermitidos,
+    Map<String, String> identidades,
+  ) {
+    final (r, bytes) = _lerAssinado(
+      qr,
+      _chavesPedidoAdicionar,
+      'add_request',
+      _dominioAssinaturaAdicionar,
+      identidades,
+    );
+    final pedido = PedidoAdicionar(
+      idSessao: _texto(r['sessionId']),
+      idRelay: _texto(r['relayId']),
+      chavePublicaExtensao: _binario(r['extensionPublicKey'], 32),
+      tokenEscrita: _texto(r['writerToken']),
+      origem: _origem(r['origin']),
+      expiraEmMs: _prazo(r['expiresAt'], agoraMs),
+      idDispositivo: _texto(r['deviceId']),
+    );
+    if (!relaysPermitidos.contains(pedido.idRelay)) throw const ExcecaoProtocolo(causaSegura: 'relay');
+    return PedidoLido(pedido: pedido, bytes: bytes, hash: hashPedido(bytes));
+  }
+
+  /// Tipo declarado no QR assinado (`login_request`, `add_request`) sem validar nada: só para rotear.
+  static String? tipoDoQrAssinado(String qr) {
+    final partes = qr.split('.');
+    if (partes.length != 2) return null;
+    try {
+      final o = jsonDecode(utf8.decode(CodecBase64Url.decodificar(partes[0], tamanhoMaximo: tamanhoMaximoPedido)));
+      return o is Map && o['type'] is String ? o['type'] as String : null;
+    } on Object {
+      return null;
+    }
+  }
+
+  (Map<String, Object?>, Uint8List) _lerAssinado(
+    String qr,
+    List<String> chaves,
+    String tipo,
+    String dominio,
+    Map<String, String> identidades,
+  ) {
+    final partes = qr.split('.');
+    if (partes.length != 2) throw const ExcecaoProtocolo(causaSegura: 'formato');
+    final bytes = _decodificar(partes[0], tamanhoMaximoPedido);
+    final assinatura = _decodificar(partes[1], 64);
+    final r = _lerJson(bytes, chaves, tipo);
+    final identidade = identidades[_binario(r['deviceId'], 16)];
+    if (identidade == null) throw const ExcecaoProtocolo(causaSegura: 'dispositivo_desconhecido');
+    if (!_assinatura.verificar(
+      chavePublica: _decodificar(identidade, 32),
+      mensagem: _juntar([utf8.encode(dominio), bytes]),
+      assinatura: assinatura,
+    )) {
+      throw const ExcecaoProtocolo(causaSegura: 'assinatura');
+    }
+    return (r, bytes);
+  }
+
+  static String _origem(Object? v) {
+    final origem = _texto(v, 253);
+    if (NormalizadorOrigem.normalizar(origem) != origem) throw const ExcecaoProtocolo(causaSegura: 'origem');
+    return origem;
   }
 
   Uint8List montarRespostaLogin({
@@ -158,6 +226,16 @@ final class CodecPareamento {
     'origin': origem,
     'fields': campos,
   });
+
+  Uint8List montarRespostaAdicionar({required String idSessao, required Uint8List hash, required String origem}) =>
+      _json({
+        'version': versao,
+        'type': 'add_response',
+        'sessionId': idSessao,
+        'requestHash': CodecBase64Url.codificar(hash),
+        'origin': origem,
+        'status': 'salvo',
+      });
 
   // --- leitura estrita ---
 

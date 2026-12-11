@@ -6,6 +6,8 @@ export type Pedido =
   | { tipo: "confirmarPareamento"; sessionId: string }
   | { tipo: "login"; tabId: number; campos: string[] }
   | { tipo: "aguardarLogin"; sessionId: string }
+  | { tipo: "adicionar"; tabId: number }
+  | { tipo: "aguardarAdicionar"; sessionId: string }
   | { tipo: "cancelar"; sessionId: string }
   | { tipo: "desparear" };
 

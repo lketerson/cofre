@@ -48,3 +48,30 @@ final class LoginEncerrado extends EstadoLogin {
   const LoginEncerrado(this.motivo);
   final MotivoLoginEncerrado motivo;
 }
+
+/// Adicionar site (ADR-032). Só a origem (pública) entra em estado; nome, usuário e senha nunca.
+sealed class EstadoAdicionar {
+  const EstadoAdicionar();
+}
+
+final class AdicionarOcioso extends EstadoAdicionar {
+  const AdicionarOcioso();
+}
+
+final class AguardandoConfirmacaoAdicionar extends EstadoAdicionar {
+  const AguardandoConfirmacaoAdicionar({required this.origem});
+  final String origem;
+}
+
+/// A credencial foi gravada no celular; [computadorAvisado] diz se o relay aceitou a resposta.
+final class AdicionarSalvo extends EstadoAdicionar {
+  const AdicionarSalvo({required this.computadorAvisado});
+  final bool computadorAvisado;
+}
+
+enum MotivoAdicionarEncerrado { cancelado, biometriaNegada, expirado }
+
+final class AdicionarEncerrado extends EstadoAdicionar {
+  const AdicionarEncerrado(this.motivo);
+  final MotivoAdicionarEncerrado motivo;
+}
