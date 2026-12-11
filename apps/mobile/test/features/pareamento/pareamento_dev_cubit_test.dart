@@ -40,10 +40,11 @@ Uint8List _deHex(String h) =>
 final class _Leitor implements LeitorQrInterface {
   final controle = StreamController<String>.broadcast();
   bool parado = false;
+  int inicios = 0;
   @override
   Stream<String> get leituras => controle.stream;
   @override
-  Future<void> iniciar() async {}
+  Future<void> iniciar() async => inicios++;
   @override
   Future<void> parar() async => parado = true;
   @override
@@ -290,6 +291,32 @@ void main() {
     expect(cubit.state.toString(), isNot(contains('fictici')));
   });
 
+  testWidgets('tela de login com uma conta mostra o nome dela', (tester) async {
+    await tester.runAsync(() async {
+      await repo.gravar(
+        ParceiroPareado(
+          idDispositivo: idDispositivo,
+          chaveIdentidade: chaveIdentidade,
+          nome: 'Extensão',
+          pareadoEmUtc: DateTime.utc(2026),
+        ),
+      );
+      await ler(log['qr']! as String);
+    });
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TemaCofre.escuro(),
+        home: BlocProvider.value(
+          value: cubit,
+          child: PareamentoDevPage(leitor: LeitorQrDev(leitor)),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(tester.widget<Text>(find.byKey(const Key('texto-conta'))).data, 'Exemplo');
+    expect(find.byKey(const Key('lista-contas')), findsNothing);
+  });
+
   test('login com várias contas na origem: exige escolha e envia só a escolhida', () async {
     await cubit.close();
     cubit = montar(
@@ -376,8 +403,11 @@ void main() {
     cubit.recusarLogin();
     expect(cubit.state.fase, FasePareamentoDev.encerrado);
     expect(relay.chamadas, 0);
-    cubit.recomecar();
+    final antes = leitor.inicios;
+    await cubit.recomecar();
     expect(cubit.state.fase, FasePareamentoDev.lendo);
+    expect(leitor.parado, isTrue, reason: 'reinicia a câmera: para e liga de novo');
+    expect(leitor.inicios, antes + 1);
   });
 
   group('adicionar site', () {

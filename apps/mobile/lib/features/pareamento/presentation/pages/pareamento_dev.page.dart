@@ -176,6 +176,17 @@ class _PareamentoDevPageState extends State<PareamentoDevPage> {
                   rotulo: 'Campos pedidos',
                   valor: Text(e.camposPedidos.join(', '), key: const Key('texto-campos')),
                 ),
+                if (e.contas.length == 1)
+                  LinhaDados(
+                    rotulo: 'Conta',
+                    valor: Text(e.contas.single.nome, key: const Key('texto-conta')),
+                  ),
+                if (e.contas.isEmpty)
+                  Text(
+                    'Nenhuma conta salva para este site.',
+                    key: const Key('texto-sem-conta'),
+                    style: context.textos.bodyMedium,
+                  ),
                 if (e.contas.length > 1) ...[
                   Text('Qual conta usar?', style: context.textos.titleMedium),
                   RadioGroup<String>(
