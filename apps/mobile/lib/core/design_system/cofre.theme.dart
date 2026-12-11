@@ -156,10 +156,10 @@ abstract final class TemaCofre {
     final textos = _textos(ThemeData(brightness: brilho).textTheme, cores);
     final raioMedio = BorderRadius.circular(medidas.raioMedio);
     final raioPequeno = BorderRadius.circular(medidas.raioPequeno);
-    const alturaBotao = Size(64, 48); // alvo de toque ≥ 44 px; largura mínima, não infinita
+    const alturaBotao = Size(64, 48); // .btn: 48 px; largura mínima, não infinita
     final formaBotao = RoundedRectangleBorder(borderRadius: raioMedio);
-    final paddingBotao = EdgeInsets.symmetric(horizontal: medidas.margem, vertical: medidas.lista);
-    final rotuloBotao = textos.labelLarge?.copyWith(fontWeight: FontWeight.w600);
+    const paddingBotao = EdgeInsets.symmetric(horizontal: 20);
+    final rotuloBotao = textos.labelLarge;
     OutlineInputBorder bordaCampo(Color cor, [double largura = 1]) => OutlineInputBorder(
       borderRadius: raioPequeno,
       borderSide: BorderSide(color: cor, width: largura),
@@ -167,6 +167,7 @@ abstract final class TemaCofre {
 
     return ThemeData(
       brightness: brilho,
+      fontFamily: _sans,
       colorScheme: ColorScheme(
         brightness: brilho,
         primary: cores.destaque,
@@ -234,7 +235,8 @@ abstract final class TemaCofre {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: cores.superficie2,
+        fillColor: cores.superficie,
+        constraints: const BoxConstraints(minHeight: 44),
         contentPadding: EdgeInsets.symmetric(horizontal: medidas.lista, vertical: medidas.lista),
         labelStyle: textos.bodyMedium?.copyWith(color: cores.texto2),
         floatingLabelStyle: textos.bodySmall?.copyWith(color: cores.texto),
@@ -242,8 +244,8 @@ abstract final class TemaCofre {
         helperStyle: textos.bodySmall?.copyWith(color: cores.texto2),
         errorStyle: textos.bodySmall?.copyWith(color: cores.critico),
         counterStyle: textos.bodySmall?.copyWith(color: cores.texto3),
-        border: bordaCampo(cores.borda),
-        enabledBorder: bordaCampo(cores.borda),
+        border: bordaCampo(cores.bordaForte),
+        enabledBorder: bordaCampo(cores.bordaForte),
         disabledBorder: bordaCampo(cores.borda.withValues(alpha: 0.5)),
         focusedBorder: bordaCampo(cores.foco, 2),
         errorBorder: bordaCampo(cores.critico),
@@ -281,7 +283,7 @@ abstract final class TemaCofre {
         style: TextButton.styleFrom(
           foregroundColor: cores.texto,
           disabledForegroundColor: cores.texto3,
-          minimumSize: const Size(48, 48),
+          minimumSize: const Size(44, 44),
           padding: paddingBotao,
           shape: formaBotao,
           textStyle: rotuloBotao,
@@ -308,17 +310,31 @@ abstract final class TemaCofre {
     );
   }
 
-  /// Tipografia: escala do Material com as cores dos tokens (texto, texto2, texto3).
-  /// shortcut: usa a fonte do sistema; Geist entra quando a fonte for empacotada no app.
+  static const _sans = 'Geist';
+  static const mono = 'GeistMono';
+
+  /// Tipografia de tokens.css (Geist): tela 24, barra 22, subtítulo 18, corpo 15, apoio 13, rótulo mono 11.
   static TextTheme _textos(TextTheme base, CoresCofre cores) {
-    final t = base.apply(bodyColor: cores.texto, displayColor: cores.texto);
+    final t = base.apply(fontFamily: _sans, bodyColor: cores.texto, displayColor: cores.texto);
+    TextStyle? s(TextStyle? e, double tamanho, FontWeight peso, {Color? cor, double? espaco, double? altura}) =>
+        e?.copyWith(fontSize: tamanho, fontWeight: peso, color: cor, letterSpacing: espaco ?? 0, height: altura);
     return t.copyWith(
-      headlineSmall: t.headlineSmall?.copyWith(fontWeight: FontWeight.w600, letterSpacing: -0.2),
-      titleLarge: t.titleLarge?.copyWith(fontWeight: FontWeight.w600),
-      titleMedium: t.titleMedium?.copyWith(fontWeight: FontWeight.w600),
-      bodySmall: t.bodySmall?.copyWith(color: cores.texto2),
-      // Rótulo em caixa alta (ex.: "COFRE"), como .eyebrow de tokens.css.
-      labelSmall: t.labelSmall?.copyWith(color: cores.texto3, letterSpacing: 1.2, fontWeight: FontWeight.w500),
+      headlineSmall: s(t.headlineSmall, 24, FontWeight.w400, espaco: -0.48, altura: 1.25),
+      titleLarge: s(t.titleLarge, 22, FontWeight.w400, espaco: -0.3, altura: 1.25),
+      titleMedium: s(t.titleMedium, 18, FontWeight.w500, altura: 1.3),
+      bodyLarge: s(t.bodyLarge, 15, FontWeight.w400, altura: 1.5),
+      bodyMedium: s(t.bodyMedium, 15, FontWeight.w400, altura: 1.5),
+      bodySmall: s(t.bodySmall, 13, FontWeight.w400, cor: cores.texto2, altura: 1.45),
+      labelLarge: s(t.labelLarge, 15, FontWeight.w500),
+      labelMedium: s(t.labelMedium, 14, FontWeight.w500),
+      // Rótulo mono em caixa alta (ex.: "COFRE"), como .eyebrow de tokens.css.
+      labelSmall: t.labelSmall?.copyWith(
+        fontFamily: mono,
+        fontSize: 11,
+        fontWeight: FontWeight.w500,
+        letterSpacing: 1.1,
+        color: cores.texto3,
+      ),
     );
   }
 }
@@ -333,6 +349,9 @@ extension EstiloCofre on BuildContext {
 
   MedidasCofre get medidas => Theme.of(this).extension<MedidasCofre>() ?? const MedidasCofre();
   TextTheme get textos => Theme.of(this).textTheme;
+
+  /// Dado em mono (código, origem, ids): Geist Mono 14.
+  TextStyle get textoMono => textos.bodyMedium!.copyWith(fontFamily: TemaCofre.mono, fontSize: 14, height: 1.4);
 
   /// Contêiner padrão (painel/cartão): superfície, borda fina e raio médio.
   BoxDecoration get decoracaoCartao => BoxDecoration(

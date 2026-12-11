@@ -18,6 +18,7 @@ dependencies:
   local_auth: ^3.0.3
   material_ui: 1.1.0
   mobile_scanner: ^7.5.0
+  phosphor_flutter: 2.1.0
   qr_flutter: ^4.1.0
   sodium: ^4.1.2+1
   sqlite3: 3.9.3
@@ -33,6 +34,22 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # Geist e Geist Mono (OFL, assets/fonts/OFL-Geist.txt): instâncias estáticas do variável do design system.
+  fonts:
+    - family: Geist
+      fonts:
+        - asset: assets/fonts/Geist-400.ttf
+          weight: 400
+        - asset: assets/fonts/Geist-500.ttf
+          weight: 500
+        - asset: assets/fonts/Geist-600.ttf
+          weight: 600
+    - family: GeistMono
+      fonts:
+        - asset: assets/fonts/GeistMono-400.ttf
+          weight: 400
+        - asset: assets/fonts/GeistMono-500.ttf
+          weight: 500
 
 hooks:
   user_defines:

@@ -13,7 +13,8 @@ void main() {
       expect(tema.scaffoldBackgroundColor, cores.fundo);
       expect(tema.colorScheme.primary, cores.destaque);
       expect(tema.textTheme.bodyMedium?.color, cores.texto);
-      expect(tema.inputDecorationTheme.fillColor, cores.superficie2);
+      expect(tema.inputDecorationTheme.fillColor, cores.superficie);
+      expect(tema.textTheme.bodyMedium?.fontFamily, 'Geist');
       expect(tema.cardTheme.color, cores.superficie);
       for (final estilo in [
         tema.filledButtonTheme.style,
