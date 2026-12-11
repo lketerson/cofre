@@ -5,8 +5,9 @@ import 'app.router.interface.dart';
 
 /// Único ponto do app que conhece o GoRouter; o resto usa [RoteadorAppInterface] e [RotaApp].
 class AdaptadorGoRouter implements RoteadorAppInterface {
-  AdaptadorGoRouter(Map<RotaApp, WidgetBuilder> paginas)
+  AdaptadorGoRouter(Map<RotaApp, WidgetBuilder> paginas, {RotaApp? inicial})
     : router = GoRouter(
+        initialLocation: inicial == null ? null : caminhoDe(inicial),
         routes: [
           for (final MapEntry(key: rota, value: pagina) in paginas.entries)
             GoRoute(path: caminhoDe(rota), builder: (contexto, _) => pagina(contexto)),
@@ -20,6 +21,9 @@ class AdaptadorGoRouter implements RoteadorAppInterface {
 
   static String caminhoDe(RotaApp rota) => switch (rota) {
     RotaInicio() => '/',
+    RotaDesbloqueio() => '/dev/desbloqueio',
+    RotaCofre() => '/dev/cofre',
+    RotaLeitorQr() => '/dev/leitor-qr',
   };
 
   @override

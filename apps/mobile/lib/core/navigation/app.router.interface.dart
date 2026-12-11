@@ -7,6 +7,19 @@ final class RotaInicio extends RotaApp {
   const RotaInicio();
 }
 
+/// Rotas só do flavor dev (ADR-029): não existem no roteador de prod.
+final class RotaDesbloqueio extends RotaApp {
+  const RotaDesbloqueio();
+}
+
+final class RotaCofre extends RotaApp {
+  const RotaCofre();
+}
+
+final class RotaLeitorQr extends RotaApp {
+  const RotaLeitorQr();
+}
+
 abstract interface class RoteadorAppInterface {
   void irPara(RotaApp rota);
   Future<T?> empilhar<T>(RotaApp rota);

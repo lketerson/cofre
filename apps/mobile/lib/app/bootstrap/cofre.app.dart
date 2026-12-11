@@ -6,10 +6,13 @@ import '../../features/status_relay/domain/repositories/status_relay.repository.
 import '../../features/status_relay/presentation/controllers/status_relay.cubit.dart';
 
 class CofreApp extends StatelessWidget {
-  const CofreApp({super.key, required this.router, required this.repositorioStatus});
+  const CofreApp({super.key, required this.router, required this.repositorioStatus, this.envolver});
 
   final RouterConfig<Object> router;
   final RepositorioStatusRelayInterface repositorioStatus;
+
+  /// Envolve as telas (ex.: guarda de bloqueio do cofre em dev).
+  final Widget Function(Widget child)? envolver;
 
   @override
   Widget build(BuildContext context) {
@@ -20,6 +23,7 @@ class CofreApp extends StatelessWidget {
         theme: TemaCofre.claro(),
         darkTheme: TemaCofre.escuro(),
         routerConfig: router,
+        builder: envolver == null ? null : (context, child) => envolver!(child ?? const SizedBox.shrink()),
       ),
     );
   }
