@@ -262,6 +262,7 @@ final class HandshakeMigracao implements HandshakeMigracaoInterface {
   }
 
   /// Os quadros (ADR-026) aceitam até 16 hex: usa os 8 primeiros bytes do transferId.
+  // ADR-026: id do quadro = 8 primeiros bytes do transferId (hex); quadro com outro id é recusado.
   static String _idQuadros(Uint8List id) => CodecHandshake.hex(id.sublist(0, 8));
 
   void _exigirPapel(_Papel p) => _exigir(_papel == p, 'papel_invalido');
