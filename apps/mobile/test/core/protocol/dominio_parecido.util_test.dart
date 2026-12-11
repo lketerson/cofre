@@ -31,6 +31,10 @@ void main() {
       test(host, () => expect(DetectorDominioParecido.verificar(host, salvos), isNull));
     }
 
+    test('host salvo vazio é ignorado', () {
+      expect(DetectorDominioParecido.verificar('exernplo.com', const ['', 'localhost']), isNull);
+    });
+
     test('sem sites salvos', () => expect(DetectorDominioParecido.verificar('exernplo.com', const []), isNull));
 
     test('nome curto não compara por distância', () {

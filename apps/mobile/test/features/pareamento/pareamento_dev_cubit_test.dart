@@ -505,6 +505,8 @@ void main() {
       await tester.pump();
       expect(find.byKey(const Key('texto-origem')), findsOneWidget);
       expect(find.byKey(const Key('texto-contas-existentes')), findsOneWidget);
+      expect(find.byKey(const Key('texto-origem-travada')), findsOneWidget);
+      expect(find.byKey(const Key('aviso-dominio-suspeito')), findsNothing);
 
       final senha = find.descendant(of: find.byKey(const Key('campo-senha')), matching: find.byType(EditableText));
       await tester.ensureVisible(find.byKey(const Key('botao-gerar-senha')));
@@ -588,6 +590,29 @@ void main() {
       expect(find.byKey(const Key('aviso-dominio-suspeito')), findsOneWidget);
       expect(find.byKey(const Key('botao-confirmar-login')), findsNothing);
       expect(find.byKey(const Key('botao-recusar-login')), findsOneWidget);
+    });
+
+    testWidgets('tela de adicionar suspeita: aviso crítico e salvar continua', (tester) async {
+      await tester.runAsync(() async {
+        await cubit.close();
+        cubit = montar(itens: [_credencial('https://exernplo.test')]);
+        await parear();
+        await ler((v['adicionar']! as Map)['qr']! as String);
+      });
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: TemaCofre.escuro(),
+          home: BlocProvider.value(
+            value: cubit,
+            child: PareamentoDevPage(leitor: LeitorQrDev(leitor)),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.byKey(const Key('aviso-dominio-suspeito')), findsOneWidget);
+      expect(find.byKey(const Key('texto-origem-travada')), findsOneWidget);
+      expect(find.byKey(const Key('botao-salvar-adicionar')), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   });
 }
