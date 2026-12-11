@@ -17,12 +17,13 @@
   "dependencies": {
     "@cofre/design-system": "workspace:*",
     "@cofre/protocol": "workspace:*",
-    "convex": "^1.51.0"
+    "convex": "^1.51.0",
+    "qrcode-generator": "2.0.4"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "typescript": "^5",
     "vitest": "^4",
-    "wxt": "^0.21.5",
-    "@playwright/test": "^1.65.2"
+    "wxt": "^0.21.5"
   }
 }

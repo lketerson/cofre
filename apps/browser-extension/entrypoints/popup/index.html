@@ -7,7 +7,10 @@
   <body>
     <main class="popup">
       <p class="eyebrow">Cofre</p>
-      <p>Relay: <strong id="ambiente">carregando…</strong></p>
+      <p id="mensagem">carregando…</p>
+      <canvas id="qr" width="480" height="480" hidden></canvas>
+      <p id="codigo" class="codigo" hidden></p>
+      <div id="acoes"></div>
     </main>
     <script type="module" src="./main.ts"></script>
   </body>
