@@ -450,7 +450,7 @@ p {
 .pp-topo .icone-btn {
   margin-left: auto;
 }
-.pp-topo .site + .icone-btn {
+.pp-topo .site:not(:empty) + .icone-btn {
   margin-left: 0;
 }
 /* QR real: placa clara com módulos escuros, maior que o ilustrativo para a câmera ler de longe */
