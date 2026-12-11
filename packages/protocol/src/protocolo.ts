@@ -12,6 +12,8 @@ const DOMINIO_PAREAMENTO = "cofre/pareamento/v1";
 const DOMINIO_CODIGO = "cofre/pareamento/v1/codigo";
 const DOMINIO_LOGIN = "cofre/login/v1";
 const DOMINIO_ASSINATURA = "cofre/login/v1/assinatura";
+const DOMINIO_ADICIONAR = "cofre/adicionar/v1";
+const DOMINIO_ASSINATURA_ADICIONAR = "cofre/adicionar/v1/assinatura";
 
 /** Request/response malformado, de outra versão, fora do prazo ou com assinatura inválida. Sem payload na mensagem. */
 export class ErroProtocolo extends Error {
@@ -52,6 +54,25 @@ export interface LoginRequest {
   expiresAt: number;
   deviceId: string;
 }
+export interface AddRequest {
+  version: 1;
+  type: "add_request";
+  sessionId: string;
+  relayId: string;
+  extensionPublicKey: string;
+  writerToken: string;
+  origin: string;
+  expiresAt: number;
+  deviceId: string;
+}
+export interface AddResponse {
+  version: 1;
+  type: "add_response";
+  sessionId: string;
+  requestHash: string;
+  origin: string;
+  status: "salvo";
+}
 export interface LoginResponse {
   version: 1;
   type: "login_response";
@@ -90,6 +111,9 @@ export const infoPareamento = (sessionId: string, hash: Uint8Array): Uint8Array 
 
 export const infoLogin = (sessionId: string, origin: string, hash: Uint8Array): Uint8Array =>
   concat(enc.encode(DOMINIO_LOGIN), lp(sessionId), lp(origin), hash);
+
+export const infoAdicionar = (sessionId: string, origin: string, hash: Uint8Array): Uint8Array =>
+  concat(enc.encode(DOMINIO_ADICIONAR), lp(sessionId), lp(origin), hash);
 
 /** Código de 6 dígitos: u32 big-endian dos 4 primeiros bytes de SHA-256(domínio ‖ requestHash ‖ deviceId ‖ nonceMobile) mod 10^6. */
 export async function codigoPareamento(
@@ -275,24 +299,20 @@ export async function assinarLoginRequest(chavePrivada: CryptoKey, request: Uint
 export const qrLogin = (request: Uint8Array, assinatura: Uint8Array): string =>
   `${codificarBase64Url(request)}.${codificarBase64Url(assinatura)}`;
 
-/**
- * Lado do celular. `identidades` mapeia deviceId → extensionIdentityKey (base64url) dos pareamentos gravados.
- * Ordem: formato, deviceId conhecido, assinatura, prazo, relay, origem.
- */
-export async function lerLoginRequest(
-  qr: string,
-  ctx: {
-    agoraMs: number;
-    relaysPermitidos: readonly string[];
-    identidades: ReadonlyMap<string, string>;
-    origemAba?: string;
-  },
-) {
+interface ContextoAssinado {
+  agoraMs: number;
+  relaysPermitidos: readonly string[];
+  identidades: ReadonlyMap<string, string>;
+  origemAba?: string;
+}
+
+/** Formato "req.sig", deviceId conhecido e assinatura no domínio dado. Devolve o JSON cru, já verificado. */
+async function lerAssinado(qr: string, ctx: ContextoAssinado, chaves: string[], tipo: string, dominio: string) {
   const partes = qr.split(".");
   if (partes.length !== 2) throw new ErroProtocolo("formato");
   const bytes = decodeQr(partes[0]!);
   const assinatura = decodeCurto(partes[1]!, 64);
-  const r = lerJson(bytes, CHAVES_LOGIN, "login_request");
+  const r = lerJson(bytes, chaves, tipo);
   const deviceId = binario(r.deviceId, 16);
   const identidade = ctx.identidades.get(deviceId);
   if (!identidade) throw new ErroProtocolo("dispositivo_desconhecido");
@@ -303,11 +323,19 @@ export async function lerLoginRequest(
     false,
     ["verify"],
   );
-  if (
-    !(await crypto.subtle.verify("Ed25519", chave, assinatura as BufferSource, mensagemAssinada(bytes) as BufferSource))
-  ) {
+  const mensagem = concat(enc.encode(dominio), bytes);
+  if (!(await crypto.subtle.verify("Ed25519", chave, assinatura as BufferSource, mensagem as BufferSource))) {
     throw new ErroProtocolo("assinatura");
   }
+  return { r, bytes, deviceId };
+}
+
+/**
+ * Lado do celular. `identidades` mapeia deviceId → extensionIdentityKey (base64url) dos pareamentos gravados.
+ * Ordem: formato, deviceId conhecido, assinatura, prazo, relay, origem.
+ */
+export async function lerLoginRequest(qr: string, ctx: ContextoAssinado) {
+  const { r, bytes, deviceId } = await lerAssinado(qr, ctx, CHAVES_LOGIN, "login_request", DOMINIO_ASSINATURA);
   if (!Array.isArray(r.requestedFields) || r.requestedFields.length === 0 || r.requestedFields.length > 8) {
     throw new ErroProtocolo("campo");
   }
@@ -326,6 +354,110 @@ export async function lerLoginRequest(
   if (!ctx.relaysPermitidos.includes(request.relayId)) throw new ErroProtocolo("relay");
   if (ctx.origemAba !== undefined && !mesmaOrigem(request.origin, ctx.origemAba)) throw new ErroProtocolo("origem");
   return { request, bytes, hash: await requestHash(bytes) };
+}
+
+// --- add_request (assinado, ADR-032) ---
+
+const CHAVES_ADICIONAR = [
+  "version",
+  "type",
+  "sessionId",
+  "relayId",
+  "extensionPublicKey",
+  "writerToken",
+  "origin",
+  "expiresAt",
+  "deviceId",
+];
+
+export function montarAddRequest(d: Omit<AddRequest, "version" | "type">): Uint8Array {
+  return ordem({
+    version: VERSAO,
+    type: "add_request",
+    sessionId: d.sessionId,
+    relayId: d.relayId,
+    extensionPublicKey: d.extensionPublicKey,
+    writerToken: d.writerToken,
+    origin: d.origin,
+    expiresAt: d.expiresAt,
+    deviceId: d.deviceId,
+  });
+}
+
+export const mensagemAssinadaAdicionar = (request: Uint8Array): Uint8Array =>
+  concat(enc.encode(DOMINIO_ASSINATURA_ADICIONAR), request);
+
+export async function assinarAddRequest(chavePrivada: CryptoKey, request: Uint8Array): Promise<Uint8Array> {
+  return new Uint8Array(
+    await crypto.subtle.sign("Ed25519", chavePrivada, mensagemAssinadaAdicionar(request) as BufferSource),
+  );
+}
+
+/** Mesmo formato do QR de login; o domínio da assinatura e o `type` separam os dois. */
+export const qrAdicionar = qrLogin;
+
+export async function lerAddRequest(qr: string, ctx: ContextoAssinado) {
+  const { r, bytes, deviceId } = await lerAssinado(
+    qr,
+    ctx,
+    CHAVES_ADICIONAR,
+    "add_request",
+    DOMINIO_ASSINATURA_ADICIONAR,
+  );
+  const request: AddRequest = {
+    version: 1,
+    type: "add_request",
+    sessionId: texto(r.sessionId),
+    relayId: texto(r.relayId),
+    extensionPublicKey: binario(r.extensionPublicKey, 32),
+    writerToken: texto(r.writerToken),
+    origin: origemCanonica(texto(r.origin, 253)),
+    expiresAt: prazo(r.expiresAt, ctx.agoraMs),
+    deviceId,
+  };
+  if (!ctx.relaysPermitidos.includes(request.relayId)) throw new ErroProtocolo("relay");
+  if (ctx.origemAba !== undefined && !mesmaOrigem(request.origin, ctx.origemAba)) throw new ErroProtocolo("origem");
+  return { request, bytes, hash: await requestHash(bytes) };
+}
+
+// --- add_response ---
+
+const CHAVES_RESP_ADICIONAR = ["version", "type", "sessionId", "requestHash", "origin", "status"];
+
+export function montarAddResponse(d: Omit<AddResponse, "version" | "type" | "status">): Uint8Array {
+  return ordem({
+    version: VERSAO,
+    type: "add_response",
+    sessionId: d.sessionId,
+    requestHash: d.requestHash,
+    origin: d.origin,
+    status: "salvo",
+  });
+}
+
+/** Lado da extensão: confere sessão, hash, origem e `status`. Não carrega segredo. */
+export function lerAddResponse(
+  bytes: Uint8Array,
+  esperado: { sessionId: string; hash: Uint8Array; origin: string },
+): AddResponse {
+  const r = lerJson(bytes, CHAVES_RESP_ADICIONAR, "add_response");
+  if (r.status !== "salvo") throw new ErroProtocolo("status");
+  const resp: AddResponse = {
+    version: 1,
+    type: "add_response",
+    sessionId: texto(r.sessionId),
+    requestHash: binario(r.requestHash, 32),
+    origin: origemCanonica(texto(r.origin, 253)),
+    status: "salvo",
+  };
+  if (
+    resp.sessionId !== esperado.sessionId ||
+    resp.requestHash !== codificarBase64Url(esperado.hash) ||
+    resp.origin !== esperado.origin
+  ) {
+    throw new ErroProtocolo("contexto");
+  }
+  return resp;
 }
 
 // --- login_response ---
