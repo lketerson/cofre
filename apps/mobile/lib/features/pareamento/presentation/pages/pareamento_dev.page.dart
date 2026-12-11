@@ -20,12 +20,10 @@ class PareamentoDevPage extends StatefulWidget {
 }
 
 class _PareamentoDevPageState extends State<PareamentoDevPage> {
-  final _qr = TextEditingController();
   final _codigo = TextEditingController();
 
   @override
   void dispose() {
-    _qr.dispose();
     _codigo.dispose();
     super.dispose();
   }
@@ -98,22 +96,6 @@ class _PareamentoDevPageState extends State<PareamentoDevPage> {
                   ),
                 ),
                 Text('Aponte para o QR-Code no popup da extensão.', style: context.textos.bodyMedium),
-                SizedBox(height: medidas.titulo),
-                Text('DEPURAÇÃO', style: context.textos.labelSmall),
-                TextField(
-                  key: const Key('campo-qr-dev'),
-                  controller: _qr,
-                  obscureText: true,
-                  decoration: const InputDecoration(labelText: 'Texto base64url do QR-Code'),
-                ),
-                FilledButton(
-                  key: const Key('botao-injetar-qr'),
-                  onPressed: () {
-                    widget.leitor.injetar(_qr.text);
-                    _qr.clear();
-                  },
-                  child: const Text('Injetar'),
-                ),
               ];
               rodape = const [];
             case FasePareamentoDev.aguardandoCodigo:
