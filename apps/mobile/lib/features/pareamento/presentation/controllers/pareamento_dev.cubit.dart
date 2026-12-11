@@ -15,6 +15,17 @@ import '../../domain/services/pareamento_celular.service.dart';
 
 enum FasePareamentoDev { lendo, aguardandoCodigo, aguardandoLogin, concluido, encerrado }
 
+/// Conta do cofre que casa com a origem: só id e nome, nunca valores de campos.
+final class ContaOpcao extends Equatable {
+  const ContaOpcao({required this.id, required this.nome});
+
+  final String id;
+  final String nome;
+
+  @override
+  List<Object?> get props => [id, nome];
+}
+
 /// Estado da tela de dev (ADR-029). Nunca guarda o texto do QR, token, nonce, código nem valores de campos:
 /// só fase, tentativas, a origem (pública) e os nomes dos campos pedidos.
 final class EstadoPareamentoDev extends Equatable {
@@ -25,6 +36,8 @@ final class EstadoPareamentoDev extends Equatable {
     this.camposPedidos = const [],
     this.aviso = '',
     this.cameraFalhou = false,
+    this.contas = const [],
+    this.contaEscolhida,
   });
 
   final FasePareamentoDev fase;
@@ -36,18 +49,38 @@ final class EstadoPareamentoDev extends Equatable {
   final String aviso;
   final bool cameraFalhou;
 
-  EstadoPareamentoDev copiar({FasePareamentoDev? fase, int? tentativasRestantes, String? aviso, bool? cameraFalhou}) =>
-      EstadoPareamentoDev(
-        fase: fase ?? this.fase,
-        tentativasRestantes: tentativasRestantes ?? this.tentativasRestantes,
-        origem: origem,
-        camposPedidos: camposPedidos,
-        aviso: aviso ?? this.aviso,
-        cameraFalhou: cameraFalhou ?? this.cameraFalhou,
-      );
+  /// Contas que servem à origem; com mais de uma, o usuário escolhe antes de confirmar.
+  final List<ContaOpcao> contas;
+  final String? contaEscolhida;
+
+  EstadoPareamentoDev copiar({
+    FasePareamentoDev? fase,
+    int? tentativasRestantes,
+    String? aviso,
+    bool? cameraFalhou,
+    String? contaEscolhida,
+  }) => EstadoPareamentoDev(
+    fase: fase ?? this.fase,
+    tentativasRestantes: tentativasRestantes ?? this.tentativasRestantes,
+    origem: origem,
+    camposPedidos: camposPedidos,
+    aviso: aviso ?? this.aviso,
+    cameraFalhou: cameraFalhou ?? this.cameraFalhou,
+    contas: contas,
+    contaEscolhida: contaEscolhida ?? this.contaEscolhida,
+  );
 
   @override
-  List<Object?> get props => [fase, tentativasRestantes, origem, camposPedidos, aviso, cameraFalhou];
+  List<Object?> get props => [
+    fase,
+    tentativasRestantes,
+    origem,
+    camposPedidos,
+    aviso,
+    cameraFalhou,
+    contas,
+    contaEscolhida,
+  ];
 }
 
 /// Cada leitura de QR usa serviços novos: eles são de uso único (descartam tudo ao terminar).
@@ -93,11 +126,14 @@ class PareamentoDevCubit extends Cubit<EstadoPareamentoDev> {
         _login = login;
         final e = login.estado;
         if (e is AguardandoConfirmacaoLogin) {
+          final contas = await _contasDaOrigem(e.origem);
           emit(
             EstadoPareamentoDev(
               fase: FasePareamentoDev.aguardandoLogin,
               origem: e.origem,
               camposPedidos: e.camposPedidos,
+              contas: contas,
+              contaEscolhida: contas.length == 1 ? contas.single.id : null,
             ),
           );
         }
@@ -153,10 +189,11 @@ class PareamentoDevCubit extends Cubit<EstadoPareamentoDev> {
     final login = _login;
     final e = login?.estado;
     if (login == null || e is! AguardandoConfirmacaoLogin) return;
+    if (state.contas.length > 1 && state.contaEscolhida == null) return;
     var aviso = 'Login enviado à extensão.';
     var fase = FasePareamentoDev.concluido;
     try {
-      final campos = await _camposDaCredencial(state.origem, state.camposPedidos);
+      final campos = await _camposDaCredencial(state.contaEscolhida, state.camposPedidos);
       if (campos.isEmpty) {
         aviso = 'Nenhuma credencial do cofre serve para esta origem.';
         fase = FasePareamentoDev.encerrado;
@@ -171,6 +208,12 @@ class PareamentoDevCubit extends Cubit<EstadoPareamentoDev> {
     }
     _login = null;
     emit(EstadoPareamentoDev(fase: fase, aviso: aviso));
+  }
+
+  void escolherConta(String id) {
+    if (state.fase == FasePareamentoDev.aguardandoLogin && state.contas.any((c) => c.id == id)) {
+      emit(state.copiar(contaEscolhida: id));
+    }
   }
 
   void recusarLogin() {
@@ -189,10 +232,16 @@ class PareamentoDevCubit extends Cubit<EstadoPareamentoDev> {
   void recomecar() => emit(EstadoPareamentoDev(cameraFalhou: state.cameraFalhou));
 
   /// Valores só existem aqui, dentro da chamada; vão direto ao serviço e não entram em estado nem log.
-  Future<Map<String, String>> _camposDaCredencial(String origem, List<String> pedidos) async {
+  Future<List<ContaOpcao>> _contasDaOrigem(String origem) async {
     final resumos = await _credenciais.listarResumos();
-    final alvo = resumos.where((r) => r.origensPermitidas.contains(origem)).firstOrNull;
-    final credencial = alvo == null ? null : await _credenciais.obter(alvo.id);
+    return [
+      for (final r in resumos)
+        if (r.origensPermitidas.contains(origem)) ContaOpcao(id: r.id, nome: r.nome),
+    ];
+  }
+
+  Future<Map<String, String>> _camposDaCredencial(String? id, List<String> pedidos) async {
+    final credencial = id == null ? null : await _credenciais.obter(id);
     if (credencial == null) return const {};
     const tipos = {
       'username': {TipoCampoCredencial.usuario, TipoCampoCredencial.email},

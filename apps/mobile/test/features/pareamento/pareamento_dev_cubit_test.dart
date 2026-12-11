@@ -123,22 +123,22 @@ final class _Credenciais implements RepositorioCredencialInterface {
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
-Credencial _credencial(String origem) => Credencial(
-  id: 'c1',
-  nome: 'Exemplo',
+Credencial _credencial(String origem, {String id = 'c1', String nome = 'Exemplo', String sufixo = ''}) => Credencial(
+  id: id,
+  nome: nome,
   origensPermitidas: [origem],
   campos: [
     CampoCredencial(
       id: 'u',
       tipo: TipoCampoCredencial.usuario,
       rotulo: 'Usuário',
-      segredo: ValorSecreto(Uint8List.fromList(utf8.encode('usuario-ficticio'))),
+      segredo: ValorSecreto(Uint8List.fromList(utf8.encode('usuario-ficticio$sufixo'))),
     ),
     CampoCredencial(
       id: 's',
       tipo: TipoCampoCredencial.senha,
       rotulo: 'Senha',
-      segredo: ValorSecreto(Uint8List.fromList(utf8.encode('senha-ficticia'))),
+      segredo: ValorSecreto(Uint8List.fromList(utf8.encode('senha-ficticia$sufixo'))),
     ),
   ],
   criadoEm: DateTime.utc(2026),
@@ -267,6 +267,40 @@ void main() {
     expect(enviado, contains('senha-ficticia'));
     // Nada do que foi enviado fica no estado.
     expect(cubit.state.toString(), isNot(contains('fictici')));
+  });
+
+  test('login com várias contas na origem: exige escolha e envia só a escolhida', () async {
+    await cubit.close();
+    cubit = montar(
+      credenciais: [
+        _credencial('https://exemplo.test'),
+        _credencial('https://exemplo.test', id: 'c2', nome: 'Segunda', sufixo: '-dois'),
+      ],
+    );
+    await repo.gravar(
+      ParceiroPareado(
+        idDispositivo: idDispositivo,
+        chaveIdentidade: chaveIdentidade,
+        nome: 'Extensão',
+        pareadoEmUtc: DateTime.utc(2026),
+      ),
+    );
+    await ler(log['qr']! as String);
+    expect(cubit.state.contas.map((c) => c.id), ['c1', 'c2']);
+    expect(cubit.state.contaEscolhida, isNull);
+
+    await cubit.confirmarLogin();
+    expect(cubit.state.fase, FasePareamentoDev.aguardandoLogin);
+    expect(relay.chamadas, 0);
+
+    cubit.escolherConta('inexistente');
+    expect(cubit.state.contaEscolhida, isNull);
+    cubit.escolherConta('c2');
+    await cubit.confirmarLogin();
+    expect(cubit.state.fase, FasePareamentoDev.concluido);
+    final enviado = utf8.decode(hpke.claro!);
+    expect(enviado, contains('usuario-ficticio-dois'));
+    expect(enviado, contains('senha-ficticia-dois'));
   });
 
   test('login sem credencial para a origem: não consulta biometria nem relay', () async {
