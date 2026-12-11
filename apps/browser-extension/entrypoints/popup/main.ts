@@ -140,6 +140,11 @@ function falhou(e: unknown, deNovo?: () => Promise<void>, minha = geracao) {
       [estado("warn", "clock"), el("h3", "", "O QR-Code expirou"), paragrafo("Cada QR-Code vale 2 minutos. Gere um novo e leia com o celular.")],
       [botao("Gerar novo", "primario bloco", tentar, "arrows-clockwise")],
     );
+  if (causa === "origem")
+    return void mostrar(
+      [estado("warn", "x"), el("h3", "", "Site sem conexão segura"), paragrafo("O Cofre só guarda credenciais de sites https.")],
+      [fechar()],
+    );
   if (causa === "alvo" || causa === "preenchimento")
     return void mostrar(
       [
@@ -177,7 +182,12 @@ async function inicio() {
       el("h3", "", site ? "Entrar neste site" : "Entrar com o celular"),
       site ? paragrafo("O celular preenche o login de ", mono(site), ".") : paragrafo("Abra a página de entrar de um site."),
     ],
-    [botao("Entrar com o celular", "primario bloco", () => void entrar().catch((e) => falhou(e, entrar)), "sign-in")],
+    site
+      ? [
+          botao("Entrar com o celular", "primario bloco", () => void entrar().catch((e) => falhou(e, entrar)), "sign-in"),
+          botao("Adicionar ao cofre", "secundario bloco", () => void adicionar().catch((e) => falhou(e, adicionar)), "plus"),
+        ]
+      : [botao("Entrar com o celular", "primario bloco", () => void entrar().catch((e) => falhou(e, entrar)), "sign-in")],
   );
 }
 
@@ -233,6 +243,24 @@ async function entrar() {
   if (minha !== geracao) return;
   mostrar(
     [estado("good", "check"), el("h3", "", "Pronto, você entrou"), site ? paragrafo("Login preenchido em ", mono(site), ".") : paragrafo("Login preenchido.")],
+    [fechar()],
+  );
+}
+
+/** ADR-032: o celular cria a credencial deste site; a extensão só recebe a confirmação, nunca a senha. */
+async function adicionar() {
+  const [aba] = await browser.tabs.query({ active: true, currentWindow: true });
+  if (aba?.id === undefined) throw new Error("alvo");
+  const { sessionId, qr } = await chamar<{ sessionId: string; qr: string }>({ tipo: "adicionar", tabId: aba.id });
+  const minha = telaQr(qr, sessionId);
+  try {
+    await chamar({ tipo: "aguardarAdicionar", sessionId });
+  } catch (e) {
+    return falhou(e, adicionar, minha);
+  }
+  if (minha !== geracao) return;
+  mostrar(
+    [estado("good", "check"), el("h3", "", "Salvo no cofre"), paragrafo("A credencial de ", mono(site), " ficou no celular.")],
     [fechar()],
   );
 }

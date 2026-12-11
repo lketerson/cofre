@@ -1,14 +1,20 @@
 import {
+  assinarAddRequest,
   assinarLoginRequest,
   codificarBase64Url,
   codigoPareamento,
   decodificarBase64Url,
+  infoAdicionar,
   infoLogin,
   infoPareamento,
+  lerAddResponse,
   lerLoginResponse,
   lerPairingResponse,
+  montarAddRequest,
   montarLoginRequest,
   montarPairingRequest,
+  normalizarOrigem,
+  qrAdicionar,
   qrLogin,
   qrPareamento,
   sha256,
@@ -28,6 +34,7 @@ export type CausaSessao =
   | "ja_reivindicada"
   | "envelope"
   | "alvo"
+  | "origem"
   | "preenchimento";
 
 export class ErroSessao extends Error {
@@ -64,6 +71,8 @@ interface Pendente {
   alvo?: AlvoAba;
   campos?: string[];
   pareado?: { deviceId: string };
+  /** Adicionar site (ADR-032): a origem que o celular tem de devolver. */
+  origemAdicionar?: string;
 }
 
 export class ServicoSessoes {
@@ -195,6 +204,54 @@ export class ServicoSessoes {
       const r = lerLoginResponse(texto, { sessionId, hash: p.hash, origin: alvo.origin, requestedFields: campos });
       if (!(await alvoContinuaValido(this.d.porta, alvo))) throw new ErroSessao("alvo");
       if (!(await this.d.porta.preencher(alvo, r.fields))) throw new ErroSessao("preenchimento");
+    } finally {
+      this.encerrar(p);
+    }
+  }
+
+  /** Adicionar site (ADR-032): só pareado e só https. O celular salva e devolve `{status:"salvo"}`, sem segredo. */
+  async iniciarAdicionar(origemAba: string): Promise<{ sessionId: string; qr: string; origem: string }> {
+    const pareamento = await lerPareamento(this.d.armazem);
+    if (!pareamento) throw new ErroSessao("nao_pareado");
+    const origem = normalizarOrigem(origemAba);
+    if (!origem) throw new ErroSessao("origem");
+    const identidade = await obterIdentidade(this.d.armazem);
+    const par = await this.d.cripto.gerarParChaves();
+    const sessionId = codificarBase64Url(this.aleatorio(16));
+    const readerToken = this.token();
+    const writerToken = this.token();
+    const expiraEm = this.agora() + PRAZO_SESSAO_MS;
+    const request = montarAddRequest({
+      sessionId,
+      relayId: this.d.relayId,
+      extensionPublicKey: codificarBase64Url(par.chavePublica),
+      writerToken,
+      origin: origem,
+      expiresAt: expiraEm,
+      deviceId: pareamento.deviceId,
+    });
+    const assinatura = await assinarAddRequest(identidade.privada, request);
+    await this.abrirSessao(sessionId, readerToken, writerToken);
+    this.pendentes.set(sessionId, {
+      sessionId,
+      readerToken,
+      privada: par.chavePrivada,
+      hash: await sha256(request),
+      expiraEm,
+      aguardando: false,
+      origemAdicionar: origem,
+    });
+    return { sessionId, qr: qrAdicionar(request, assinatura), origem };
+  }
+
+  /** Resolve quando o celular confirmou que salvou; a resposta é reivindicada uma vez só. */
+  async aguardarAdicionar(sessionId: string): Promise<void> {
+    const p = this.obter(sessionId);
+    const origem = p.origemAdicionar;
+    if (!origem) throw new ErroSessao("sessao_perdida");
+    const texto = await this.esperarEnvelope(p, infoAdicionar(sessionId, origem, p.hash));
+    try {
+      lerAddResponse(texto, { sessionId, hash: p.hash, origin: origem });
     } finally {
       this.encerrar(p);
     }
