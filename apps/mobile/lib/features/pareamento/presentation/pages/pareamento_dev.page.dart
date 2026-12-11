@@ -96,10 +96,22 @@ class _PareamentoDevPageState extends State<PareamentoDevPage> {
               FasePareamentoDev.aguardandoLogin => [
                 Text('Login em ${e.origem}', key: const Key('texto-origem')),
                 Text('Campos pedidos: ${e.camposPedidos.join(', ')}', key: const Key('texto-campos')),
+                if (e.contas.length > 1)
+                  RadioGroup<String>(
+                    key: const Key('lista-contas'),
+                    groupValue: e.contaEscolhida,
+                    onChanged: (id) => id == null ? null : cubit.escolherConta(id),
+                    child: Column(
+                      children: [
+                        for (final c in e.contas)
+                          RadioListTile<String>(key: Key('conta-${c.id}'), value: c.id, title: Text(c.nome)),
+                      ],
+                    ),
+                  ),
                 const SizedBox(height: 8),
                 FilledButton(
                   key: const Key('botao-confirmar-login'),
-                  onPressed: cubit.confirmarLogin,
+                  onPressed: (e.contas.length > 1 && e.contaEscolhida == null) ? null : cubit.confirmarLogin,
                   child: const Text('Confirmar com biometria'),
                 ),
                 TextButton(
