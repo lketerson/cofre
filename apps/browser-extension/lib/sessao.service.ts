@@ -22,7 +22,7 @@ import {
 } from "@cofre/protocol";
 import { alvoContinuaValido, type AlvoAba, type PortaAbaInterface } from "./alvo";
 import type { ArmazemInterface } from "./armazem.interface";
-import { gravarPareamento, lerPareamento, obterIdentidade } from "./identidade.service";
+import { gravarPareamento, lerEnvioAutomatico, lerPareamento, obterIdentidade } from "./identidade.service";
 import type { RelayInterface } from "./relay.interface";
 
 export type CausaSessao =
@@ -68,6 +68,8 @@ interface Pendente {
   expiraEm: number;
   aguardando: boolean;
   desinscrever?: () => void;
+  /** Rejeita quem espera o envelope; sem isso, uma sessão cancelada só soltaria a espera no prazo. */
+  abortar?: () => void;
   alvo?: AlvoAba;
   campos?: string[];
   pareado?: { deviceId: string };
@@ -163,6 +165,9 @@ export class ServicoSessoes {
   async iniciarLogin(alvo: AlvoAba, campos: string[]): Promise<{ sessionId: string; qr: string }> {
     const pareamento = await lerPareamento(this.d.armazem);
     if (!pareamento) throw new ErroSessao("nao_pareado");
+    // popup reaberto na mesma aba (o login começa sozinho, ADR-031): o pedido anterior não fica órfão no relay
+    const anteriores = [...this.pendentes.values()].filter((q) => q.alvo?.tabId === alvo.tabId);
+    await Promise.all(anteriores.map((q) => this.cancelar(q.sessionId)));
     const identidade = await obterIdentidade(this.d.armazem);
     const par = await this.d.cripto.gerarParChaves();
     const sessionId = codificarBase64Url(this.aleatorio(16));
@@ -194,8 +199,11 @@ export class ServicoSessoes {
     return { sessionId, qr: qrLogin(request, assinatura) };
   }
 
-  /** Resolve depois de preencher; qualquer falha (origem, replay, aba trocada) rejeita e nada é escrito. */
-  async aguardarLogin(sessionId: string): Promise<void> {
+  /**
+   * Resolve depois de preencher; qualquer falha (origem, replay, aba trocada) rejeita e nada é escrito.
+   * `enviou` diz se o formulário também foi enviado (ADR-031); quando não, o usuário envia.
+   */
+  async aguardarLogin(sessionId: string): Promise<{ enviou: boolean }> {
     const p = this.obter(sessionId);
     const { alvo, campos } = p;
     if (!alvo || !campos) throw new ErroSessao("sessao_perdida");
@@ -203,7 +211,10 @@ export class ServicoSessoes {
     try {
       const r = lerLoginResponse(texto, { sessionId, hash: p.hash, origin: alvo.origin, requestedFields: campos });
       if (!(await alvoContinuaValido(this.d.porta, alvo))) throw new ErroSessao("alvo");
-      if (!(await this.d.porta.preencher(alvo, r.fields))) throw new ErroSessao("preenchimento");
+      const enviar = await lerEnvioAutomatico(this.d.armazem);
+      const { preencheu, enviou } = await this.d.porta.preencher(alvo, r.fields, enviar);
+      if (!preencheu) throw new ErroSessao("preenchimento");
+      return { enviou };
     } finally {
       this.encerrar(p);
     }
@@ -261,6 +272,7 @@ export class ServicoSessoes {
     const p = this.pendentes.get(sessionId);
     if (!p) return;
     await this.d.relay.cancelar(p.sessionId, p.readerToken).catch(() => undefined);
+    p.abortar?.();
     this.encerrar(p);
   }
 
@@ -291,6 +303,7 @@ export class ServicoSessoes {
       const falhar = (causa: CausaSessao) => {
         if (fim) return;
         fim = true;
+        p.abortar = undefined;
         if (causa !== "ja_reivindicada") void this.d.relay.cancelar(p.sessionId, p.readerToken).catch(() => undefined);
         this.encerrar(p);
         reject(new ErroSessao(causa));
@@ -310,12 +323,14 @@ export class ServicoSessoes {
           );
           if (fim) return;
           fim = true;
+          p.abortar = undefined;
           p.desinscrever?.();
           resolve(texto);
         } catch {
           falhar("envelope");
         }
       };
+      p.abortar = () => falhar("cancelada");
       p.desinscrever = this.d.relay.observar(p.sessionId, p.readerToken, (status) => {
         if (fim) return;
         if (status === "authorized") {

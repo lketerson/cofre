@@ -1,7 +1,7 @@
 import { ServicoCriptografia } from "@cofre/protocol";
 import { ArmazemIndexedDb } from "../lib/armazem.indexeddb";
-import { lerPareamento, revogarPareamento } from "../lib/identidade.service";
-import type { Pedido, Resposta } from "../lib/mensagens";
+import { gravarEnvioAutomatico, lerEnvioAutomatico, lerPareamento, revogarPareamento } from "../lib/identidade.service";
+import type { Estado, Pedido, Resposta } from "../lib/mensagens";
 import { PortaChrome } from "../lib/porta.chrome";
 import { RelayConvex } from "../lib/relay.convex";
 import { ErroSessao, ServicoSessoes } from "../lib/sessao.service";
@@ -26,8 +26,12 @@ export default defineBackground(() => {
 
   async function tratar(p: Pedido): Promise<unknown> {
     switch (p.tipo) {
-      case "estado":
-        return { pareado: (await lerPareamento(armazem)) !== undefined };
+      case "estado": {
+        const pareado = (await lerPareamento(armazem)) !== undefined;
+        // página sem permissão (chrome://, loja) só não tem formulário
+        const formulario = p.tabId !== undefined && (await porta.temFormulario(p.tabId).catch(() => false));
+        return { pareado, formulario, envioAutomatico: await lerEnvioAutomatico(armazem) } satisfies Estado;
+      }
       case "parear":
         return obter().iniciarPareamento();
       case "aguardarPareamento":
@@ -54,6 +58,8 @@ export default defineBackground(() => {
       case "desparear":
         await servico?.cancelarTodas();
         return revogarPareamento(armazem);
+      case "envioAutomatico":
+        return gravarEnvioAutomatico(armazem, p.ligado);
     }
   }
 

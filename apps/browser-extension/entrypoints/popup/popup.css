@@ -434,6 +434,18 @@ p {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.dados .opcao dd {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+.dados .opcao input {
+  inline-size: 20px;
+  block-size: 20px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
 /* ---------- adicionar ao cofre ---------- */
 .pp-seg {
   margin: var(--space-3) var(--space-4) 0;

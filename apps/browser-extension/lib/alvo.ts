@@ -10,11 +10,14 @@ export interface AlvoAba {
 
 export type SituacaoAba = { tabId: number; frameId: number; documentId: string; origin: string };
 
+/** `enviou` só é verdadeiro quando o formulário foi enviado depois de preencher (ADR-031). */
+export type ResultadoPreenchimento = { preencheu: boolean; enviou: boolean };
+
 export interface PortaAbaInterface {
   /** Estado atual do frame principal; `null` se a aba sumiu, navegou para fora ou a permissão foi revogada. */
   situacaoAtual(alvo: AlvoAba): Promise<SituacaoAba | null>;
-  /** Preenche na página; a própria página revalida origem e frame antes de escrever. */
-  preencher(alvo: AlvoAba, campos: Record<string, string>): Promise<boolean>;
+  /** Preenche na página e, com `enviar`, envia o formulário; a página revalida origem e frame antes de cada passo. */
+  preencher(alvo: AlvoAba, campos: Record<string, string>, enviar: boolean): Promise<ResultadoPreenchimento>;
 }
 
 /** Revalida aba, frame, documento e origem imediatamente antes de preencher. */

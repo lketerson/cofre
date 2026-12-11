@@ -39,9 +39,10 @@ Use **só dados fictícios**: nada de senha ou conta real em nenhum passo.
 | # | Passo | Esperado |
 |---|-------|----------|
 | C1 | Abra `https://the-internet.herokuapp.com/login` no Chrome | Formulário de usuário e senha vazio |
-| C2 | Abra o popup → **Entrar nesta página** | Aparece um QR e "Leia o QR no app do Cofre para autorizar." |
+| C2 | Abra o popup pelo ícone | O QR aparece sozinho (ADR-031) com "Leia o QR no app do Cofre para autorizar." |
 | C3 | No app, **Parear / login** → leia o QR | Mostra "Login em https://the-internet.herokuapp.com" e os campos pedidos |
-| C4 | **Confirmar com biometria** | Pede biometria; após confirmar, o popup mostra "Preenchido." e os campos da página ficam preenchidos |
+| C4 | **Confirmar com biometria** | Pede biometria; após confirmar, a página é preenchida e enviada sozinha ("You logged into a secure area!") e o popup mostra "Pronto, você entrou" |
+| C4b | Em Configurações, desligue **Entrar sozinho depois de preencher** e repita C2–C4 | Preenche sem enviar; o popup mostra "Login preenchido" e pede para enviar na página |
 | C5 | Com duas credenciais para a mesma origem, repita C2–C3 | O app mostra a lista de contas; o botão só habilita depois de escolher uma |
 | C6 (negativo) | Repita C2–C3 e toque em **Recusar** | Nada é preenchido; o popup avisa a falha |
 | C7 (negativo) | Repita C2 numa página de outra origem sem credencial | O app diz que nenhuma credencial serve para a origem; nada é preenchido |

@@ -16,7 +16,7 @@ import {
 import { describe, expect, it, vi } from "vitest";
 import type { AlvoAba, PortaAbaInterface, SituacaoAba } from "../lib/alvo";
 import type { ArmazemInterface } from "../lib/armazem.interface";
-import { lerPareamento, obterIdentidade } from "../lib/identidade.service";
+import { gravarEnvioAutomatico, lerPareamento, obterIdentidade } from "../lib/identidade.service";
 import type { EnvelopeRelay, RelayInterface, StatusSessao } from "../lib/relay.interface";
 import { ErroSessao, ServicoSessoes } from "../lib/sessao.service";
 
@@ -87,17 +87,21 @@ class RelayFalso implements RelayInterface {
 class PortaFalsa implements PortaAbaInterface {
   atual: SituacaoAba | null;
   preenchidos: Record<string, string>[] = [];
+  envios: boolean[] = [];
   aceitar = true;
+  /** O que a página faria ao decidir o envio (decidirEnvio roda na página). */
+  enviaria = true;
   constructor(public alvo: AlvoAba) {
     this.atual = { tabId: alvo.tabId, frameId: 0, documentId: alvo.documentId, origin: alvo.origin };
   }
   async situacaoAtual() {
     return this.atual;
   }
-  async preencher(_a: AlvoAba, campos: Record<string, string>) {
-    if (!this.aceitar) return false;
+  async preencher(_a: AlvoAba, campos: Record<string, string>, enviar: boolean) {
+    if (!this.aceitar) return { preencheu: false, enviou: false };
     this.preenchidos.push(campos);
-    return true;
+    this.envios.push(enviar);
+    return { preencheu: true, enviou: enviar && this.enviaria };
   }
 }
 
@@ -230,8 +234,35 @@ describe("gate F4: login", () => {
     const { ctx, sessionId, qr } = await login();
     const espera = ctx.s.aguardarLogin(sessionId);
     await responderLogin(ctx, qr, sessionId);
-    await espera;
+    expect(await espera).toEqual({ enviou: true });
     expect(ctx.porta.preenchidos).toEqual([{ username: "usuario@exemplo.test", password: "senha-ficticia-123" }]);
+    expect(ctx.porta.envios).toEqual([true]);
+  });
+
+  it("ADR-031: com o envio desligado, só preenche", async () => {
+    const { ctx, sessionId, qr } = await login();
+    await gravarEnvioAutomatico(ctx.armazem, false);
+    const espera = ctx.s.aguardarLogin(sessionId);
+    await responderLogin(ctx, qr, sessionId);
+    expect(await espera).toEqual({ enviou: false });
+    expect(ctx.porta.envios).toEqual([false]);
+  });
+
+  it("ADR-031: a página que recusa o envio devolve enviou=false", async () => {
+    const { ctx, sessionId, qr } = await login();
+    ctx.porta.enviaria = false;
+    const espera = ctx.s.aguardarLogin(sessionId);
+    await responderLogin(ctx, qr, sessionId);
+    expect(await espera).toEqual({ enviou: false });
+  });
+
+  it("ADR-031: um login novo na mesma aba cancela o anterior", async () => {
+    const { ctx, sessionId } = await login();
+    const antiga = ctx.s.aguardarLogin(sessionId).catch((e: unknown) => e);
+    const nova = await ctx.s.iniciarLogin(alvo, campos);
+    expect(nova.sessionId).not.toBe(sessionId);
+    expect(ctx.relay.canceladas).toContain(sessionId);
+    expect(await antiga).toBeInstanceOf(ErroSessao);
   });
 
   it("origem: resposta com outra origem não preenche", async () => {

@@ -1,7 +1,7 @@
 import "@cofre/design-system/tokens.css";
 import "./popup.css";
 import qrcode from "qrcode-generator";
-import type { Pedido, Resposta } from "../../lib/mensagens";
+import type { Estado, Pedido, Resposta } from "../../lib/mensagens";
 import { orbe } from "./orbe";
 
 // Telas da prancheta "Popup da extensão" (packages/design-system/preview). Texto entra só por textContent.
@@ -9,6 +9,7 @@ const PRAZO_S = 120; // igual a PRAZO_SESSAO_MS do background
 const topo = document.querySelector<HTMLElement>("#topo")!;
 const tela = document.querySelector<HTMLElement>("#tela")!;
 let site = "";
+let abaId: number | undefined;
 let geracao = 0; // cada tela nova invalida as esperas e o relógio da anterior
 
 async function chamar<T>(p: Pedido): Promise<T> {
@@ -183,10 +184,12 @@ function falhou(e: unknown, deNovo?: () => Promise<void>, minha = geracao) {
   );
 }
 
-async function inicio() {
+/** `automatico`: ao abrir numa página de login já pareada, o QR aparece sem clique (ADR-031). */
+async function inicio(automatico = false) {
   cabecalho();
   mostrar([orbe("working")]);
-  const { pareado } = await chamar<{ pareado: boolean }>({ tipo: "estado" });
+  const { pareado, formulario } = await chamar<Estado>({ tipo: "estado", tabId: abaId });
+  if (automatico && pareado && site && formulario) return entrar().catch((e) => falhou(e, entrar));
   if (!pareado)
     return void mostrar(
       [
@@ -295,8 +298,9 @@ async function entrar() {
     campos: ["username", "password"],
   });
   const minha = telaQr(qr, sessionId);
+  let enviou: boolean;
   try {
-    await chamar({ tipo: "aguardarLogin", sessionId });
+    ({ enviou } = await chamar<{ enviou: boolean }>({ tipo: "aguardarLogin", sessionId }));
   } catch (e) {
     return falhou(e, entrar, minha);
   }
@@ -304,8 +308,10 @@ async function entrar() {
   mostrar(
     [
       estado("good", "check"),
-      el("h3", "", "Pronto, você entrou"),
-      site ? paragrafo("Login preenchido em ", mono(site), ".") : paragrafo("Login preenchido."),
+      el("h3", "", enviou ? "Pronto, você entrou" : "Login preenchido"),
+      enviou
+        ? paragrafo("O Cofre preencheu e enviou o login de ", mono(site), ".")
+        : paragrafo("Confira os campos e envie o formulário na página."),
     ],
     [fechar()],
   );
@@ -340,7 +346,7 @@ async function configuracoes() {
   voltar.addEventListener("click", () => void inicio().catch((e) => falhou(e)));
   topo.replaceChildren(voltar, el("span", "nome", "Configurações"));
   mostrar([orbe("working")]);
-  const { pareado } = await chamar<{ pareado: boolean }>({ tipo: "estado" });
+  const { pareado, envioAutomatico } = await chamar<Estado>({ tipo: "estado" });
   const pill = el("span", pareado ? "pill good" : "pill");
   pill.append(icone(pareado ? "check" : "link-break"), pareado ? "Vinculado" : "Sem vínculo");
   const dados = el("dl", "dados");
@@ -348,13 +354,30 @@ async function configuracoes() {
   const dd = el("dd");
   dd.append(pill);
   linha.append(el("dt", "", "Vínculo"), dd);
-  dados.append(linha);
+  // ADR-031: enviar o formulário depois de preencher; desligado, a pessoa confere e envia
+  const envio = el("input");
+  envio.type = "checkbox";
+  envio.id = "envio";
+  envio.checked = envioAutomatico;
+  envio.addEventListener("change", () => {
+    envio.disabled = true;
+    void chamar({ tipo: "envioAutomatico", ligado: envio.checked })
+      .catch(() => (envio.checked = !envio.checked))
+      .finally(() => (envio.disabled = false));
+  });
+  const rotulo = el("label", "", "Entrar sozinho depois de preencher");
+  rotulo.htmlFor = "envio";
+  const linhaEnvio = el("div", "opcao");
+  const ddEnvio = el("dd");
+  ddEnvio.append(envio, rotulo);
+  linhaEnvio.append(el("dt", "", "Envio"), ddEnvio);
+  dados.append(linha, linhaEnvio);
   const desvincular = botao(
     "Desvincular este computador",
     "perigo bloco",
     () =>
       void chamar({ tipo: "desparear" })
-        .then(inicio)
+        .then(() => inicio())
         .catch((e) => falhou(e)),
     "link-break",
   );
@@ -366,8 +389,9 @@ void (async () => {
   try {
     const [aba] = await browser.tabs.query({ active: true, currentWindow: true });
     site = aba?.url?.startsWith("http") ? new URL(aba.url).hostname : "";
+    abaId = aba?.id;
   } catch {
     site = "";
   }
-  await inicio();
+  await inicio(true);
 })().catch((e) => falhou(e));
