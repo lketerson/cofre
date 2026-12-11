@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/protocol/dominio_parecido.util.dart';
 import '../../../../core/cryptography/fonte_aleatoria.util.dart';
 import '../../../../core/cryptography/gerador_senha.util.dart';
 import '../../../../core/design_system/cofre.theme.dart';
@@ -164,14 +165,30 @@ class _PareamentoDevPageState extends State<PareamentoDevPage> {
               ];
             case FasePareamentoDev.aguardandoLogin:
               final host = Uri.tryParse(e.origem)?.host ?? '';
+              final parecido = e.parecido;
               corpo = [
                 Text(
-                  host.isEmpty ? 'Pedido de login' : 'Entrar em $host?',
+                  parecido != null
+                      ? 'Este endereço parece falso'
+                      : host.isEmpty
+                      ? 'Pedido de login'
+                      : 'Entrar em $host?',
                   style: context.textos.headlineSmall,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
                 Text(e.origem, key: const Key('texto-origem'), style: context.textoMono),
+                if (parecido != null) ...[
+                  _AvisoDominioParecido(
+                    parecido: parecido,
+                    consequencia: 'A sua senha de ${parecido.salvo} não será enviada para este site.',
+                  ),
+                  LinhaDados(rotulo: 'Parece', valor: Text(parecido.salvo)),
+                  LinhaDados(
+                    rotulo: 'Na verdade',
+                    valor: Text(parecido.pedido, style: context.textoMono),
+                  ),
+                ],
                 LinhaDados(
                   rotulo: 'Campos pedidos',
                   valor: Text(e.camposPedidos.join(', '), key: const Key('texto-campos')),
@@ -181,7 +198,7 @@ class _PareamentoDevPageState extends State<PareamentoDevPage> {
                     rotulo: 'Conta',
                     valor: Text(e.contas.single.nome, key: const Key('texto-conta')),
                   ),
-                if (e.contas.isEmpty)
+                if (e.contas.isEmpty && parecido == null)
                   Text(
                     'Nenhuma conta salva para este site.',
                     key: const Key('texto-sem-conta'),
@@ -206,20 +223,31 @@ class _PareamentoDevPageState extends State<PareamentoDevPage> {
                   ),
                 ],
               ];
-              rodape = [
-                FilledButton.icon(
-                  key: const Key('botao-confirmar-login'),
-                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
-                  onPressed: (e.contas.length > 1 && e.contaEscolhida == null) ? null : cubit.confirmarLogin,
-                  icon: const Icon(IconesCofre.fingerprint),
-                  label: const Text('Confirmar com biometria'),
-                ),
-                TextButton(
-                  key: const Key('botao-recusar-login'),
-                  onPressed: cubit.recusarLogin,
-                  child: const Text('Recusar'),
-                ),
-              ];
+              // Domínio parecido: não há o que confirmar (nenhuma conta serve), só recusar.
+              rodape = parecido != null
+                  ? [
+                      FilledButton.icon(
+                        key: const Key('botao-recusar-login'),
+                        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+                        onPressed: cubit.recusarLogin,
+                        icon: const Icon(IconesCofre.x),
+                        label: const Text('Recusar'),
+                      ),
+                    ]
+                  : [
+                      FilledButton.icon(
+                        key: const Key('botao-confirmar-login'),
+                        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+                        onPressed: (e.contas.length > 1 && e.contaEscolhida == null) ? null : cubit.confirmarLogin,
+                        icon: const Icon(IconesCofre.fingerprint),
+                        label: const Text('Confirmar com biometria'),
+                      ),
+                      TextButton(
+                        key: const Key('botao-recusar-login'),
+                        onPressed: cubit.recusarLogin,
+                        child: const Text('Recusar'),
+                      ),
+                    ];
             case FasePareamentoDev.aguardandoAdicionar:
               corpo = [
                 Text('Nova credencial', style: context.textos.headlineSmall),
@@ -241,6 +269,16 @@ class _PareamentoDevPageState extends State<PareamentoDevPage> {
                     ],
                   ),
                 ),
+                Text(
+                  'Veio do navegador. Não dá para editar.',
+                  key: const Key('texto-origem-travada'),
+                  style: context.textos.bodySmall?.copyWith(color: context.cores.texto2),
+                ),
+                if (e.parecido case final parecido?)
+                  _AvisoDominioParecido(
+                    parecido: parecido,
+                    consequencia: 'Confira o endereço antes de salvar uma conta para ele.',
+                  ),
                 if (e.contas.isNotEmpty)
                   Text(
                     e.contas.length == 1
@@ -339,6 +377,30 @@ class _PareamentoDevPageState extends State<PareamentoDevPage> {
           );
         },
       ),
+    );
+  }
+}
+
+/// Aviso de domínio que imita um site salvo. Só afirma a troca de letras quando o detector a identificou.
+class _AvisoDominioParecido extends StatelessWidget {
+  const _AvisoDominioParecido({required this.parecido, required this.consequencia});
+
+  final DominioParecido parecido;
+  final String consequencia;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = parecido;
+    final (de, para) = (p.de, p.para);
+    final imitacao = de != null && para != null
+        ? '"${p.pedido}" usa "$de" no lugar de "$para" para imitar ${p.salvo}.'
+        : '"${p.pedido}" é parecido com ${p.salvo}, que está no seu cofre.';
+    return AvisoBanner(
+      key: const Key('aviso-dominio-suspeito'),
+      icone: IconesCofre.warning,
+      titulo: 'Endereço suspeito',
+      texto: '$imitacao $consequencia',
+      tom: TomCofre.critico,
     );
   }
 }

@@ -534,4 +534,60 @@ void main() {
     await cubit.close();
     expect(leitor.parado, isTrue);
   });
+
+  group('domínio parecido', () {
+    Future<void> parear() => repo.gravar(
+      ParceiroPareado(
+        idDispositivo: idDispositivo,
+        chaveIdentidade: chaveIdentidade,
+        nome: 'Extensão',
+        pareadoEmUtc: DateTime.utc(2026),
+      ),
+    );
+
+    test('conta da origem existe: sem aviso', () async {
+      await parear();
+      await ler(log['qr']! as String);
+      expect(cubit.state.parecido, isNull);
+    });
+
+    test('sem conta, mas imita um site salvo: avisa no login e no adicionar', () async {
+      await cubit.close();
+      cubit = montar(itens: [_credencial('https://exernplo.test')]);
+      await parear();
+      await ler(log['qr']! as String);
+      expect(cubit.state.fase, FasePareamentoDev.aguardandoLogin);
+      expect(cubit.state.parecido?.salvo, 'exernplo.test');
+      expect(cubit.state.parecido?.pedido, 'exemplo.test');
+
+      cubit.recusarLogin();
+      cubit.recomecar();
+      await ler((v['adicionar']! as Map)['qr']! as String);
+      expect(cubit.state.fase, FasePareamentoDev.aguardandoAdicionar);
+      expect(cubit.state.parecido?.salvo, 'exernplo.test');
+    });
+
+    testWidgets('tela de login suspeita: aviso crítico e só o botão de recusar', (tester) async {
+      await tester.runAsync(() async {
+        await cubit.close();
+        cubit = montar(itens: [_credencial('https://exernplo.test')]);
+        await parear();
+        await ler(log['qr']! as String);
+      });
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: TemaCofre.escuro(),
+          home: BlocProvider.value(
+            value: cubit,
+            child: PareamentoDevPage(leitor: LeitorQrDev(leitor)),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.text('Este endereço parece falso'), findsOneWidget);
+      expect(find.byKey(const Key('aviso-dominio-suspeito')), findsOneWidget);
+      expect(find.byKey(const Key('botao-confirmar-login')), findsNothing);
+      expect(find.byKey(const Key('botao-recusar-login')), findsOneWidget);
+    });
+  });
 }

@@ -9,6 +9,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/cryptography/valor_secreto.util.dart';
 import '../../../../core/errors/app.exception.dart';
 import '../../../../core/errors/app.failure.dart';
+import '../../../../core/protocol/dominio_parecido.util.dart';
 import '../../../../core/qr_transport/leitor_qr.interface.dart';
 import '../../../credenciais/domain/entities/campo_credencial.entity.dart';
 import '../../../credenciais/domain/enums/tipo_campo_credencial.enum.dart';
@@ -45,6 +46,7 @@ final class EstadoPareamentoDev extends Equatable {
     this.cameraFalhou = false,
     this.contas = const [],
     this.contaEscolhida,
+    this.parecido,
   });
 
   final FasePareamentoDev fase;
@@ -59,6 +61,9 @@ final class EstadoPareamentoDev extends Equatable {
   /// Contas que servem à origem; com mais de uma, o usuário escolhe antes de confirmar.
   final List<ContaOpcao> contas;
   final String? contaEscolhida;
+
+  /// Sem conta para a origem, mas o domínio imita um site salvo (só aviso; dado público).
+  final DominioParecido? parecido;
 
   EstadoPareamentoDev copiar({
     FasePareamentoDev? fase,
@@ -75,6 +80,7 @@ final class EstadoPareamentoDev extends Equatable {
     cameraFalhou: cameraFalhou ?? this.cameraFalhou,
     contas: contas,
     contaEscolhida: contaEscolhida ?? this.contaEscolhida,
+    parecido: parecido,
   );
 
   @override
@@ -87,6 +93,7 @@ final class EstadoPareamentoDev extends Equatable {
     cameraFalhou,
     contas,
     contaEscolhida,
+    parecido,
   ];
 }
 
@@ -141,11 +148,13 @@ class PareamentoDevCubit extends Cubit<EstadoPareamentoDev> {
         _adicionar = adicionar;
         final e = adicionar.estado;
         if (e is AguardandoConfirmacaoAdicionar) {
+          final (contas, parecido) = await _consultarOrigem(e.origem);
           emit(
             EstadoPareamentoDev(
               fase: FasePareamentoDev.aguardandoAdicionar,
               origem: e.origem,
-              contas: await _contasDaOrigem(e.origem),
+              contas: contas,
+              parecido: parecido,
             ),
           );
         }
@@ -155,7 +164,7 @@ class PareamentoDevCubit extends Cubit<EstadoPareamentoDev> {
         _login = login;
         final e = login.estado;
         if (e is AguardandoConfirmacaoLogin) {
-          final contas = await _contasDaOrigem(e.origem);
+          final (contas, parecido) = await _consultarOrigem(e.origem);
           emit(
             EstadoPareamentoDev(
               fase: FasePareamentoDev.aguardandoLogin,
@@ -163,6 +172,7 @@ class PareamentoDevCubit extends Cubit<EstadoPareamentoDev> {
               camposPedidos: e.camposPedidos,
               contas: contas,
               contaEscolhida: contas.length == 1 ? contas.single.id : null,
+              parecido: parecido,
             ),
           );
         }
@@ -319,12 +329,19 @@ class PareamentoDevCubit extends Cubit<EstadoPareamentoDev> {
   void recomecar() => emit(const EstadoPareamentoDev());
 
   /// Valores só existem aqui, dentro da chamada; vão direto ao serviço e não entram em estado nem log.
-  Future<List<ContaOpcao>> _contasDaOrigem(String origem) async {
+  /// Contas da origem; sem nenhuma, vê se o domínio imita o de um site salvo.
+  Future<(List<ContaOpcao>, DominioParecido?)> _consultarOrigem(String origem) async {
     final resumos = await _credenciais.listarResumos();
-    return [
+    final contas = [
       for (final r in resumos)
         if (r.origensPermitidas.contains(origem)) ContaOpcao(id: r.id, nome: r.nome),
     ];
+    if (contas.isNotEmpty) return (contas, null);
+    final salvos = [
+      for (final r in resumos)
+        for (final o in r.origensPermitidas) Uri.tryParse(o)?.host ?? '',
+    ];
+    return (contas, DetectorDominioParecido.verificar(Uri.tryParse(origem)?.host ?? '', salvos));
   }
 
   Future<Map<String, String>> _camposDaCredencial(String? id, List<String> pedidos) async {
