@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:sodium/sodium_sumo.dart';
 
 import '../errors/app.exception.dart';
+import 'assinatura.interface.dart';
 import 'criptografia_backup.interface.dart';
 import 'hash.interface.dart';
 import 'valor_secreto.util.dart';
@@ -99,6 +100,26 @@ final class HashBlake2bSodium implements HashInterface {
       return _sodium.crypto.genericHash(message: dados, outLen: 32);
     } on SodiumException {
       throw const ExcecaoCriptografia(causaSegura: 'hash');
+    }
+  }
+}
+
+/// Ed25519 detached (`crypto_sign_verify_detached`) da libsodium.
+final class AssinaturaEd25519Sodium implements AssinaturaEd25519Interface {
+  AssinaturaEd25519Sodium(this._sodium);
+
+  static Future<AssinaturaEd25519Sodium> criar() async => AssinaturaEd25519Sodium(await SodiumSumoInit.init());
+
+  final SodiumSumo _sodium;
+
+  @override
+  bool verificar({required Uint8List chavePublica, required Uint8List mensagem, required Uint8List assinatura}) {
+    final sign = _sodium.crypto.sign;
+    if (chavePublica.length != sign.publicKeyBytes || assinatura.length != sign.bytes) return false;
+    try {
+      return sign.verifyDetached(message: mensagem, signature: assinatura, publicKey: chavePublica);
+    } on SodiumException {
+      return false;
     }
   }
 }
