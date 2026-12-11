@@ -31,9 +31,9 @@ final class MobileScannerAdapter implements LeitorQrInterface {
   Future<void> liberar() => _controlador.dispose();
 }
 
-/// Prévia que religa a câmera quando volta à tela com o controlador já ligado (#44). Ao montar, o
-/// MobileScanner em debug força a parada nativa sem avisar o controlador, e o sistema pode soltar a
-/// câmera enquanto a prévia está fora (biometria); nos dois casos `start()` acharia que já está ligada.
+/// Prévia que (re)liga a câmera depois de montar (#44). Ao montar, o MobileScanner em debug força a parada
+/// nativa sem avisar o controlador, e o sistema pode soltar a câmera enquanto a prévia está fora (biometria);
+/// nos dois casos `start()` acharia que já está ligada. Só daqui dá para ligar depois dessa parada.
 final class _Previsao extends StatefulWidget {
   const _Previsao(this.controlador);
 
@@ -47,15 +47,15 @@ final class _PrevisaoState extends State<_Previsao> {
   @override
   void initState() {
     super.initState();
-    if (!widget.controlador.value.isRunning) return;
     // depois do quadro: a parada forçada do MobileScanner já foi enviada e vem antes desta religação
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
+      final c = widget.controlador;
       try {
-        await widget.controlador.stop();
-        await widget.controlador.start();
+        if (c.value.isRunning) await c.stop();
+        await c.start();
       } on Object {
-        // a falha aparece no errorBuilder
+        // já ligando por outro caminho, ou falha que o errorBuilder mostra
       }
     });
   }

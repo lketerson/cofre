@@ -411,17 +411,16 @@ void main() {
     cubit.recusarLogin();
     expect(cubit.state.fase, FasePareamentoDev.encerrado);
     expect(relay.chamadas, 0);
-    await cubit.recomecar();
+    cubit.recomecar();
     expect(cubit.state.fase, FasePareamentoDev.lendo);
   });
 
-  test('recomeçar depois de a câmera falhar tenta de novo e limpa a falha', () async {
+  test('recomeçar depois de a câmera falhar limpa a falha', () async {
     leitor.falhasAoIniciar = 1;
     await cubit.iniciar();
     expect(cubit.state.cameraFalhou, isTrue);
-    await cubit.recomecar();
+    cubit.recomecar();
     expect(cubit.state.cameraFalhou, isFalse);
-    expect(leitor.inicios, 2);
   });
 
   group('adicionar site', () {

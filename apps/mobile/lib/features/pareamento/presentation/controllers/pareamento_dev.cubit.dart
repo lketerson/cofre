@@ -314,13 +314,9 @@ class PareamentoDevCubit extends Cubit<EstadoPareamentoDev> {
     emit(const EstadoPareamentoDev(fase: FasePareamentoDev.encerrado, aviso: 'Pareamento cancelado.'));
   }
 
-  /// Volta a ler QR depois de um fim de fluxo. A prévia religa a câmera ao voltar à tela (adapter);
-  /// aqui só se tenta de novo quando ela tinha falhado.
-  Future<void> recomecar() async {
-    final falhou = state.cameraFalhou;
-    emit(const EstadoPareamentoDev());
-    if (falhou) await iniciar();
-  }
+  /// Volta a ler QR depois de um fim de fluxo, limpando uma falha antiga da câmera. Quem liga a câmera de
+  /// novo é a prévia ao voltar à tela (adapter): ligar daqui correria contra a parada que ela faz ao montar.
+  void recomecar() => emit(const EstadoPareamentoDev());
 
   /// Valores só existem aqui, dentro da chamada; vão direto ao serviço e não entram em estado nem log.
   Future<List<ContaOpcao>> _contasDaOrigem(String origem) async {
