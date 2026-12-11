@@ -1,5 +1,5 @@
 import { codificarBase64Url, decodificarBase64Url, ErroDecodificacao } from "./base64url";
-import { mesmaOrigem } from "./origem";
+import { mesmaOrigem, normalizarOrigem } from "./origem";
 
 /** Fio v1 do pareamento e do login (ADR-028). Binários em base64url; JSON com as chaves na ordem listada, sem espaços. */
 
@@ -138,9 +138,16 @@ const binario = (v: unknown, tamanho: number): string => {
   }
   return s;
 };
+/** O relay vive 2 min; o teto evita QR com prazo absurdo. */
+const PRAZO_MAXIMO_MS = 10 * 60 * 1000;
+const origemCanonica = (o: string): string => {
+  if (normalizarOrigem(o) !== o) throw new ErroProtocolo("origem");
+  return o;
+};
 const prazo = (v: unknown, agoraMs: number): number => {
   if (typeof v !== "number" || !Number.isSafeInteger(v)) throw new ErroProtocolo("campo");
   if (v <= agoraMs) throw new ErroProtocolo("expirado");
+  if (v > agoraMs + PRAZO_MAXIMO_MS) throw new ErroProtocolo("campo");
   return v;
 };
 
@@ -311,7 +318,7 @@ export async function lerLoginRequest(
     relayId: texto(r.relayId),
     extensionPublicKey: binario(r.extensionPublicKey, 32),
     writerToken: texto(r.writerToken),
-    origin: texto(r.origin, 253),
+    origin: origemCanonica(texto(r.origin, 253)),
     requestedFields: r.requestedFields.map((c) => texto(c, 32)),
     expiresAt: prazo(r.expiresAt, ctx.agoraMs),
     deviceId,
@@ -355,7 +362,7 @@ export function lerLoginResponse(
     type: "login_response",
     sessionId: texto(r.sessionId),
     requestHash: binario(r.requestHash, 32),
-    origin: texto(r.origin, 253),
+    origin: origemCanonica(texto(r.origin, 253)),
     fields,
   };
   if (

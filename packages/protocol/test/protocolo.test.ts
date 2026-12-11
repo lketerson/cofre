@@ -238,6 +238,53 @@ describe("login assinado", () => {
     await expect(lerLoginRequest(req, ctx())).rejects.toMatchObject({ causa: "formato" });
   });
 
+  it("recusa origin não canônica e prazo acima de 10 min", async () => {
+    const { privada } = await identidade();
+    const base = JSON.parse(vetores.login.request);
+    const assinado = async (o: object) => {
+      const req = enc(JSON.stringify(o));
+      return qrLogin(req, await assinarLoginRequest(privada, req));
+    };
+    for (const origin of ["https://EXEMPLO.test", "https://exemplo.test/", "http://exemplo.test"]) {
+      await expect(lerLoginRequest(await assinado({ ...base, origin }), ctx())).rejects.toMatchObject({
+        causa: "origem",
+      });
+    }
+    await expect(
+      lerLoginRequest(await assinado({ ...base, expiresAt: AGORA + 10 * 60_000 + 1 }), ctx()),
+    ).rejects.toThrow(ErroProtocolo);
+    await expect(
+      lerLoginRequest(await assinado({ ...base, expiresAt: AGORA + 10 * 60_000 }), ctx()),
+    ).resolves.toBeTruthy();
+    const pareamento = JSON.parse(vetores.pareamento.request);
+    await expect(
+      lerPairingRequest(
+        qrPareamento(enc(JSON.stringify({ ...pareamento, expiresAt: AGORA + 10 * 60_000 + 1 }))),
+        AGORA,
+        RELAYS,
+      ),
+    ).rejects.toThrow(ErroProtocolo);
+  });
+
+  it("a resposta recusa origin não canônica", async () => {
+    const { hash } = await lerLoginRequest(vetores.login.qr, ctx());
+    const origin = "https://EXEMPLO.test";
+    const resp = montarLoginResponse({
+      sessionId: ENTRADA.sessionIdLogin,
+      requestHash: codificarBase64Url(hash),
+      origin,
+      fields: ENTRADA.camposRespondidos,
+    });
+    expect(() =>
+      lerLoginResponse(resp, {
+        sessionId: ENTRADA.sessionIdLogin,
+        hash,
+        origin,
+        requestedFields: ENTRADA.camposPedidos,
+      }),
+    ).toThrow(expect.objectContaining({ causa: "origem" }));
+  });
+
   it("assinatura de outra identidade é recusada", async () => {
     const outra = await crypto.subtle.generateKey("Ed25519", false, ["sign", "verify"]);
     const sig = await assinarLoginRequest((outra as CryptoKeyPair).privateKey, enc(vetores.login.request));
