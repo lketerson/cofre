@@ -34,7 +34,7 @@ void main() {
   setUp(() async {
     dir = Directory.systemTemp.createTempSync('cofre_repo_');
     caminho = '${dir.path}/cofre.db';
-    banco = BancoLocalSqlite(caminho: caminho);
+    banco = BancoLocalSqlite.arquivo(caminho: caminho, exclusaoBackup: ExclusaoBackupNula());
     await banco.abrir(chave);
     repo = RepositorioCredencialSqlite(banco);
   });
@@ -109,7 +109,7 @@ void main() {
     await banco.fechar();
     await expectLater(repo.obter('1'), throwsA(isA<ExcecaoArmazenamento>()));
 
-    final novo = BancoLocalSqlite(caminho: caminho);
+    final novo = BancoLocalSqlite.arquivo(caminho: caminho, exclusaoBackup: ExclusaoBackupNula());
     await novo.abrir(chave);
     final r = RepositorioCredencialSqlite(novo);
     expect(texto((await r.obter('1'))!.campos.first.segredo), 'valor-ficticio');

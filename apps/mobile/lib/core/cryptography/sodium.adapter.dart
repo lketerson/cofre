@@ -4,6 +4,7 @@ import 'package:sodium/sodium_sumo.dart';
 
 import '../errors/app.exception.dart';
 import 'criptografia_backup.interface.dart';
+import 'hash.interface.dart';
 import 'valor_secreto.util.dart';
 
 /// Único ponto que importa `package:sodium` (libsodium via build hooks). ADR-025.
@@ -80,6 +81,24 @@ final class CriptografiaBackupSodium implements CriptografiaBackupInterface {
       throw const ExcecaoCriptografia(causaSegura: 'aead');
     } finally {
       k.dispose();
+    }
+  }
+}
+
+/// BLAKE2b-256 (`crypto_generichash`) da libsodium, sem chave.
+final class HashBlake2bSodium implements HashInterface {
+  HashBlake2bSodium(this._sodium);
+
+  static Future<HashBlake2bSodium> criar() async => HashBlake2bSodium(await SodiumSumoInit.init());
+
+  final SodiumSumo _sodium;
+
+  @override
+  Uint8List blake2b256(Uint8List dados) {
+    try {
+      return _sodium.crypto.genericHash(message: dados, outLen: 32);
+    } on SodiumException {
+      throw const ExcecaoCriptografia(causaSegura: 'hash');
     }
   }
 }

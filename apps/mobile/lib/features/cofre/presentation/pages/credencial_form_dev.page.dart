@@ -1,0 +1,164 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../core/cryptography/valor_secreto.util.dart';
+import '../../../../core/state/base.state.dart';
+import '../../../credenciais/domain/entities/campo_credencial.entity.dart';
+import '../../../credenciais/domain/enums/tipo_campo_credencial.enum.dart';
+import '../../../credenciais/domain/repositories/credencial.repository.interface.dart';
+import '../../../credenciais/presentation/controllers/salvar_credencial.cubit.dart';
+
+/// Formulário provisório de dev (ADR-029): nome, origem, usuário e senha FICTÍCIOS. Os textos vivem só nos
+/// controllers dos campos; o cubit recebe `ValorSecreto` e devolve apenas o ID. Outros campos da credencial
+/// editada são preservados.
+class CredencialFormDevPage extends StatefulWidget {
+  const CredencialFormDevPage({super.key, required this.repositorio, this.id});
+
+  final RepositorioCredencialInterface repositorio;
+  final String? id;
+
+  @override
+  State<CredencialFormDevPage> createState() => _CredencialFormDevPageState();
+}
+
+class _CredencialFormDevPageState extends State<CredencialFormDevPage> {
+  final _nome = TextEditingController();
+  final _origem = TextEditingController(text: 'https://exemplo.test');
+  final _usuario = TextEditingController();
+  final _senha = TextEditingController();
+  List<CampoCredencial> _outros = const [];
+  String? _idUsuario;
+  String? _idSenha;
+  bool _pronto = false;
+  bool _falhou = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _carregar();
+  }
+
+  Future<void> _carregar() async {
+    final id = widget.id;
+    if (id != null) {
+      try {
+        final c = await widget.repositorio.obter(id);
+        if (c == null) throw StateError('ausente');
+        _nome.text = c.nome;
+        _origem.text = c.origensPermitidas.join(',');
+        final outros = <CampoCredencial>[];
+        for (final campo in c.campos) {
+          if (campo.tipo == TipoCampoCredencial.usuario && _idUsuario == null) {
+            _idUsuario = campo.id;
+            _usuario.text = campo.segredo.usar(utf8.decode);
+            campo.segredo.descartar();
+          } else if (campo.tipo == TipoCampoCredencial.senha && _idSenha == null) {
+            _idSenha = campo.id;
+            _senha.text = campo.segredo.usar(utf8.decode);
+            campo.segredo.descartar();
+          } else {
+            outros.add(campo);
+          }
+        }
+        _outros = outros;
+      } on Object {
+        if (mounted) setState(() => _falhou = true);
+        return;
+      }
+    }
+    if (mounted) setState(() => _pronto = true);
+  }
+
+  @override
+  void dispose() {
+    for (final c in _outros) {
+      c.segredo.descartar();
+    }
+    _nome.dispose();
+    _origem.dispose();
+    _usuario.dispose();
+    _senha.dispose();
+    super.dispose();
+  }
+
+  CampoCredencial _campo(String? id, TipoCampoCredencial tipo, String rotulo, String texto) => CampoCredencial(
+    id: id ?? '${tipo.name}-${DateTime.now().microsecondsSinceEpoch}',
+    tipo: tipo,
+    rotulo: rotulo,
+    segredo: ValorSecreto(Uint8List.fromList(utf8.encode(texto))),
+  );
+
+  void _salvar(BuildContext context) {
+    final campos = [
+      ..._outros,
+      _campo(_idUsuario, TipoCampoCredencial.usuario, 'Usuário', _usuario.text),
+      _campo(_idSenha, TipoCampoCredencial.senha, 'Senha', _senha.text),
+    ];
+    _outros = const [];
+    context.read<SalvarCredencialCubit>().salvar(
+      id: widget.id,
+      nome: _nome.text,
+      origensPermitidas: _origem.text.split(',').map((o) => o.trim()).where((o) => o.isNotEmpty).toList(),
+      campos: campos,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocConsumer<SalvarCredencialCubit, EstadoBase<String>>(
+      listener: (context, estado) {
+        if (estado is EstadoSucesso<String>) Navigator.of(context).pop(true);
+      },
+      builder: (context, estado) {
+        final salvando = estado is EstadoCarregando<String>;
+        return Scaffold(
+          appBar: AppBar(title: Text(widget.id == null ? 'Nova credencial (fictícia)' : 'Editar credencial')),
+          body: _falhou
+              ? const Center(child: Text('Credencial indisponível.'))
+              : !_pronto
+              ? const Center(child: CircularProgressIndicator())
+              : ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    TextField(
+                      key: const Key('campo-nome'),
+                      controller: _nome,
+                      decoration: const InputDecoration(labelText: 'Nome'),
+                    ),
+                    TextField(
+                      key: const Key('campo-origem'),
+                      controller: _origem,
+                      decoration: const InputDecoration(labelText: 'Origem (https, separe por vírgula)'),
+                    ),
+                    TextField(
+                      key: const Key('campo-usuario'),
+                      controller: _usuario,
+                      decoration: const InputDecoration(labelText: 'Usuário'),
+                    ),
+                    TextField(
+                      key: const Key('campo-senha'),
+                      controller: _senha,
+                      obscureText: true,
+                      decoration: const InputDecoration(labelText: 'Senha'),
+                    ),
+                    if (estado is EstadoErro<String>)
+                      const Padding(
+                        padding: EdgeInsets.only(top: 12),
+                        child: Text('Dados inválidos ou cofre bloqueado.', key: Key('erro-salvar')),
+                      ),
+                    const SizedBox(height: 16),
+                    FilledButton(
+                      key: const Key('botao-salvar'),
+                      onPressed: salvando ? null : () => _salvar(context),
+                      child: const Text('Salvar'),
+                    ),
+                  ],
+                ),
+        );
+      },
+    );
+  }
+}

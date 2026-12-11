@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import '../errors/app.exception.dart';
 import '../protocol/base64_url.util.dart';
 import 'crc32.util.dart';
+import 'limites_transporte.model.dart';
 
 /// Um quadro do QR animado. Texto: `CQ1.<id>.<indice>.<total>.<crcMensagem>.<crcCarga>.<carga base64url>`
 /// (indice base 0; id e CRCs em hex minúsculo). A carga pode ser texto cifrado; nunca guarde segredo em claro aqui.
@@ -16,8 +17,8 @@ final class Fragmento {
   });
 
   static const prefixo = 'CQ1';
-  static const totalMaximo = 1024;
-  static const cargaMaxima = 2048;
+
+  static final _versao = RegExp(r'^CQ[0-9]+$');
 
   final String idTransferencia;
   final int indice;
@@ -29,10 +30,14 @@ final class Fragmento {
       '$prefixo.$idTransferencia.$indice.$total.${crcMensagem.toRadixString(16)}.'
       '${Crc32.calcular(carga).toRadixString(16)}.${CodecBase64Url.codificar(carga)}';
 
-  /// Lança [ExcecaoProtocolo] para formato, limites ou CRC da carga inválidos.
-  factory Fragmento.decodificar(String texto) {
+  /// Lança [ExcecaoProtocolo] para versão desconhecida, formato, limites ou CRC da carga inválidos.
+  factory Fragmento.decodificar(String texto, {LimitesTransporte limites = LimitesTransporte.padrao}) {
+    if (texto.length > limites.textoMaximo) throw const ExcecaoProtocolo(causaSegura: 'fragmento_grande');
     final p = texto.split('.');
-    if (p.length != 7 || p[0] != prefixo || !RegExp(r'^[0-9a-f]{1,16}$').hasMatch(p[1])) {
+    if (p[0] != prefixo) {
+      throw ExcecaoProtocolo(causaSegura: _versao.hasMatch(p[0]) ? 'fragmento_versao' : 'fragmento_formato');
+    }
+    if (p.length != 7 || !RegExp(r'^[0-9a-f]{1,16}$').hasMatch(p[1])) {
       throw const ExcecaoProtocolo(causaSegura: 'fragmento_formato');
     }
     final indice = int.tryParse(p[2]);
@@ -44,14 +49,14 @@ final class Fragmento {
         crcMensagem == null ||
         crcCarga == null ||
         total < 1 ||
-        total > totalMaximo ||
+        total > limites.quadrosMaximo ||
         indice < 0 ||
         indice >= total) {
       throw const ExcecaoProtocolo(causaSegura: 'fragmento_campos');
     }
     final Uint8List carga;
     try {
-      carga = CodecBase64Url.decodificar(p[6], tamanhoMaximo: cargaMaxima);
+      carga = CodecBase64Url.decodificar(p[6], tamanhoMaximo: limites.cargaMaxima);
     } on ExcecaoDecodificacao {
       throw const ExcecaoProtocolo(causaSegura: 'fragmento_carga');
     }

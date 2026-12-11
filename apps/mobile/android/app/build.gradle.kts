@@ -43,6 +43,17 @@ android {
         }
     }
 
+    // CI: keystore de debug fixa (COFRE_DEBUG_KEYSTORE) para que `install -r` atualize sem apagar o cofre.
+    // Sem a env, segue a chave de debug local padrão do Android. Nenhum keystore no git.
+    System.getenv("COFRE_DEBUG_KEYSTORE")?.takeIf { it.isNotBlank() }?.let { arquivo ->
+        signingConfigs.getByName("debug") {
+            storeFile = file(arquivo)
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.

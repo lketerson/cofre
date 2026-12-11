@@ -1,16 +1,25 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:sqlite3/sqlite3.dart';
 
 import '../errors/app.exception.dart';
 import 'banco_local.interface.dart';
+import 'exclusao_backup.interface.dart';
 
 /// SQLite com SQLCipher (build hook do pacote `sqlite3`, ver `pubspec.yaml`). Chave bruta, sem KDF.
 class BancoLocalSqlite implements BancoLocalInterface {
-  /// [caminho] `null` abre em memória (só testes).
-  BancoLocalSqlite({String? caminho}) : _caminho = caminho; // ignore: prefer_initializing_formals
+  /// Em memória: só testes, nada vai para disco.
+  BancoLocalSqlite.memoria() : _caminho = null, _exclusaoBackup = null;
+
+  /// Arquivo no disco. A [exclusaoBackup] é obrigatória e chamada com o arquivo e o diretório do banco
+  /// (cobre -wal/-journal) a cada abertura; se falhar, o banco não abre (ADR de backup do SO, #34).
+  BancoLocalSqlite.arquivo({required String caminho, required ExclusaoBackupInterface exclusaoBackup})
+    : _caminho = caminho, // ignore: prefer_initializing_formals
+      _exclusaoBackup = exclusaoBackup; // ignore: prefer_initializing_formals
 
   final String? _caminho;
+  final ExclusaoBackupInterface? _exclusaoBackup;
   Database? _db;
   Future<void> _fila = Future<void>.value();
 
@@ -31,6 +40,8 @@ class BancoLocalSqlite implements BancoLocalInterface {
         throw const ExcecaoArmazenamento(causaSegura: 'SQLCipher ausente');
       }
       db.select('select count(*) from sqlite_master'); // chave errada falha aqui
+      final caminho = _caminho;
+      if (caminho != null) await _exclusaoBackup!.excluir([caminho, File(caminho).parent.path]);
       _db = db;
     } on ExcecaoArmazenamento {
       db?.close();

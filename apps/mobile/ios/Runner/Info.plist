@@ -16,6 +16,10 @@
 	<string>6.0</string>
 	<key>CFBundleName</key>
 	<string>cofre</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Desbloquear o cofre com a sua biometria.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Ler o QR Code de pareamento.</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
