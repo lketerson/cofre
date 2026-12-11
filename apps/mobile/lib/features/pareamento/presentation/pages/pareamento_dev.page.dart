@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/design_system/cofre.theme.dart';
 import '../../../../core/qr_transport/leitor_qr_dev.util.dart';
 import '../controllers/pareamento_dev.cubit.dart';
 
@@ -35,10 +36,10 @@ class _PareamentoDevPageState extends State<PareamentoDevPage> {
         listenWhen: (a, b) => a.fase != b.fase,
         listener: (_, _) => _codigo.clear(),
         builder: (context, e) => ListView(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.all(context.medidas.margem),
           children: [
             if (e.aviso.isNotEmpty) Text(e.aviso, key: const Key('aviso-pareamento')),
-            const SizedBox(height: 8),
+            SizedBox(height: context.medidas.titulo),
             ...switch (e.fase) {
               FasePareamentoDev.lendo => [
                 SizedBox(
@@ -47,14 +48,14 @@ class _PareamentoDevPageState extends State<PareamentoDevPage> {
                       ? const Center(child: Text('Câmera indisponível (permissão?).', key: Key('camera-falhou')))
                       : widget.leitor.construirPrevisao(),
                 ),
-                const SizedBox(height: 16),
+                SizedBox(height: context.medidas.margem),
                 TextField(
                   key: const Key('campo-qr-dev'),
                   controller: _qr,
                   obscureText: true,
                   decoration: const InputDecoration(labelText: 'Depuração: texto do QR'),
                 ),
-                const SizedBox(height: 8),
+                SizedBox(height: context.medidas.titulo),
                 FilledButton(
                   key: const Key('botao-injetar-qr'),
                   onPressed: () {
@@ -69,7 +70,7 @@ class _PareamentoDevPageState extends State<PareamentoDevPage> {
                   'Digite o código mostrado na extensão. Tentativas restantes: ${e.tentativasRestantes}',
                   key: const Key('tentativas-restantes'),
                 ),
-                const SizedBox(height: 8),
+                SizedBox(height: context.medidas.titulo),
                 TextField(
                   key: const Key('campo-codigo'),
                   controller: _codigo,
@@ -108,7 +109,7 @@ class _PareamentoDevPageState extends State<PareamentoDevPage> {
                       ],
                     ),
                   ),
-                const SizedBox(height: 8),
+                SizedBox(height: context.medidas.titulo),
                 FilledButton(
                   key: const Key('botao-confirmar-login'),
                   onPressed: (e.contas.length > 1 && e.contaEscolhida == null) ? null : cubit.confirmarLogin,

@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/design_system/cofre.theme.dart';
 import '../../../../core/errors/app.failure.dart';
 import '../../../../core/navigation/app.router.interface.dart';
 import '../../../../core/state/base.state.dart';
@@ -27,7 +28,7 @@ class DesbloqueioPage extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 const Text('Cofre bloqueado'),
-                const SizedBox(height: 16),
+                SizedBox(height: context.medidas.margem),
                 FilledButton(
                   key: const Key('botao-desbloquear'),
                   onPressed: carregando ? null : () => context.read<DesbloqueioCubit>().desbloquear(),
@@ -35,7 +36,7 @@ class DesbloqueioPage extends StatelessWidget {
                 ),
                 if (estado case EstadoErro<bool>(:final falha))
                   Padding(
-                    padding: const EdgeInsets.only(top: 16),
+                    padding: EdgeInsets.only(top: context.medidas.margem),
                     child: Text(_mensagem(falha), key: const Key('erro-desbloqueio')),
                   ),
               ],

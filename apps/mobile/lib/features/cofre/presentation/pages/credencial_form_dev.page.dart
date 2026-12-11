@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/design_system/cofre.theme.dart';
 import '../../../../core/cryptography/valor_secreto.util.dart';
 import '../../../../core/state/base.state.dart';
 import '../../../credenciais/domain/entities/campo_credencial.entity.dart';
@@ -121,7 +122,7 @@ class _CredencialFormDevPageState extends State<CredencialFormDevPage> {
               : !_pronto
               ? const Center(child: CircularProgressIndicator())
               : ListView(
-                  padding: const EdgeInsets.all(16),
+                  padding: EdgeInsets.all(context.medidas.margem),
                   children: [
                     TextField(
                       key: const Key('campo-nome'),
@@ -145,11 +146,11 @@ class _CredencialFormDevPageState extends State<CredencialFormDevPage> {
                       decoration: const InputDecoration(labelText: 'Senha'),
                     ),
                     if (estado is EstadoErro<String>)
-                      const Padding(
-                        padding: EdgeInsets.only(top: 12),
-                        child: Text('Dados inválidos ou cofre bloqueado.', key: Key('erro-salvar')),
+                      Padding(
+                        padding: EdgeInsets.only(top: context.medidas.lista),
+                        child: const Text('Dados inválidos ou cofre bloqueado.', key: Key('erro-salvar')),
                       ),
-                    const SizedBox(height: 16),
+                    SizedBox(height: context.medidas.margem),
                     FilledButton(
                       key: const Key('botao-salvar'),
                       onPressed: salvando ? null : () => _salvar(context),

@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/design_system/cofre.theme.dart';
 import '../../../../core/qr_transport/leitor_qr_dev.util.dart';
 import '../controllers/leitor_qr.cubit.dart';
 
@@ -35,7 +36,7 @@ class _LeitorQrDevPageState extends State<LeitorQrDevPage> {
       appBar: AppBar(title: const Text('Ler QR (dev)')),
       body: BlocBuilder<LeitorQrCubit, EstadoLeitorQr>(
         builder: (context, estado) => ListView(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.all(context.medidas.margem),
           children: [
             SizedBox(
               height: 280,
@@ -43,16 +44,16 @@ class _LeitorQrDevPageState extends State<LeitorQrDevPage> {
                   ? const Center(child: Text('Câmera indisponível (permissão?).', key: Key('camera-falhou')))
                   : widget.leitor.construirPrevisao(),
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: context.medidas.margem),
             Text('QRs lidos: ${estado.leituras}', key: const Key('contagem-leituras')),
-            const SizedBox(height: 16),
+            SizedBox(height: context.medidas.margem),
             TextField(
               key: const Key('campo-qr-dev'),
               controller: _campo,
               obscureText: true,
               decoration: const InputDecoration(labelText: 'Depuração: texto base64url do QR'),
             ),
-            const SizedBox(height: 8),
+            SizedBox(height: context.medidas.titulo),
             FilledButton(key: const Key('botao-injetar-qr'), onPressed: _injetar, child: const Text('Injetar')),
           ],
         ),
