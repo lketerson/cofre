@@ -453,7 +453,10 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: TemaCofre.escuro(),
-          home: BlocProvider.value(value: cubit, child: PareamentoDevPage(leitor: LeitorQrDev(leitor))),
+          home: BlocProvider.value(
+            value: cubit,
+            child: PareamentoDevPage(leitor: LeitorQrDev(leitor)),
+          ),
         ),
       );
       await tester.pump();

@@ -137,12 +137,20 @@ function falhou(e: unknown, deNovo?: () => Promise<void>, minha = geracao) {
   if (causa === "nao_pareado" || causa === "sessao_perdida") return void inicio().catch((x) => falhou(x));
   if (causa === "expirado")
     return void mostrar(
-      [estado("warn", "clock"), el("h3", "", "O QR-Code expirou"), paragrafo("Cada QR-Code vale 2 minutos. Gere um novo e leia com o celular.")],
+      [
+        estado("warn", "clock"),
+        el("h3", "", "O QR-Code expirou"),
+        paragrafo("Cada QR-Code vale 2 minutos. Gere um novo e leia com o celular."),
+      ],
       [botao("Gerar novo", "primario bloco", tentar, "arrows-clockwise")],
     );
   if (causa === "origem")
     return void mostrar(
-      [estado("warn", "x"), el("h3", "", "Site sem conexão segura"), paragrafo("O Cofre só guarda credenciais de sites https.")],
+      [
+        estado("warn", "x"),
+        el("h3", "", "Site sem conexão segura"),
+        paragrafo("O Cofre só guarda credenciais de sites https."),
+      ],
       [fechar()],
     );
   if (causa === "alvo" || causa === "preenchimento")
@@ -156,12 +164,20 @@ function falhou(e: unknown, deNovo?: () => Promise<void>, minha = geracao) {
     );
   if (causa === "cancelada")
     return void mostrar(
-      [estado("crit", "x"), el("h3", "", "Pedido recusado"), paragrafo("O pedido foi recusado ou cancelado no celular. Nada foi preenchido.")],
+      [
+        estado("crit", "x"),
+        el("h3", "", "Pedido recusado"),
+        paragrafo("O pedido foi recusado ou cancelado no celular. Nada foi preenchido."),
+      ],
       [botao("Fechar", "secundario", () => window.close()), botao("Tentar de novo", "primario", tentar)],
       true,
     );
   mostrar(
-    [estado("crit", "x"), el("h3", "", "Não deu certo"), paragrafo("Algo falhou no caminho até o celular. Tente de novo em instantes.")],
+    [
+      estado("crit", "x"),
+      el("h3", "", "Não deu certo"),
+      paragrafo("Algo falhou no caminho até o celular. Tente de novo em instantes."),
+    ],
     [botao("Fechar", "secundario", () => window.close()), botao("Tentar de novo", "primario", tentar)],
     true,
   );
@@ -173,21 +189,51 @@ async function inicio() {
   const { pareado } = await chamar<{ pareado: boolean }>({ tipo: "estado" });
   if (!pareado)
     return void mostrar(
-      [orbe("idle"), el("h3", "", "Entre com o celular"), paragrafo("Vincule este computador para entrar sempre pelo Cofre do seu celular.")],
-      [botao("Vincular este computador", "primario bloco", () => void parear().catch((e) => falhou(e, parear)), "link")],
+      [
+        orbe("idle"),
+        el("h3", "", "Entre com o celular"),
+        paragrafo("Vincule este computador para entrar sempre pelo Cofre do seu celular."),
+      ],
+      [
+        botao(
+          "Vincular este computador",
+          "primario bloco",
+          () => void parear().catch((e) => falhou(e, parear)),
+          "link",
+        ),
+      ],
     );
   mostrar(
     [
       orbe("idle"),
       el("h3", "", site ? "Entrar neste site" : "Entrar com o celular"),
-      site ? paragrafo("O celular preenche o login de ", mono(site), ".") : paragrafo("Abra a página de entrar de um site."),
+      site
+        ? paragrafo("O celular preenche o login de ", mono(site), ".")
+        : paragrafo("Abra a página de entrar de um site."),
     ],
     site
       ? [
-          botao("Entrar com o celular", "primario bloco", () => void entrar().catch((e) => falhou(e, entrar)), "sign-in"),
-          botao("Adicionar ao cofre", "secundario bloco", () => void adicionar().catch((e) => falhou(e, adicionar)), "plus"),
+          botao(
+            "Entrar com o celular",
+            "primario bloco",
+            () => void entrar().catch((e) => falhou(e, entrar)),
+            "sign-in",
+          ),
+          botao(
+            "Adicionar ao cofre",
+            "secundario bloco",
+            () => void adicionar().catch((e) => falhou(e, adicionar)),
+            "plus",
+          ),
         ]
-      : [botao("Entrar com o celular", "primario bloco", () => void entrar().catch((e) => falhou(e, entrar)), "sign-in")],
+      : [
+          botao(
+            "Entrar com o celular",
+            "primario bloco",
+            () => void entrar().catch((e) => falhou(e, entrar)),
+            "sign-in",
+          ),
+        ],
   );
 }
 
@@ -205,13 +251,19 @@ function telaQr(qr: string, sessionId: string) {
 async function parear() {
   const { sessionId, qr } = await chamar<{ sessionId: string; qr: string }>({ tipo: "parear" });
   const minha = telaQr(qr, sessionId);
-  const r = await chamar<{ codigo: string; deviceName: string }>({ tipo: "aguardarPareamento", sessionId }).catch((e) => {
-    falhou(e, parear, minha);
-    return undefined;
-  });
+  const r = await chamar<{ codigo: string; deviceName: string }>({ tipo: "aguardarPareamento", sessionId }).catch(
+    (e) => {
+      falhou(e, parear, minha);
+      return undefined;
+    },
+  );
   if (!r || minha !== geracao) return;
   const caixa = el("div", "codigo-caixa");
-  caixa.append(el("span", "ct", "Código de confirmação"), el("span", "codigo", r.codigo), el("span", "nota", "O celular precisa mostrar o mesmo código."));
+  caixa.append(
+    el("span", "ct", "Código de confirmação"),
+    el("span", "codigo", r.codigo),
+    el("span", "nota", "O celular precisa mostrar o mesmo código."),
+  );
   const confirmou = botao("O celular confirmou", "primario bloco", () => {
     const agora = ++geracao;
     void chamar({ tipo: "confirmarPareamento", sessionId }).then(
@@ -223,7 +275,15 @@ async function parear() {
     ++geracao;
     void chamar({ tipo: "cancelar", sessionId }).finally(() => void inicio().catch((e) => falhou(e)));
   });
-  mostrar([orbe("working"), el("h3", "", "Confirme no celular"), paragrafo("Confira se o ", el("b", "", r.deviceName), " mostra este código."), caixa], [confirmou, cancelar]);
+  mostrar(
+    [
+      orbe("working"),
+      el("h3", "", "Confirme no celular"),
+      paragrafo("Confira se o ", el("b", "", r.deviceName), " mostra este código."),
+      caixa,
+    ],
+    [confirmou, cancelar],
+  );
 }
 
 async function entrar() {
@@ -242,7 +302,11 @@ async function entrar() {
   }
   if (minha !== geracao) return;
   mostrar(
-    [estado("good", "check"), el("h3", "", "Pronto, você entrou"), site ? paragrafo("Login preenchido em ", mono(site), ".") : paragrafo("Login preenchido.")],
+    [
+      estado("good", "check"),
+      el("h3", "", "Pronto, você entrou"),
+      site ? paragrafo("Login preenchido em ", mono(site), ".") : paragrafo("Login preenchido."),
+    ],
     [fechar()],
   );
 }
@@ -260,7 +324,11 @@ async function adicionar() {
   }
   if (minha !== geracao) return;
   mostrar(
-    [estado("good", "check"), el("h3", "", "Salvo no cofre"), paragrafo("A credencial de ", mono(site), " ficou no celular.")],
+    [
+      estado("good", "check"),
+      el("h3", "", "Salvo no cofre"),
+      paragrafo("A credencial de ", mono(site), " ficou no celular."),
+    ],
     [fechar()],
   );
 }
@@ -284,7 +352,10 @@ async function configuracoes() {
   const desvincular = botao(
     "Desvincular este computador",
     "perigo bloco",
-    () => void chamar({ tipo: "desparear" }).then(inicio).catch((e) => falhou(e)),
+    () =>
+      void chamar({ tipo: "desparear" })
+        .then(inicio)
+        .catch((e) => falhou(e)),
     "link-break",
   );
   mostrar([dados], pareado ? [desvincular] : []);

@@ -51,11 +51,17 @@ export function orbe(variante: VarianteOrbe, tamanho: Tamanho = "md"): HTMLSpanE
     const c = px / 2;
     const rad = (px / 2) * 0.9;
     const giro = t * (variante === "background" ? 0.25 : 0.55);
-    const cs = Math.cos(giro), sn = Math.sin(giro), ct = Math.cos(0.4), st = Math.sin(0.4);
-    const L = variante === "working" ? norm([-0.55 + 0.35 * Math.sin(t * 1.3), 0.6 + 0.2 * Math.cos(t * 0.9), 0.6]) : null;
+    const cs = Math.cos(giro),
+      sn = Math.sin(giro),
+      ct = Math.cos(0.4),
+      st = Math.sin(0.4);
+    const L =
+      variante === "working" ? norm([-0.55 + 0.35 * Math.sin(t * 1.3), 0.6 + 0.2 * Math.cos(t * 0.9), 0.6]) : null;
     pts.forEach((P, i) => {
-      const x1 = P[0] * cs + P[2] * sn, z1 = -P[0] * sn + P[2] * cs;
-      const y2 = P[1] * ct - z1 * st, z2 = P[1] * st + z1 * ct;
+      const x1 = P[0] * cs + P[2] * sn,
+        z1 = -P[0] * sn + P[2] * cs;
+      const y2 = P[1] * ct - z1 * st,
+        z2 = P[1] * st + z1 * ct;
       if (z2 < -0.2) return;
       const d = (z2 + 1) / 2;
       let hl = 0;

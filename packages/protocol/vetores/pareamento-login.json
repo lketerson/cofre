@@ -15,10 +15,7 @@
     "deviceName": "Aparelho fictício",
     "nonceMobile": "d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4",
     "origem": "https://exemplo.test",
-    "camposPedidos": [
-      "username",
-      "password"
-    ],
+    "camposPedidos": ["username", "password"],
     "camposRespondidos": {
       "username": "usuario.ficticio",
       "password": "senha-ficticia-nao-real"

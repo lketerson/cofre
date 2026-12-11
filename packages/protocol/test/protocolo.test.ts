@@ -423,9 +423,9 @@ describe("adicionar site (ADR-032)", () => {
         causa: "origem",
       });
     }
-    await expect(lerAddRequest(vetores.adicionar.qr, { ...ctx(), relaysPermitidos: ["outro"] })).rejects.toMatchObject(
-      { causa: "relay" },
-    );
+    await expect(lerAddRequest(vetores.adicionar.qr, { ...ctx(), relaysPermitidos: ["outro"] })).rejects.toMatchObject({
+      causa: "relay",
+    });
     await expect(lerAddRequest(await assinado({ ...base, extra: 1 }), ctx())).rejects.toMatchObject({
       causa: "campos",
     });

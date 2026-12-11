@@ -289,8 +289,12 @@ class PareamentoDevCubit extends Cubit<EstadoPareamentoDev> {
     emit(const EstadoPareamentoDev(fase: FasePareamentoDev.encerrado, aviso: 'Nada foi salvo.'));
   }
 
-  static CampoCredencial _campo(String id, TipoCampoCredencial tipo, String rotulo, String texto) =>
-      CampoCredencial(id: id, tipo: tipo, rotulo: rotulo, segredo: ValorSecreto(Uint8List.fromList(utf8.encode(texto))));
+  static CampoCredencial _campo(String id, TipoCampoCredencial tipo, String rotulo, String texto) => CampoCredencial(
+    id: id,
+    tipo: tipo,
+    rotulo: rotulo,
+    segredo: ValorSecreto(Uint8List.fromList(utf8.encode(texto))),
+  );
 
   void escolherConta(String id) {
     if (state.fase == FasePareamentoDev.aguardandoLogin && state.contas.any((c) => c.id == id)) {
