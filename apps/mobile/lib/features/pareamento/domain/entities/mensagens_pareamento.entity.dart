@@ -48,6 +48,30 @@ final class PedidoLogin {
   String toString() => 'PedidoLogin(<redigido>)';
 }
 
+/// `add_request` assinado (ADR-032): a extensão pede para cadastrar uma credencial nova para [origem].
+final class PedidoAdicionar {
+  const PedidoAdicionar({
+    required this.idSessao,
+    required this.idRelay,
+    required this.chavePublicaExtensao,
+    required this.tokenEscrita,
+    required this.origem,
+    required this.expiraEmMs,
+    required this.idDispositivo,
+  });
+
+  final String idSessao;
+  final String idRelay;
+  final String chavePublicaExtensao;
+  final String tokenEscrita;
+  final String origem;
+  final int expiraEmMs;
+  final String idDispositivo;
+
+  @override
+  String toString() => 'PedidoAdicionar(<redigido>)';
+}
+
 /// Pedido lido + os bytes exatos do QR + SHA-256 deles (`requestHash` nunca vem de reserialização).
 final class PedidoLido<T> {
   const PedidoLido({required this.pedido, required this.bytes, required this.hash});

@@ -28,6 +28,7 @@ import '../../features/cofre/presentation/pages/desbloqueio.page.dart';
 import '../../features/cofre/presentation/pages/leitor_qr_dev.page.dart';
 import '../../features/pareamento/data/relay_pareamento_http.repository.dart';
 import '../../features/pareamento/data/repositorio_pareamentos_sqlite.repository.dart';
+import '../../features/pareamento/domain/services/adicionar_celular.service.dart';
 import '../../features/pareamento/domain/services/codec_pareamento.util.dart';
 import '../../features/pareamento/domain/services/login_celular.service.dart';
 import '../../features/pareamento/domain/services/pareamento_celular.service.dart';
@@ -52,6 +53,7 @@ class ComposicaoDev {
     required this.leitor,
     required this.novoPareamento,
     required this.novoLogin,
+    required this.novoAdicionar,
   });
 
   static Future<ComposicaoDev> montar() async {
@@ -100,6 +102,15 @@ class ComposicaoDev {
         relogio: relogio,
         relaysPermitidos: relays,
       ),
+      novoAdicionar: () => AdicionarCelular(
+        codec: codec,
+        criptografia: criptografia,
+        relay: relay,
+        repositorio: pareamentos,
+        biometria: biometria,
+        relogio: relogio,
+        relaysPermitidos: relays,
+      ),
     );
   }
 
@@ -109,6 +120,7 @@ class ComposicaoDev {
   final LeitorQrDev leitor;
   final PareamentoCelular Function() novoPareamento;
   final LoginCelular Function() novoLogin;
+  final AdicionarCelular Function() novoAdicionar;
 
   static String _caminhoBanco() {
     // Sem path_provider: o diretório temporário do app fica ao lado de files/ (Android) e Library/ (iOS).
@@ -137,7 +149,9 @@ class ComposicaoDev {
           leitor: leitor,
           novoPareamento: novoPareamento,
           novoLogin: novoLogin,
+          novoAdicionar: novoAdicionar,
           credenciais: repositorio,
+          salvar: SalvarCredencialUseCase(repositorio, RelogioSistema(), FonteAleatoriaSegura()),
         )..iniciar(),
         child: PareamentoDevPage(leitor: leitor),
       ),

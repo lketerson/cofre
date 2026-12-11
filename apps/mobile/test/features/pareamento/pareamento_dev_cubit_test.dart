@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:cofre/core/biometrics/autenticacao_biometrica.interface.dart';
 import 'package:cofre/core/cryptography/fonte_aleatoria.util.dart';
+import 'package:cofre/core/design_system/cofre.theme.dart';
 import 'package:cofre/core/cryptography/servico_criptografia.interface.dart';
 import 'package:cofre/core/cryptography/sha256_crypto.adapter.dart';
 import 'package:cofre/core/cryptography/sodium.adapter.dart';
@@ -11,11 +12,14 @@ import 'package:cofre/core/cryptography/valor_secreto.util.dart';
 import 'package:cofre/core/protocol/base64_url.util.dart';
 import 'package:cofre/core/protocol/relogio.util.dart';
 import 'package:cofre/core/qr_transport/leitor_qr.interface.dart';
+import 'package:cofre/core/qr_transport/leitor_qr_dev.util.dart';
 import 'package:cofre/features/credenciais/domain/entities/campo_credencial.entity.dart';
 import 'package:cofre/features/credenciais/domain/entities/credencial.entity.dart';
 import 'package:cofre/features/credenciais/domain/entities/resumo_credencial.entity.dart';
 import 'package:cofre/features/credenciais/domain/enums/tipo_campo_credencial.enum.dart';
 import 'package:cofre/features/credenciais/domain/repositories/credencial.repository.interface.dart';
+import 'package:cofre/features/credenciais/domain/usecases/salvar_credencial.usecase.dart';
+import 'package:cofre/features/pareamento/domain/services/adicionar_celular.service.dart';
 import 'package:cofre/features/pareamento/domain/entities/parceiro_pareado.entity.dart';
 import 'package:cofre/features/pareamento/domain/services/codec_pareamento.util.dart';
 import 'package:cofre/features/pareamento/domain/services/login_celular.service.dart';
@@ -23,7 +27,9 @@ import 'package:cofre/features/pareamento/domain/services/pareamento_celular.ser
 import 'package:cofre/features/pareamento/domain/services/relay_pareamento.interface.dart';
 import 'package:cofre/features/pareamento/domain/services/repositorio_pareamentos.interface.dart';
 import 'package:cofre/features/pareamento/presentation/controllers/pareamento_dev.cubit.dart';
-import 'package:flutter/widgets.dart';
+import 'package:cofre/features/pareamento/presentation/pages/pareamento_dev.page.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../vetores.dart';
@@ -120,6 +126,10 @@ final class _Credenciais implements RepositorioCredencialInterface {
   @override
   Future<Credencial?> obter(String id) async => itens.where((c) => c.id == id).firstOrNull;
   @override
+  Future<ResumoCredencial?> obterResumo(String id) async => null;
+  @override
+  Future<void> salvar(Credencial credencial) async => itens.add(credencial);
+  @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
@@ -162,9 +172,10 @@ void main() {
   late _Relay relay;
   late _Repo repo;
   late _Bio bio;
+  late _Credenciais credenciais;
   late PareamentoDevCubit cubit;
 
-  PareamentoDevCubit montar({List<Credencial>? credenciais}) => PareamentoDevCubit(
+  PareamentoDevCubit montar({List<Credencial>? itens}) => PareamentoDevCubit(
     leitor: leitor,
     novoPareamento: () => PareamentoCelular(
       codec: codec,
@@ -185,7 +196,17 @@ void main() {
       relogio: _Relogio(),
       relaysPermitidos: relays,
     ),
-    credenciais: _Credenciais(credenciais ?? [_credencial('https://exemplo.test')]),
+    novoAdicionar: () => AdicionarCelular(
+      codec: codec,
+      criptografia: hpke,
+      relay: relay,
+      repositorio: repo,
+      biometria: bio,
+      relogio: _Relogio(),
+      relaysPermitidos: relays,
+    ),
+    credenciais: credenciais = _Credenciais(itens ?? [_credencial('https://exemplo.test')]),
+    salvar: SalvarCredencialUseCase(credenciais, _Relogio(), _Aleatoria()),
   );
 
   Future<void> ler(String qr) async {
@@ -272,7 +293,7 @@ void main() {
   test('login com várias contas na origem: exige escolha e envia só a escolhida', () async {
     await cubit.close();
     cubit = montar(
-      credenciais: [
+      itens: [
         _credencial('https://exemplo.test'),
         _credencial('https://exemplo.test', id: 'c2', nome: 'Segunda', sufixo: '-dois'),
       ],
@@ -305,7 +326,7 @@ void main() {
 
   test('login sem credencial para a origem: não consulta biometria nem relay', () async {
     await cubit.close();
-    cubit = montar(credenciais: [_credencial('https://outra.test')]);
+    cubit = montar(itens: [_credencial('https://outra.test')]);
     await repo.gravar(
       ParceiroPareado(
         idDispositivo: idDispositivo,
@@ -357,6 +378,110 @@ void main() {
     expect(relay.chamadas, 0);
     cubit.recomecar();
     expect(cubit.state.fase, FasePareamentoDev.lendo);
+  });
+
+  group('adicionar site', () {
+    final qrAdicionar = (v['adicionar']! as Map)['qr']! as String;
+
+    Future<void> parearELer() async {
+      await repo.gravar(
+        ParceiroPareado(
+          idDispositivo: idDispositivo,
+          chaveIdentidade: chaveIdentidade,
+          nome: 'Extensão',
+          pareadoEmUtc: DateTime.utc(2026),
+        ),
+      );
+      await ler(qrAdicionar);
+    }
+
+    test('QR de adicionar mostra a origem e as contas que já existem', () async {
+      await parearELer();
+      expect(cubit.state.fase, FasePareamentoDev.aguardandoAdicionar);
+      expect(cubit.state.origem, 'https://exemplo.test');
+      expect(cubit.state.contas.map((c) => c.id), ['c1']);
+      expect(relay.chamadas, 0);
+    });
+
+    test('salvar grava a credencial nova e avisa o computador', () async {
+      await parearELer();
+      await cubit.salvarAdicionar(nome: ' Exemplo novo ', usuario: 'usuario-ficticio', senha: 'senha-ficticia');
+      expect(cubit.state.fase, FasePareamentoDev.concluido);
+      expect(cubit.state.aviso, contains('computador avisado'));
+      expect(relay.chamadas, 1);
+      expect(utf8.decode(hpke.claro!), isNot(contains('senha-ficticia')));
+      final nova = credenciais.itens.last;
+      expect(nova.nome, 'Exemplo novo');
+      expect(nova.origensPermitidas, ['https://exemplo.test']);
+      expect(nova.campos.map((c) => c.tipo), [TipoCampoCredencial.usuario, TipoCampoCredencial.senha]);
+    });
+
+    test('usuário vazio grava só a senha', () async {
+      await parearELer();
+      await cubit.salvarAdicionar(nome: 'Exemplo', usuario: ' ', senha: 'senha-ficticia');
+      expect(credenciais.itens.last.campos.map((c) => c.tipo), [TipoCampoCredencial.senha]);
+    });
+
+    test('sem nome ou senha não salva e continua na tela', () async {
+      await parearELer();
+      await cubit.salvarAdicionar(nome: 'Exemplo', usuario: 'usuario-ficticio', senha: '');
+      expect(cubit.state.fase, FasePareamentoDev.aguardandoAdicionar);
+      expect(cubit.state.aviso, isNotEmpty);
+      expect(credenciais.itens, hasLength(1));
+      expect(relay.chamadas, 0);
+    });
+
+    test('biometria negada não salva nem avisa', () async {
+      await parearELer();
+      bio.ok = false;
+      await cubit.salvarAdicionar(nome: 'Exemplo', usuario: 'usuario-ficticio', senha: 'senha-ficticia');
+      expect(cubit.state.fase, FasePareamentoDev.encerrado);
+      expect(credenciais.itens, hasLength(1));
+      expect(relay.chamadas, 0);
+    });
+
+    test('cancelar não envia nada', () async {
+      await parearELer();
+      cubit.cancelarAdicionar();
+      expect(cubit.state.fase, FasePareamentoDev.encerrado);
+      expect(credenciais.itens, hasLength(1));
+      expect(relay.chamadas, 0);
+    });
+
+    testWidgets('tela: mostra o site, gera senha e salva', (tester) async {
+      await tester.runAsync(parearELer);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: TemaCofre.escuro(),
+          home: BlocProvider.value(value: cubit, child: PareamentoDevPage(leitor: LeitorQrDev(leitor))),
+        ),
+      );
+      await tester.pump();
+      expect(find.byKey(const Key('texto-origem')), findsOneWidget);
+      expect(find.byKey(const Key('texto-contas-existentes')), findsOneWidget);
+
+      final senha = find.descendant(of: find.byKey(const Key('campo-senha')), matching: find.byType(EditableText));
+      await tester.ensureVisible(find.byKey(const Key('botao-gerar-senha')));
+      await tester.tap(find.byKey(const Key('botao-gerar-senha')));
+      await tester.pump();
+      expect(tester.widget<EditableText>(senha).controller.text, hasLength(20));
+
+      await tester.enterText(find.byKey(const Key('campo-nome')), 'Exemplo novo');
+      await tester.ensureVisible(find.byKey(const Key('botao-salvar-adicionar')));
+      await tester.runAsync(() async {
+        await tester.tap(find.byKey(const Key('botao-salvar-adicionar')));
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      });
+      await tester.pump();
+      expect(cubit.state.fase, FasePareamentoDev.concluido);
+      expect(credenciais.itens.last.nome, 'Exemplo novo');
+    });
+
+    test('QR de adicionar de dispositivo não pareado é recusado', () async {
+      await ler(qrAdicionar);
+      expect(cubit.state.fase, FasePareamentoDev.lendo);
+      expect(cubit.state.aviso, isNotEmpty);
+    });
   });
 
   test('fechar o cubit para a câmera', () async {

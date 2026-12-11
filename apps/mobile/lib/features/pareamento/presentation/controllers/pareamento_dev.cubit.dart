@@ -1,19 +1,26 @@
 // ignore_for_file: prefer_initializing_formals
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/cryptography/valor_secreto.util.dart';
 import '../../../../core/errors/app.exception.dart';
+import '../../../../core/errors/app.failure.dart';
 import '../../../../core/qr_transport/leitor_qr.interface.dart';
+import '../../../credenciais/domain/entities/campo_credencial.entity.dart';
 import '../../../credenciais/domain/enums/tipo_campo_credencial.enum.dart';
 import '../../../credenciais/domain/repositories/credencial.repository.interface.dart';
+import '../../../credenciais/domain/usecases/salvar_credencial.usecase.dart';
 import '../../domain/entities/estado_pareamento.entity.dart';
+import '../../domain/services/adicionar_celular.service.dart';
+import '../../domain/services/codec_pareamento.util.dart';
 import '../../domain/services/login_celular.service.dart';
 import '../../domain/services/pareamento_celular.service.dart';
 
-enum FasePareamentoDev { lendo, aguardandoCodigo, aguardandoLogin, concluido, encerrado }
+enum FasePareamentoDev { lendo, aguardandoCodigo, aguardandoLogin, aguardandoAdicionar, concluido, encerrado }
 
 /// Conta do cofre que casa com a origem: só id e nome, nunca valores de campos.
 final class ContaOpcao extends Equatable {
@@ -84,17 +91,21 @@ final class EstadoPareamentoDev extends Equatable {
 }
 
 /// Cada leitura de QR usa serviços novos: eles são de uso único (descartam tudo ao terminar).
-/// QR de login traz um "." (pedido.assinatura); o de pareamento é um só trecho base64url.
+/// QR assinado (pedido.assinatura) é login ou adicionar site, conforme o `type`; o resto é pareamento.
 class PareamentoDevCubit extends Cubit<EstadoPareamentoDev> {
   PareamentoDevCubit({
     required LeitorQrInterface leitor,
     required PareamentoCelular Function() novoPareamento,
     required LoginCelular Function() novoLogin,
+    required AdicionarCelular Function() novoAdicionar,
     required RepositorioCredencialInterface credenciais,
+    required SalvarCredencialUseCase salvar,
   }) : _leitor = leitor,
        _novoPareamento = novoPareamento,
        _novoLogin = novoLogin,
+       _novoAdicionar = novoAdicionar,
        _credenciais = credenciais,
+       _salvar = salvar,
        super(const EstadoPareamentoDev()) {
     _assinatura = _leitor.leituras.listen(_aoLer);
   }
@@ -102,10 +113,13 @@ class PareamentoDevCubit extends Cubit<EstadoPareamentoDev> {
   final LeitorQrInterface _leitor;
   final PareamentoCelular Function() _novoPareamento;
   final LoginCelular Function() _novoLogin;
+  final AdicionarCelular Function() _novoAdicionar;
   final RepositorioCredencialInterface _credenciais;
+  final SalvarCredencialUseCase _salvar;
   late final StreamSubscription<String> _assinatura;
   PareamentoCelular? _pareamento;
   LoginCelular? _login;
+  AdicionarCelular? _adicionar;
   bool _ocupado = false;
 
   Future<void> iniciar() async {
@@ -120,7 +134,22 @@ class PareamentoDevCubit extends Cubit<EstadoPareamentoDev> {
     if (state.fase != FasePareamentoDev.lendo || _ocupado) return;
     _ocupado = true;
     try {
-      if (texto.contains('.')) {
+      final tipo = CodecPareamento.tipoDoQrAssinado(texto);
+      if (tipo == 'add_request') {
+        final adicionar = _novoAdicionar();
+        await adicionar.iniciar(texto);
+        _adicionar = adicionar;
+        final e = adicionar.estado;
+        if (e is AguardandoConfirmacaoAdicionar) {
+          emit(
+            EstadoPareamentoDev(
+              fase: FasePareamentoDev.aguardandoAdicionar,
+              origem: e.origem,
+              contas: await _contasDaOrigem(e.origem),
+            ),
+          );
+        }
+      } else if (tipo != null) {
         final login = _novoLogin();
         await login.iniciar(texto);
         _login = login;
@@ -210,6 +239,59 @@ class PareamentoDevCubit extends Cubit<EstadoPareamentoDev> {
     emit(EstadoPareamentoDev(fase: fase, aviso: aviso));
   }
 
+  /// Valores vêm direto dos campos da tela e só vivem aqui; os `ValorSecreto` são descartados no fim.
+  Future<void> salvarAdicionar({required String nome, required String usuario, required String senha}) async {
+    final adicionar = _adicionar;
+    final origem = state.origem;
+    if (adicionar == null || adicionar.estado is! AguardandoConfirmacaoAdicionar || _ocupado) return;
+    if (nome.trim().isEmpty || senha.isEmpty) {
+      emit(state.copiar(aviso: 'Preencha nome e senha.'));
+      return;
+    }
+    _ocupado = true;
+    final sufixo = DateTime.now().microsecondsSinceEpoch;
+    final campos = [
+      if (usuario.trim().isNotEmpty) _campo('usuario-$sufixo', TipoCampoCredencial.usuario, 'Usuário', usuario.trim()),
+      _campo('senha-$sufixo', TipoCampoCredencial.senha, 'Senha', senha),
+    ];
+    var aviso = '';
+    var fase = FasePareamentoDev.encerrado;
+    try {
+      final salvo = await adicionar.confirmar(
+        () => _salvar.executar(nome: nome.trim(), origensPermitidas: [origem], campos: campos),
+      );
+      final e = adicionar.estado;
+      if (!salvo) {
+        aviso = 'Não salvo (biometria negada).';
+      } else if (e is AdicionarSalvo) {
+        fase = FasePareamentoDev.concluido;
+        aviso = e.computadorAvisado
+            ? 'Salvo no celular e o computador avisado.'
+            : 'Salvo no celular; o computador não foi avisado.';
+      }
+    } on ExcecaoApp {
+      aviso = 'Pedido expirado: gere outro QR no computador.';
+    } on FalhaApp {
+      aviso = 'Não foi possível salvar a credencial.';
+    } finally {
+      for (final c in campos) {
+        c.segredo.descartar();
+      }
+      _ocupado = false;
+    }
+    _adicionar = null;
+    if (!isClosed) emit(EstadoPareamentoDev(fase: fase, aviso: aviso));
+  }
+
+  void cancelarAdicionar() {
+    _adicionar?.cancelar();
+    _adicionar = null;
+    emit(const EstadoPareamentoDev(fase: FasePareamentoDev.encerrado, aviso: 'Nada foi salvo.'));
+  }
+
+  static CampoCredencial _campo(String id, TipoCampoCredencial tipo, String rotulo, String texto) =>
+      CampoCredencial(id: id, tipo: tipo, rotulo: rotulo, segredo: ValorSecreto(Uint8List.fromList(utf8.encode(texto))));
+
   void escolherConta(String id) {
     if (state.fase == FasePareamentoDev.aguardandoLogin && state.contas.any((c) => c.id == id)) {
       emit(state.copiar(contaEscolhida: id));
@@ -258,6 +340,7 @@ class PareamentoDevCubit extends Cubit<EstadoPareamentoDev> {
   void _descartarServicos() {
     _pareamento = null;
     _login = null;
+    _adicionar = null;
   }
 
   static String _textoDescarte(MotivoDescarte m) => switch (m) {
@@ -272,6 +355,7 @@ class PareamentoDevCubit extends Cubit<EstadoPareamentoDev> {
     await _assinatura.cancel();
     _pareamento?.cancelar();
     _login?.recusar();
+    _adicionar?.cancelar();
     try {
       await _leitor.parar();
     } on Object {
