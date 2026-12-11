@@ -15,6 +15,8 @@ class _Memoria implements ArmazenamentoSeguroInterface {
   Future<void> gravar(String chave, Uint8List valor) async => mapa[chave] = Uint8List.fromList(valor);
   @override
   Future<void> excluir(String chave) async => mapa.remove(chave);
+  @override
+  Future<bool> contem(String chave) async => mapa.containsKey(chave);
 }
 
 void main() {

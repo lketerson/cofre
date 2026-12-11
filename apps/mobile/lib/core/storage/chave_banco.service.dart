@@ -35,5 +35,8 @@ class ServicoChaveBanco {
     return nova;
   }
 
+  /// Sem biometria: decide se o desbloqueio terá a leitura da chave como autenticação.
+  Future<bool> existe() => _armazenamento.contem(_nomeChave);
+
   Future<void> apagar() => _armazenamento.excluir(_nomeChave);
 }

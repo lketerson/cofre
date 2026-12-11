@@ -26,7 +26,7 @@ void main() {
           'botao-desbloquear',
           'botao-bloquear',
           'botao-nova-credencial',
-          'campo-qr-dev',
+          'contagem-leituras',
           'campo-codigo',
           'botao-confirmar-login',
           'botao-pareamento',

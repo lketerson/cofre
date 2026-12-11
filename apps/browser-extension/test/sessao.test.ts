@@ -3,10 +3,13 @@ import {
   codificarBase64Url,
   codigoPareamento,
   decodificarBase64Url,
+  infoAdicionar,
   infoLogin,
   infoPareamento,
+  lerAddRequest,
   lerLoginRequest,
   lerPairingRequest,
+  montarAddResponse,
   montarLoginResponse,
   montarPairingResponse,
 } from "@cofre/protocol";
@@ -379,5 +382,118 @@ describe("gate F4: login", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+/** Celular fictício confirmando que salvou: só sessão, hash e origem, sem segredo. */
+async function responderAdicionar(
+  ctx: ReturnType<typeof montar>,
+  qr: string,
+  sessionId: string,
+  o: { origemNaResposta?: string; origemNoInfo?: string; hashErrado?: boolean } = {},
+) {
+  const identidade = await obterIdentidade(ctx.armazem);
+  const { request, hash } = await lerAddRequest(qr, {
+    agoraMs: Date.now(),
+    relaysPermitidos: [RELAY],
+    identidades: new Map([[b64(celular.deviceId), identidade.chavePublica]]),
+  });
+  const h = o.hashErrado ? new Uint8Array(32).fill(1) : hash;
+  const resposta = montarAddResponse({ sessionId, requestHash: b64(h), origin: o.origemNaResposta ?? request.origin });
+  const env = await cripto.selar(
+    decodificarBase64Url(request.extensionPublicKey, 32),
+    infoAdicionar(sessionId, o.origemNoInfo ?? request.origin, h),
+    resposta,
+  );
+  const e = { encapsulatedKey: b64(env.chaveEncapsulada), ciphertext: b64(env.textoCifrado) };
+  ctx.relay.autorizar(sessionId, e);
+  return { e, request };
+}
+
+describe("ADR-032: adicionar site", () => {
+  async function adicionar() {
+    const ctx = montar();
+    await parearComCelular(ctx);
+    const { sessionId, qr, origem } = await ctx.s.iniciarAdicionar(ORIGEM + "/entrar?x=1");
+    return { ctx, sessionId, qr, origem };
+  }
+
+  it("confirma quando o celular salvou, e o pedido leva a origem canônica e o deviceId pareado", async () => {
+    const { ctx, sessionId, qr, origem } = await adicionar();
+    expect(origem).toBe(ORIGEM);
+    const espera = ctx.s.aguardarAdicionar(sessionId);
+    const { request } = await responderAdicionar(ctx, qr, sessionId);
+    await espera;
+    expect(request.origin).toBe(ORIGEM);
+    expect(request.deviceId).toBe(b64(celular.deviceId));
+    expect(ctx.porta.preenchidos).toEqual([]);
+  });
+
+  it("sem pareamento é recusado", async () => {
+    const ctx = montar();
+    await expect(ctx.s.iniciarAdicionar(ORIGEM)).rejects.toMatchObject({ causa: "nao_pareado" });
+  });
+
+  it("só https: http e páginas internas são recusados antes de abrir sessão", async () => {
+    const ctx = montar();
+    await parearComCelular(ctx);
+    const antes = ctx.relay.reivindicacoes;
+    for (const u of ["http://exemplo.test", "chrome://extensions", "file:///c:/x.html"])
+      await expect(ctx.s.iniciarAdicionar(u)).rejects.toMatchObject({ causa: "origem" });
+    expect(ctx.relay.reivindicacoes).toBe(antes);
+  });
+
+  it("resposta com outra origem ou outro hash é recusada", async () => {
+    for (const o of [
+      { origemNaResposta: "https://atacante.test" },
+      { origemNoInfo: "https://atacante.test" },
+      { hashErrado: true },
+    ]) {
+      const { ctx, sessionId, qr } = await adicionar();
+      const espera = ctx.s.aguardarAdicionar(sessionId);
+      const rejeitada = expect(espera).rejects.toBeInstanceOf(Error);
+      await responderAdicionar(ctx, qr, sessionId, o);
+      await rejeitada;
+    }
+  });
+
+  it("replay: a confirmação vale uma vez só", async () => {
+    const { ctx, sessionId, qr } = await adicionar();
+    const espera = ctx.s.aguardarAdicionar(sessionId);
+    await responderAdicionar(ctx, qr, sessionId);
+    await espera;
+    await expect(ctx.s.aguardarAdicionar(sessionId)).rejects.toMatchObject({ causa: "sessao_perdida" });
+  });
+
+  it("replay: confirmação de outra sessão não abre", async () => {
+    const { ctx, sessionId, qr } = await adicionar();
+    const outra = await ctx.s.iniciarAdicionar(ORIGEM);
+    const espera = ctx.s.aguardarAdicionar(outra.sessionId);
+    const rejeitada = expect(espera).rejects.toMatchObject({ causa: "envelope" });
+    const { e } = await responderAdicionar(ctx, qr, sessionId);
+    ctx.relay.autorizar(outra.sessionId, e);
+    await rejeitada;
+  });
+
+  it("sessão expirada não reivindica", async () => {
+    const ctx = montar();
+    await parearComCelular(ctx);
+    let agora = Date.now();
+    const s = new ServicoSessoes({
+      relay: ctx.relay,
+      cripto,
+      armazem: ctx.armazem,
+      porta: ctx.porta,
+      relayId: RELAY,
+      agora: () => agora,
+    });
+    const { sessionId, qr } = await s.iniciarAdicionar(ORIGEM);
+    const espera = s.aguardarAdicionar(sessionId);
+    const rejeitada = expect(espera).rejects.toMatchObject({ causa: "expirado" });
+    agora += 121_000;
+    const antes = ctx.relay.reivindicacoes;
+    await responderAdicionar(ctx, qr, sessionId);
+    await rejeitada;
+    expect(ctx.relay.reivindicacoes).toBe(antes);
   });
 });

@@ -1,5 +1,5 @@
 {
-  "descricao": "Vetores do fio v1 de pareamento e login (ADR-028). Tudo fictício, semente Ed25519 fixa de teste. Hex salvo onde indicado. Regenerar: GERAR_VETORES=1 pnpm --filter @cofre/protocol test.",
+  "descricao": "Vetores do fio v1 de pareamento, login (ADR-028) e adicionar site (ADR-032). Tudo fictício, semente Ed25519 fixa de teste. Hex salvo onde indicado. Regenerar: GERAR_VETORES=1 pnpm --filter @cofre/protocol test.",
   "entrada": {
     "sementeIdentidade": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
     "chavePublicaEfemeraPareamento": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
@@ -15,11 +15,18 @@
     "deviceName": "Aparelho fictício",
     "nonceMobile": "d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4",
     "origem": "https://exemplo.test",
-    "camposPedidos": ["username", "password"],
+    "camposPedidos": [
+      "username",
+      "password"
+    ],
     "camposRespondidos": {
       "username": "usuario.ficticio",
       "password": "senha-ficticia-nao-real"
-    }
+    },
+    "chavePublicaEfemeraAdicionar": "e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5",
+    "sessionIdAdicionar": "sessao-adicionar-ficticia-0001",
+    "writerTokenAdicionar": "token-escrita-adicionar-ficticio",
+    "expiraEmAdicionar": 1800000120000
   },
   "identidade": {
     "chavePublica": "03a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8"
@@ -44,5 +51,14 @@
     "requestHash": "0c03c57c94b0fb3cd3b8721db09908276587a34542d351aad3366a8bd500da7c",
     "info": "636f6672652f6c6f67696e2f7631001a73657373616f2d6c6f67696e2d66696374696369612d30303031001468747470733a2f2f6578656d706c6f2e746573740c03c57c94b0fb3cd3b8721db09908276587a34542d351aad3366a8bd500da7c",
     "response": "{\"version\":1,\"type\":\"login_response\",\"sessionId\":\"sessao-login-ficticia-0001\",\"requestHash\":\"DAPFfJSw-zzTuHIdsJkIJ2WHo0VC01Gq0zZqi9UA2nw\",\"origin\":\"https://exemplo.test\",\"fields\":{\"username\":\"usuario.ficticio\",\"password\":\"senha-ficticia-nao-real\"}}"
+  },
+  "adicionar": {
+    "request": "{\"version\":1,\"type\":\"add_request\",\"sessionId\":\"sessao-adicionar-ficticia-0001\",\"relayId\":\"relay-dev\",\"extensionPublicKey\":\"5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eXl5eU\",\"writerToken\":\"token-escrita-adicionar-ficticio\",\"origin\":\"https://exemplo.test\",\"expiresAt\":1800000120000,\"deviceId\":\"w8PDw8PDw8PDw8PDw8PDww\"}",
+    "mensagemAssinada": "636f6672652f61646963696f6e61722f76312f617373696e61747572617b2276657273696f6e223a312c2274797065223a226164645f72657175657374222c2273657373696f6e4964223a2273657373616f2d61646963696f6e61722d66696374696369612d30303031222c2272656c61794964223a2272656c61792d646576222c22657874656e73696f6e5075626c69634b6579223a223565586c3565586c3565586c3565586c3565586c3565586c3565586c3565586c3565586c3565586c356555222c22777269746572546f6b656e223a22746f6b656e2d657363726974612d61646963696f6e61722d666963746963696f222c226f726967696e223a2268747470733a2f2f6578656d706c6f2e74657374222c22657870697265734174223a313830303030303132303030302c226465766963654964223a2277385044773850447738504477385044773850447777227d",
+    "assinatura": "12640e35dfc67df2b4eb238ceaca5a249dd90a28bcf8d179f325a6d8aa4a223d38cea7117f71a6c08ae34bc64f170be23da5fd313167270f5a7e11d883a3f30c",
+    "qr": "eyJ2ZXJzaW9uIjoxLCJ0eXBlIjoiYWRkX3JlcXVlc3QiLCJzZXNzaW9uSWQiOiJzZXNzYW8tYWRpY2lvbmFyLWZpY3RpY2lhLTAwMDEiLCJyZWxheUlkIjoicmVsYXktZGV2IiwiZXh0ZW5zaW9uUHVibGljS2V5IjoiNWVYbDVlWGw1ZVhsNWVYbDVlWGw1ZVhsNWVYbDVlWGw1ZVhsNWVYbDVlVSIsIndyaXRlclRva2VuIjoidG9rZW4tZXNjcml0YS1hZGljaW9uYXItZmljdGljaW8iLCJvcmlnaW4iOiJodHRwczovL2V4ZW1wbG8udGVzdCIsImV4cGlyZXNBdCI6MTgwMDAwMDEyMDAwMCwiZGV2aWNlSWQiOiJ3OFBEdzhQRHc4UER3OFBEdzhQRHd3In0.EmQONd_GffK06yOM6spaJJ3ZCii8-NF58yWm2KpKIj04zqcRf3GmwIrjS8ZPFwviPaX9MTFnJw9afhHYg6PzDA",
+    "requestHash": "12f304d9e68da4827a01b676ffd83a5c87e6fee3d22a69b1f82660cae902a25d",
+    "info": "636f6672652f61646963696f6e61722f7631001e73657373616f2d61646963696f6e61722d66696374696369612d30303031001468747470733a2f2f6578656d706c6f2e7465737412f304d9e68da4827a01b676ffd83a5c87e6fee3d22a69b1f82660cae902a25d",
+    "response": "{\"version\":1,\"type\":\"add_response\",\"sessionId\":\"sessao-adicionar-ficticia-0001\",\"requestHash\":\"EvME2eaNpIJ6AbZ2_9g6XIfm_uPSKmmx-CZgyukCol0\",\"origin\":\"https://exemplo.test\",\"status\":\"salvo\"}"
   }
 }

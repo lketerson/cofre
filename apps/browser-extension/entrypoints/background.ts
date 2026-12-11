@@ -41,6 +41,14 @@ export default defineBackground(() => {
       }
       case "aguardarLogin":
         return obter().aguardarLogin(p.sessionId);
+      case "adicionar": {
+        // só a origem da aba importa aqui: nada é escrito na página
+        const alvo = await porta.capturar(p.tabId);
+        if (!alvo) throw new ErroSessao("alvo");
+        return obter().iniciarAdicionar(alvo.origin);
+      }
+      case "aguardarAdicionar":
+        return obter().aguardarAdicionar(p.sessionId);
       case "cancelar":
         return obter().cancelar(p.sessionId);
       case "desparear":

@@ -1,22 +1,30 @@
 import { writeFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
 import {
+  assinarAddRequest,
   assinarLoginRequest,
   codificarBase64Url,
   codigoPareamento,
   ErroProtocolo,
+  infoAdicionar,
   infoLogin,
   infoPareamento,
+  lerAddRequest,
+  lerAddResponse,
   lerLoginRequest,
   lerLoginResponse,
   lerPairingRequest,
   lerPairingResponse,
   lp,
   mensagemAssinada,
+  mensagemAssinadaAdicionar,
+  montarAddRequest,
+  montarAddResponse,
   montarLoginRequest,
   montarLoginResponse,
   montarPairingRequest,
   montarPairingResponse,
+  qrAdicionar,
   qrLogin,
   qrPareamento,
   requestHash,
@@ -49,6 +57,10 @@ const ENTRADA = {
   origem: "https://exemplo.test",
   camposPedidos: ["username", "password"],
   camposRespondidos: { username: "usuario.ficticio", password: "senha-ficticia-nao-real" },
+  chavePublicaEfemeraAdicionar: "e5".repeat(32),
+  sessionIdAdicionar: "sessao-adicionar-ficticia-0001",
+  writerTokenAdicionar: "token-escrita-adicionar-ficticio",
+  expiraEmAdicionar: 1_800_000_120_000,
 };
 const AGORA = 1_800_000_000_000;
 const RELAYS = ["relay-dev"];
@@ -100,9 +112,25 @@ async function gerar() {
     origin: e.origem,
     fields: e.camposRespondidos,
   });
+  const reqA = montarAddRequest({
+    sessionId: e.sessionIdAdicionar,
+    relayId: e.relayId,
+    extensionPublicKey: b64(e.chavePublicaEfemeraAdicionar),
+    writerToken: e.writerTokenAdicionar,
+    origin: e.origem,
+    expiresAt: e.expiraEmAdicionar,
+    deviceId: b64(e.deviceId),
+  });
+  const assinaturaA = await assinarAddRequest(privada, reqA);
+  const hashA = await requestHash(reqA);
+  const respA = montarAddResponse({
+    sessionId: e.sessionIdAdicionar,
+    requestHash: codificarBase64Url(hashA),
+    origin: e.origem,
+  });
   return {
     descricao:
-      "Vetores do fio v1 de pareamento e login (ADR-028). Tudo fictício, semente Ed25519 fixa de teste. Hex salvo onde indicado. Regenerar: GERAR_VETORES=1 pnpm --filter @cofre/protocol test.",
+      "Vetores do fio v1 de pareamento, login (ADR-028) e adicionar site (ADR-032). Tudo fictício, semente Ed25519 fixa de teste. Hex salvo onde indicado. Regenerar: GERAR_VETORES=1 pnpm --filter @cofre/protocol test.",
     entrada: e,
     identidade: { chavePublica: hex(publica) },
     lp_exemplo: { texto: "abc", hex: hex(lp("abc")) },
@@ -122,6 +150,15 @@ async function gerar() {
       requestHash: hex(hashL),
       info: hex(infoLogin(e.sessionIdLogin, e.origem, hashL)),
       response: txt(respL),
+    },
+    adicionar: {
+      request: txt(reqA),
+      mensagemAssinada: hex(mensagemAssinadaAdicionar(reqA)),
+      assinatura: hex(assinaturaA),
+      qr: qrAdicionar(reqA, assinaturaA),
+      requestHash: hex(hashA),
+      info: hex(infoAdicionar(e.sessionIdAdicionar, e.origem, hashA)),
+      response: txt(respA),
     },
   };
 }
@@ -323,6 +360,92 @@ describe("login assinado", () => {
           (e) => expect(e).toBeInstanceOf(ErroProtocolo),
         );
       }
+    }
+  });
+});
+
+describe("adicionar site (ADR-032)", () => {
+  const ctx = () => ({
+    agoraMs: AGORA,
+    relaysPermitidos: RELAYS,
+    identidades: new Map([[b64(ENTRADA.deviceId), codificarBase64Url(bytes(vetores.identidade.chavePublica))]]),
+  });
+  const esperado = async () => {
+    const { request, hash } = await lerAddRequest(vetores.adicionar.qr, ctx());
+    return { sessionId: request.sessionId, hash, origin: request.origin };
+  };
+
+  it("aceita o QR do vetor e confere hash, info e resposta", async () => {
+    const { request, hash } = await lerAddRequest(vetores.adicionar.qr, ctx());
+    expect(hex(hash)).toBe(vetores.adicionar.requestHash);
+    expect(hex(infoAdicionar(request.sessionId, request.origin, hash))).toBe(vetores.adicionar.info);
+    expect(lerAddResponse(enc(vetores.adicionar.response), await esperado()).status).toBe("salvo");
+  });
+
+  it("info de adicionar difere da de login para os mesmos dados", () => {
+    const h = new Uint8Array(32);
+    expect(hex(infoAdicionar("s", "https://exemplo.test", h))).not.toBe(hex(infoLogin("s", "https://exemplo.test", h)));
+  });
+
+  it("recusa sem assinatura, deviceId desconhecido, expirado e assinatura adulterada", async () => {
+    const [req, sig] = vetores.adicionar.qr.split(".") as [string, string];
+    await expect(lerAddRequest(req, ctx())).rejects.toMatchObject({ causa: "formato" });
+    await expect(lerAddRequest(`${req}.`, ctx())).rejects.toThrow(ErroProtocolo);
+    await expect(lerAddRequest(`${req}.${sig}`, { ...ctx(), identidades: new Map() })).rejects.toMatchObject({
+      causa: "dispositivo_desconhecido",
+    });
+    await expect(
+      lerAddRequest(`${req}.${sig}`, { ...ctx(), agoraMs: ENTRADA.expiraEmAdicionar }),
+    ).rejects.toMatchObject({ causa: "expirado" });
+    const adulterada = codificarBase64Url(bytes(vetores.adicionar.assinatura).map((b, i) => (i === 0 ? b ^ 1 : b)));
+    await expect(lerAddRequest(`${req}.${adulterada}`, ctx())).rejects.toMatchObject({ causa: "assinatura" });
+  });
+
+  it("assinatura de login não vale como pedido de adicionar, nem o contrário", async () => {
+    const { privada } = await identidade();
+    const reqA = enc(vetores.adicionar.request);
+    const comAssinaturaDeLogin = qrAdicionar(reqA, await assinarLoginRequest(privada, reqA));
+    await expect(lerAddRequest(comAssinaturaDeLogin, ctx())).rejects.toMatchObject({ causa: "assinatura" });
+    // QR de login lido como adicionar: o tipo já recusa
+    await expect(lerAddRequest(vetores.login.qr, ctx())).rejects.toMatchObject({ causa: "tipo" });
+    await expect(lerLoginRequest(vetores.adicionar.qr, ctx())).rejects.toMatchObject({ causa: "tipo" });
+  });
+
+  it("recusa origin não normalizada, http e relay fora da allowlist", async () => {
+    const { privada } = await identidade();
+    const base = JSON.parse(vetores.adicionar.request);
+    const assinado = async (o: object) => {
+      const req = enc(JSON.stringify(o));
+      return qrAdicionar(req, await assinarAddRequest(privada, req));
+    };
+    for (const origin of ["https://EXEMPLO.test", "https://exemplo.test/login", "http://exemplo.test"]) {
+      await expect(lerAddRequest(await assinado({ ...base, origin }), ctx())).rejects.toMatchObject({
+        causa: "origem",
+      });
+    }
+    await expect(lerAddRequest(vetores.adicionar.qr, { ...ctx(), relaysPermitidos: ["outro"] })).rejects.toMatchObject(
+      { causa: "relay" },
+    );
+    await expect(lerAddRequest(await assinado({ ...base, extra: 1 }), ctx())).rejects.toMatchObject({
+      causa: "campos",
+    });
+  });
+
+  it("a resposta recusa outra sessão, outro hash, outra origem e status diferente", async () => {
+    const e = await esperado();
+    const resp = enc(vetores.adicionar.response);
+    expect(() => lerAddResponse(resp, { ...e, sessionId: "outra" })).toThrow(ErroProtocolo);
+    expect(() => lerAddResponse(resp, { ...e, hash: new Uint8Array(32) })).toThrow(ErroProtocolo);
+    expect(() => lerAddResponse(resp, { ...e, origin: "https://mal.test" })).toThrow(ErroProtocolo);
+    const outroStatus = enc(vetores.adicionar.response.replace('"salvo"', '"recusado"'));
+    expect(() => lerAddResponse(outroStatus, e)).toThrow(expect.objectContaining({ causa: "status" }));
+    // resposta de login não passa por resposta de adicionar
+    expect(() => lerAddResponse(enc(vetores.login.response), e)).toThrow(ErroProtocolo);
+  });
+
+  it("nem o request nem a resposta carregam segredo", () => {
+    for (const t of [vetores.adicionar.request, vetores.adicionar.response]) {
+      expect(t).not.toMatch(/password|senha|fields|username/i);
     }
   });
 });
