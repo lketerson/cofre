@@ -23,7 +23,6 @@ class AdaptadorGoRouter implements RoteadorAppInterface {
     RotaInicio() => '/',
     RotaDesbloqueio() => '/dev/desbloqueio',
     RotaCofre() => '/dev/cofre',
-    RotaLeitorQr() => '/dev/leitor-qr',
     RotaPareamento() => '/dev/pareamento',
   };
 

@@ -38,15 +38,10 @@ class CofreDevPage extends StatelessWidget {
           title: const Text('Credenciais'),
           actions: [
             IconButton(
-              key: const Key('botao-leitor-qr'),
-              tooltip: 'Ler QR',
-              icon: const Icon(IconesCofre.qrCode),
-              onPressed: () => roteador.empilhar<void>(const RotaLeitorQr()),
-            ),
-            IconButton(
               key: const Key('botao-pareamento'),
-              tooltip: 'Parear / login',
-              icon: const Icon(IconesCofre.link),
+              // Único leitor de QR do app (#51): pareamento, login e adicionar.
+              tooltip: 'Ler QR-Code',
+              icon: const Icon(IconesCofre.qrCode),
               onPressed: () => roteador.empilhar<void>(const RotaPareamento()),
             ),
             IconButton(
