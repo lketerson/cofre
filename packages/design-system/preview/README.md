@@ -17,26 +17,26 @@ Abrir http://localhost:4173/preview/
 
 ## Arquivos
 
-| Arquivo        | O quê                                                                    |
-| -------------- | ------------------------------------------------------------------------ |
-| `index.html`   | todas as telas e componentes                                             |
-| `preview.css`  | estilos do preview (só usa variáveis de `tokens.css`)                    |
-| `preview.js`   | tema, modo do leitor, QR ilustrativo, contagens, amostras, demos         |
-| `orb.js`       | orbes animados (único indicador de carregamento)                         |
-| `icons.svg`    | sprite Phosphor                                                          |
-| `fonts/`       | Geist e Geist Mono (OFL)                                                 |
-| `img/`         | fotos opcionais (prompts em `img/PROMPTS.md`)                            |
+| Arquivo       | O quê                                                            |
+| ------------- | ---------------------------------------------------------------- |
+| `index.html`  | todas as telas e componentes                                     |
+| `preview.css` | estilos do preview (só usa variáveis de `tokens.css`)            |
+| `preview.js`  | tema, modo do leitor, QR ilustrativo, contagens, amostras, demos |
+| `orb.js`      | orbes animados (único indicador de carregamento)                 |
+| `icons.svg`   | sprite Phosphor                                                  |
+| `fonts/`      | Geist e Geist Mono (OFL)                                         |
+| `img/`        | fotos opcionais (prompts em `img/PROMPTS.md`)                    |
 
 ## Imagens opcionais
 
 Cada elemento com `data-foto="nome"` tenta carregar `img/nome.webp`. Sem o arquivo, fica o desenho vetorial ou o orbe.
 
-| Nome             | Onde                                  | Observação                                   |
-| ---------------- | ------------------------------------- | -------------------------------------------- |
-| `camera-laptop`  | fundo da câmera do leitor de QR       | usa `camera-laptop-claro.webp` no tema claro |
-| `extensao-hero`  | sem uso na prancheta (reservada)      |                                              |
-| `vinculo`        | popup de primeiro uso                 |                                              |
-| `vazio-cofre`    | estado vazio do cofre                 | só no tema escuro (fundo opaco)              |
+| Nome            | Onde                             | Observação                                   |
+| --------------- | -------------------------------- | -------------------------------------------- |
+| `camera-laptop` | fundo da câmera do leitor de QR  | usa `camera-laptop-claro.webp` no tema claro |
+| `extensao-hero` | sem uso na prancheta (reservada) |                                              |
+| `vinculo`       | popup de primeiro uso            |                                              |
+| `vazio-cofre`   | estado vazio do cofre            | só no tema escuro (fundo opaco)              |
 
 ## Regras do preview
 

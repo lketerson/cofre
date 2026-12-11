@@ -379,7 +379,9 @@ h3.sub {
   justify-content: center;
   gap: var(--space-2);
   cursor: pointer;
-  transition: background 0.16s var(--ease), color 0.16s var(--ease);
+  transition:
+    background 0.16s var(--ease),
+    color 0.16s var(--ease);
 }
 .seg button[aria-pressed="true"] {
   background: var(--surface-2);
@@ -559,7 +561,10 @@ h3.sub {
   white-space: nowrap;
   cursor: pointer;
   text-decoration: none;
-  transition: background 0.16s var(--ease), border-color 0.16s var(--ease), transform 0.08s var(--ease);
+  transition:
+    background 0.16s var(--ease),
+    border-color 0.16s var(--ease),
+    transform 0.08s var(--ease);
 }
 .btn:active:not(:disabled) {
   transform: translateY(1px) scale(0.98);
@@ -948,7 +953,9 @@ h3.sub {
   background: var(--surface);
   color: var(--text);
   font: 400 15px/1 var(--font-sans);
-  transition: border-color 0.16s var(--ease), box-shadow 0.16s var(--ease);
+  transition:
+    border-color 0.16s var(--ease),
+    box-shadow 0.16s var(--ease);
 }
 .entrada::placeholder {
   color: var(--text-3);
@@ -1030,7 +1037,9 @@ h3.sub {
   height: 18px;
   border-radius: var(--radius-pill);
   background: var(--text-2);
-  transition: transform 0.18s var(--ease), background 0.18s var(--ease);
+  transition:
+    transform 0.18s var(--ease),
+    background 0.18s var(--ease);
 }
 .chave:checked {
   background: var(--accent);
@@ -1292,7 +1301,9 @@ dialog.folha[open] {
   font-size: 14px;
   z-index: 40;
   max-width: calc(100% - 2 * var(--gutter));
-  transition: opacity 0.2s var(--ease), transform 0.2s var(--ease);
+  transition:
+    opacity 0.2s var(--ease),
+    transform 0.2s var(--ease);
 }
 .toast.ver {
   opacity: 1;
@@ -1350,10 +1361,22 @@ footer.fim {
     grid-column: 1 / -1;
   }
 }
-.mira .a { top: 20%; left: 12%; }
-.mira .b { top: 20%; right: 12%; }
-.mira .c { bottom: 26%; left: 12%; }
-.mira .d { bottom: 26%; right: 12%; }
+.mira .a {
+  top: 20%;
+  left: 12%;
+}
+.mira .b {
+  top: 20%;
+  right: 12%;
+}
+.mira .c {
+  bottom: 26%;
+  left: 12%;
+}
+.mira .d {
+  bottom: 26%;
+  right: 12%;
+}
 
 /* ---------- encaixes de imagem (opcionais) ----------
    preview.js só liga a classe .com-foto quando img/<nome>.webp carrega.
@@ -1395,15 +1418,29 @@ footer.fim {
   display: none;
 }
 /* vazio-cofre.webp tem fundo escuro opaco (próximo de var(--bg)): só no tema escuro, fundido à superfície */
-.foto-vazio { mix-blend-mode: lighten; }
+.foto-vazio {
+  mix-blend-mode: lighten;
+}
 /* o domínio registrável nunca quebra no meio; a quebra fica antes ou depois dele */
-.origem b { white-space: nowrap; }
+.origem b {
+  white-space: nowrap;
+}
 /* alvos de toque mínimos de 44px */
-.seg button { min-height: 44px; }
-.marca { min-height: 44px; }
+.seg button {
+  min-height: 44px;
+}
+.marca {
+  min-height: 44px;
+}
 /* âncoras não ficam sob o topo fixo */
-section[id] { scroll-margin-top: 64px; }
-@media (min-width: 840px) { section[id] { scroll-margin-top: 16px; } }
+section[id] {
+  scroll-margin-top: 64px;
+}
+@media (min-width: 840px) {
+  section[id] {
+    scroll-margin-top: 16px;
+  }
+}
 
 /* ---------- prancheta: todas as telas lado a lado ----------
    Telas reduzidas com zoom (o layout encolhe junto, sem sobra de espaço).
@@ -1478,12 +1515,19 @@ section[id] { scroll-margin-top: 64px; }
   animation: ciclo-qr 5s linear infinite;
 }
 @keyframes ciclo-qr {
-  from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
 }
 /* sem animação contínua: a barra fica parada e só o QR troca */
 @media (prefers-reduced-motion: reduce) {
-  .ciclo i { animation: none !important; transform: none; }
+  .ciclo i {
+    animation: none !important;
+    transform: none;
+  }
 }
 
 /* ---------- escolher conta (folha dentro do aparelho) ---------- */

@@ -15,7 +15,9 @@
     var claro = raiz.dataset.theme !== "light";
     if (claro) raiz.dataset.theme = "light";
     else delete raiz.dataset.theme;
-    try { localStorage.setItem("cofre-tema", claro ? "light" : "dark"); } catch (e) {}
+    try {
+      localStorage.setItem("cofre-tema", claro ? "light" : "dark");
+    } catch (e) {}
     aplicarRotuloTema();
     preencherAmostras();
     carregarFotos();
@@ -46,7 +48,9 @@
   document.querySelectorAll(".pp-seg").forEach(function (seg) {
     seg.querySelectorAll("button").forEach(function (b) {
       b.addEventListener("click", function () {
-        seg.querySelectorAll("button").forEach(function (o) { o.setAttribute("aria-pressed", String(o === b)); });
+        seg.querySelectorAll("button").forEach(function (o) {
+          o.setAttribute("aria-pressed", String(o === b));
+        });
       });
     });
   });
@@ -66,13 +70,18 @@
     };
   }
   function desenharQr(semente) {
-    var N = 25, Q = 4, aleatorio = prng(semente), mods = [];
+    var N = 25,
+      Q = 4,
+      aleatorio = prng(semente),
+      mods = [];
     function emLocalizador(x, y) {
       return (x < 8 && y < 8) || (x > N - 9 && y < 8) || (x < 8 && y > N - 9);
     }
     function localizador(x, y) {
-      var ox = x > N - 9 ? N - 7 : 0, oy = y > N - 9 ? N - 7 : 0;
-      var dx = x - ox, dy = y - oy;
+      var ox = x > N - 9 ? N - 7 : 0,
+        oy = y > N - 9 ? N - 7 : 0;
+      var dx = x - ox,
+        dy = y - oy;
       if (dx < 0 || dy < 0 || dx > 6 || dy > 6) return false; // separador
       if (dx === 0 || dy === 0 || dx === 6 || dy === 6) return true;
       return dx >= 2 && dx <= 4 && dy >= 2 && dy <= 4;
@@ -88,9 +97,19 @@
     }
     var L = N + Q * 2;
     return (
-      '<svg class="qr" viewBox="0 0 ' + L + " " + L + '" role="img" aria-label="QR-Code ilustrativo, não decodificável" shape-rendering="crispEdges">' +
-      '<rect class="placa" width="' + L + '" height="' + L + '" rx="1.2"/>' +
-      '<path class="mods" d="' + mods.join("") + '"/></svg>'
+      '<svg class="qr" viewBox="0 0 ' +
+      L +
+      " " +
+      L +
+      '" role="img" aria-label="QR-Code ilustrativo, não decodificável" shape-rendering="crispEdges">' +
+      '<rect class="placa" width="' +
+      L +
+      '" height="' +
+      L +
+      '" rx="1.2"/>' +
+      '<path class="mods" d="' +
+      mods.join("") +
+      '"/></svg>'
     );
   }
   document.querySelectorAll("[data-qr]").forEach(function (el) {
@@ -102,12 +121,17 @@
      A sessão (contagem de 2:00) segue; só o desenho troca. O código de
      confirmação do avulso não muda depois de lido. */
   document.querySelectorAll("[data-rotaciona]").forEach(function (bloco) {
-    var alvo = bloco.querySelector("[data-qr]"), semente = Number(alvo.dataset.qr) || 1;
+    var alvo = bloco.querySelector("[data-qr]"),
+      semente = Number(alvo.dataset.qr) || 1;
     var ciclo = bloco.querySelector(".ciclo i");
     setInterval(function () {
       semente += 1;
       alvo.innerHTML = desenharQr(semente);
-      if (ciclo) { ciclo.style.animation = "none"; void ciclo.offsetWidth; ciclo.style.animation = ""; }
+      if (ciclo) {
+        ciclo.style.animation = "none";
+        void ciclo.offsetWidth;
+        ciclo.style.animation = "";
+      }
     }, 5000);
   });
 
@@ -116,8 +140,10 @@
     return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
   }
   document.querySelectorAll("[data-contagem]").forEach(function (box) {
-    var total = Number(box.dataset.contagem), resta = total;
-    var tempo = box.querySelector(".tempo"), barra = box.querySelector(".trilho i");
+    var total = Number(box.dataset.contagem),
+      resta = total;
+    var tempo = box.querySelector(".tempo"),
+      barra = box.querySelector(".trilho i");
     function pintar() {
       tempo.textContent = formatar(resta);
       barra.style.transform = "scaleX(" + resta / total + ")";
@@ -130,7 +156,8 @@
     }, 1000);
   });
   document.querySelectorAll("[data-expira]").forEach(function (el) {
-    var resta = Number(el.dataset.expira), inicial = resta;
+    var resta = Number(el.dataset.expira),
+      inicial = resta;
     setInterval(function () {
       resta = resta > 0 ? resta - 1 : inicial;
       el.textContent = formatar(resta);
@@ -138,32 +165,82 @@
   });
 
   /* ---------- fundamentos lidos dos tokens ---------- */
-  var cores = ["bg", "surface", "surface-2", "border", "border-strong", "text", "text-2", "text-3",
-    "accent", "on-accent", "focus", "good", "warn", "crit", "info"];
+  var cores = [
+    "bg",
+    "surface",
+    "surface-2",
+    "border",
+    "border-strong",
+    "text",
+    "text-2",
+    "text-3",
+    "accent",
+    "on-accent",
+    "focus",
+    "good",
+    "warn",
+    "crit",
+    "info",
+  ];
   function token(nome) {
-    return getComputedStyle(raiz).getPropertyValue("--" + nome).trim();
+    return getComputedStyle(raiz)
+      .getPropertyValue("--" + nome)
+      .trim();
   }
   function preencherAmostras() {
     var alvo = document.getElementById("amostras");
-    alvo.innerHTML = cores.filter(token).map(function (n) {
-      return '<div class="amostra"><span class="cor" style="background:var(--' + n + ')"></span>' +
-        '<span class="nm">--' + n + '</span><span class="hx">' + token(n) + "</span></div>";
-    }).join("");
+    alvo.innerHTML = cores
+      .filter(token)
+      .map(function (n) {
+        return (
+          '<div class="amostra"><span class="cor" style="background:var(--' +
+          n +
+          ')"></span>' +
+          '<span class="nm">--' +
+          n +
+          '</span><span class="hx">' +
+          token(n) +
+          "</span></div>"
+        );
+      })
+      .join("");
   }
   preencherAmostras();
 
-  document.getElementById("escala").innerHTML = [1, 2, 3, 4, 6, 8, 12].filter(function (n) {
-    return token("space-" + n);
-  }).map(function (n) {
-    return '<div><span>--space-' + n + " · " + token("space-" + n) + '</span><i style="width:var(--space-' + n + ')"></i></div>';
-  }).join("");
+  document.getElementById("escala").innerHTML = [1, 2, 3, 4, 6, 8, 12]
+    .filter(function (n) {
+      return token("space-" + n);
+    })
+    .map(function (n) {
+      return (
+        "<div><span>--space-" +
+        n +
+        " · " +
+        token("space-" + n) +
+        '</span><i style="width:var(--space-' +
+        n +
+        ')"></i></div>'
+      );
+    })
+    .join("");
 
-  document.getElementById("raios").innerHTML = ["xs", "sm", "md", "lg", "xl", "pill"].filter(function (n) {
-    return token("radius-" + n);
-  }).map(function (n) {
-    var valor = token("radius-" + n);
-    return '<div><i style="border-radius:var(--radius-' + n + ')"></i><span>' + n + " · " + (n === "pill" ? "total" : valor) + "</span></div>";
-  }).join("");
+  document.getElementById("raios").innerHTML = ["xs", "sm", "md", "lg", "xl", "pill"]
+    .filter(function (n) {
+      return token("radius-" + n);
+    })
+    .map(function (n) {
+      var valor = token("radius-" + n);
+      return (
+        '<div><i style="border-radius:var(--radius-' +
+        n +
+        ')"></i><span>' +
+        n +
+        " · " +
+        (n === "pill" ? "total" : valor) +
+        "</span></div>"
+      );
+    })
+    .join("");
 
   /* ---------- segredo oculto por padrão ---------- */
   document.querySelectorAll("[data-revelar]").forEach(function (b) {
@@ -196,19 +273,30 @@
   /* ---------- folha inferior (Esc fecha nativamente) ---------- */
   var folha = document.getElementById("folha");
   var abrirFolha = document.getElementById("abrir-folha");
-  abrirFolha.addEventListener("click", function () { folha.showModal(); });
-  folha.querySelector("[data-fechar]").addEventListener("click", function () { folha.close(); });
-  folha.addEventListener("click", function (e) { if (e.target === folha) folha.close(); });
-  folha.addEventListener("close", function () { abrirFolha.focus(); });
+  abrirFolha.addEventListener("click", function () {
+    folha.showModal();
+  });
+  folha.querySelector("[data-fechar]").addEventListener("click", function () {
+    folha.close();
+  });
+  folha.addEventListener("click", function (e) {
+    if (e.target === folha) folha.close();
+  });
+  folha.addEventListener("close", function () {
+    abrirFolha.focus();
+  });
 
   /* ---------- toast ---------- */
-  var toast = document.getElementById("toast"), timerToast;
+  var toast = document.getElementById("toast"),
+    timerToast;
   document.getElementById("abrir-toast").addEventListener("click", function () {
     toast.classList.remove("ver");
     void toast.offsetWidth;
     toast.classList.add("ver");
     clearTimeout(timerToast);
-    timerToast = setTimeout(function () { toast.classList.remove("ver"); }, 4000);
+    timerToast = setTimeout(function () {
+      toast.classList.remove("ver");
+    }, 4000);
   });
 
   /* ---------- imagens opcionais em img/ ----------
@@ -248,5 +336,8 @@
   carregarFotos();
 
   if (window.Orbe) Orbe.montarTodos();
-  if (reduzido) document.querySelectorAll(".contagem .trilho i").forEach(function (i) { i.style.transition = "none"; });
+  if (reduzido)
+    document.querySelectorAll(".contagem .trilho i").forEach(function (i) {
+      i.style.transition = "none";
+    });
 })();
