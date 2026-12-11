@@ -16,13 +16,21 @@ void main() {
   });
 
   group('roteador de prod', () {
-    for (final caminho in ['/dev/cofre', '/dev/desbloqueio', '/dev/leitor-qr']) {
+    for (final caminho in ['/dev/cofre', '/dev/desbloqueio', '/dev/leitor-qr', '/dev/pareamento']) {
       testWidgets('$caminho não existe: nenhuma tela do cofre é montada', (tester) async {
         tester.platformDispatcher.defaultRouteNameTestValue = caminho;
         addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
         await tester.pumpWidget(MaterialApp.router(routerConfig: criarRoteador().configuracao));
         await tester.pumpAndSettle();
-        for (final chave in ['botao-desbloquear', 'botao-bloquear', 'botao-nova-credencial', 'campo-qr-dev']) {
+        for (final chave in [
+          'botao-desbloquear',
+          'botao-bloquear',
+          'botao-nova-credencial',
+          'campo-qr-dev',
+          'campo-codigo',
+          'botao-confirmar-login',
+          'botao-pareamento',
+        ]) {
           expect(find.byKey(Key(chave)), findsNothing, reason: '$caminho $chave');
         }
       });

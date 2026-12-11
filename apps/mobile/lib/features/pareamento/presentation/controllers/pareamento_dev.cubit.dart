@@ -1,0 +1,282 @@
+// ignore_for_file: prefer_initializing_formals
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:equatable/equatable.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../../../core/errors/app.exception.dart';
+import '../../../../core/qr_transport/leitor_qr.interface.dart';
+import '../../../credenciais/domain/enums/tipo_campo_credencial.enum.dart';
+import '../../../credenciais/domain/repositories/credencial.repository.interface.dart';
+import '../../domain/entities/estado_pareamento.entity.dart';
+import '../../domain/services/login_celular.service.dart';
+import '../../domain/services/pareamento_celular.service.dart';
+
+enum FasePareamentoDev { lendo, aguardandoCodigo, aguardandoLogin, concluido, encerrado }
+
+/// Conta do cofre que casa com a origem: só id e nome, nunca valores de campos.
+final class ContaOpcao extends Equatable {
+  const ContaOpcao({required this.id, required this.nome});
+
+  final String id;
+  final String nome;
+
+  @override
+  List<Object?> get props => [id, nome];
+}
+
+/// Estado da tela de dev (ADR-029). Nunca guarda o texto do QR, token, nonce, código nem valores de campos:
+/// só fase, tentativas, a origem (pública) e os nomes dos campos pedidos.
+final class EstadoPareamentoDev extends Equatable {
+  const EstadoPareamentoDev({
+    this.fase = FasePareamentoDev.lendo,
+    this.tentativasRestantes = 0,
+    this.origem = '',
+    this.camposPedidos = const [],
+    this.aviso = '',
+    this.cameraFalhou = false,
+    this.contas = const [],
+    this.contaEscolhida,
+  });
+
+  final FasePareamentoDev fase;
+  final int tentativasRestantes;
+  final String origem;
+  final List<String> camposPedidos;
+
+  /// Sempre um texto fixo daqui; nunca a mensagem de uma exceção.
+  final String aviso;
+  final bool cameraFalhou;
+
+  /// Contas que servem à origem; com mais de uma, o usuário escolhe antes de confirmar.
+  final List<ContaOpcao> contas;
+  final String? contaEscolhida;
+
+  EstadoPareamentoDev copiar({
+    FasePareamentoDev? fase,
+    int? tentativasRestantes,
+    String? aviso,
+    bool? cameraFalhou,
+    String? contaEscolhida,
+  }) => EstadoPareamentoDev(
+    fase: fase ?? this.fase,
+    tentativasRestantes: tentativasRestantes ?? this.tentativasRestantes,
+    origem: origem,
+    camposPedidos: camposPedidos,
+    aviso: aviso ?? this.aviso,
+    cameraFalhou: cameraFalhou ?? this.cameraFalhou,
+    contas: contas,
+    contaEscolhida: contaEscolhida ?? this.contaEscolhida,
+  );
+
+  @override
+  List<Object?> get props => [
+    fase,
+    tentativasRestantes,
+    origem,
+    camposPedidos,
+    aviso,
+    cameraFalhou,
+    contas,
+    contaEscolhida,
+  ];
+}
+
+/// Cada leitura de QR usa serviços novos: eles são de uso único (descartam tudo ao terminar).
+/// QR de login traz um "." (pedido.assinatura); o de pareamento é um só trecho base64url.
+class PareamentoDevCubit extends Cubit<EstadoPareamentoDev> {
+  PareamentoDevCubit({
+    required LeitorQrInterface leitor,
+    required PareamentoCelular Function() novoPareamento,
+    required LoginCelular Function() novoLogin,
+    required RepositorioCredencialInterface credenciais,
+  }) : _leitor = leitor,
+       _novoPareamento = novoPareamento,
+       _novoLogin = novoLogin,
+       _credenciais = credenciais,
+       super(const EstadoPareamentoDev()) {
+    _assinatura = _leitor.leituras.listen(_aoLer);
+  }
+
+  final LeitorQrInterface _leitor;
+  final PareamentoCelular Function() _novoPareamento;
+  final LoginCelular Function() _novoLogin;
+  final RepositorioCredencialInterface _credenciais;
+  late final StreamSubscription<String> _assinatura;
+  PareamentoCelular? _pareamento;
+  LoginCelular? _login;
+  bool _ocupado = false;
+
+  Future<void> iniciar() async {
+    try {
+      await _leitor.iniciar();
+    } on Object {
+      if (!isClosed) emit(state.copiar(cameraFalhou: true));
+    }
+  }
+
+  Future<void> _aoLer(String texto) async {
+    if (state.fase != FasePareamentoDev.lendo || _ocupado) return;
+    _ocupado = true;
+    try {
+      if (texto.contains('.')) {
+        final login = _novoLogin();
+        await login.iniciar(texto);
+        _login = login;
+        final e = login.estado;
+        if (e is AguardandoConfirmacaoLogin) {
+          final contas = await _contasDaOrigem(e.origem);
+          emit(
+            EstadoPareamentoDev(
+              fase: FasePareamentoDev.aguardandoLogin,
+              origem: e.origem,
+              camposPedidos: e.camposPedidos,
+              contas: contas,
+              contaEscolhida: contas.length == 1 ? contas.single.id : null,
+            ),
+          );
+        }
+      } else {
+        final pareamento = _novoPareamento();
+        _pareamento = pareamento;
+        await pareamento.iniciar(texto);
+        _sincronizarPareamento();
+      }
+    } on ExcecaoApp {
+      _descartarServicos();
+      if (!isClosed) emit(state.copiar(aviso: 'QR inválido, expirado, de outro relay ou recusado pelo relay.'));
+    } finally {
+      _ocupado = false;
+    }
+  }
+
+  Future<void> confirmarCodigo(String digitado) async {
+    final pareamento = _pareamento;
+    if (pareamento == null || state.fase != FasePareamentoDev.aguardandoCodigo) return;
+    var aviso = '';
+    try {
+      if (!await pareamento.confirmarCodigo(digitado.trim())) aviso = 'Código incorreto.';
+    } on ExcecaoApp {
+      aviso = 'Sessão expirada.';
+    }
+    _sincronizarPareamento(aviso: aviso);
+  }
+
+  void _sincronizarPareamento({String aviso = ''}) {
+    final e = _pareamento?.estado;
+    switch (e) {
+      case AguardandoCodigoDigitado(:final tentativasRestantes):
+        emit(
+          EstadoPareamentoDev(
+            fase: FasePareamentoDev.aguardandoCodigo,
+            tentativasRestantes: tentativasRestantes,
+            aviso: aviso,
+          ),
+        );
+      case PareamentoConcluido():
+        _pareamento = null;
+        emit(const EstadoPareamentoDev(fase: FasePareamentoDev.concluido, aviso: 'Pareado com a extensão.'));
+      case PareamentoDescartado(:final motivo):
+        _pareamento = null;
+        emit(EstadoPareamentoDev(fase: FasePareamentoDev.encerrado, aviso: _textoDescarte(motivo)));
+      default:
+        break;
+    }
+  }
+
+  Future<void> confirmarLogin() async {
+    final login = _login;
+    final e = login?.estado;
+    if (login == null || e is! AguardandoConfirmacaoLogin) return;
+    if (state.contas.length > 1 && state.contaEscolhida == null) return;
+    var aviso = 'Login enviado à extensão.';
+    var fase = FasePareamentoDev.concluido;
+    try {
+      final campos = await _camposDaCredencial(state.contaEscolhida, state.camposPedidos);
+      if (campos.isEmpty) {
+        aviso = 'Nenhuma credencial do cofre serve para esta origem.';
+        fase = FasePareamentoDev.encerrado;
+        login.recusar();
+      } else if (!await login.responder(campos)) {
+        aviso = 'Login não confirmado (biometria negada).';
+        fase = FasePareamentoDev.encerrado;
+      }
+    } on ExcecaoApp {
+      aviso = 'Login recusado ou expirado.';
+      fase = FasePareamentoDev.encerrado;
+    }
+    _login = null;
+    emit(EstadoPareamentoDev(fase: fase, aviso: aviso));
+  }
+
+  void escolherConta(String id) {
+    if (state.fase == FasePareamentoDev.aguardandoLogin && state.contas.any((c) => c.id == id)) {
+      emit(state.copiar(contaEscolhida: id));
+    }
+  }
+
+  void recusarLogin() {
+    _login?.recusar();
+    _login = null;
+    emit(const EstadoPareamentoDev(fase: FasePareamentoDev.encerrado, aviso: 'Login recusado.'));
+  }
+
+  void cancelarPareamento() {
+    _pareamento?.cancelar();
+    _pareamento = null;
+    emit(const EstadoPareamentoDev(fase: FasePareamentoDev.encerrado, aviso: 'Pareamento cancelado.'));
+  }
+
+  /// Volta a ler QR depois de um fim de fluxo.
+  void recomecar() => emit(EstadoPareamentoDev(cameraFalhou: state.cameraFalhou));
+
+  /// Valores só existem aqui, dentro da chamada; vão direto ao serviço e não entram em estado nem log.
+  Future<List<ContaOpcao>> _contasDaOrigem(String origem) async {
+    final resumos = await _credenciais.listarResumos();
+    return [
+      for (final r in resumos)
+        if (r.origensPermitidas.contains(origem)) ContaOpcao(id: r.id, nome: r.nome),
+    ];
+  }
+
+  Future<Map<String, String>> _camposDaCredencial(String? id, List<String> pedidos) async {
+    final credencial = id == null ? null : await _credenciais.obter(id);
+    if (credencial == null) return const {};
+    const tipos = {
+      'username': {TipoCampoCredencial.usuario, TipoCampoCredencial.email},
+      'password': {TipoCampoCredencial.senha},
+    };
+    final campos = <String, String>{};
+    for (final pedido in pedidos) {
+      final campo = credencial.campos.where((c) => tipos[pedido]?.contains(c.tipo) ?? false).firstOrNull;
+      if (campo != null) campos[pedido] = campo.segredo.usar(utf8.decode);
+    }
+    return campos;
+  }
+
+  void _descartarServicos() {
+    _pareamento = null;
+    _login = null;
+  }
+
+  static String _textoDescarte(MotivoDescarte m) => switch (m) {
+    MotivoDescarte.tentativasEsgotadas => 'Três códigos errados: pareamento descartado.',
+    MotivoDescarte.expirado => 'Sessão expirada.',
+    MotivoDescarte.relayRecusou => 'O relay recusou a sessão.',
+    MotivoDescarte.cancelado => 'Pareamento cancelado.',
+  };
+
+  @override
+  Future<void> close() async {
+    await _assinatura.cancel();
+    _pareamento?.cancelar();
+    _login?.recusar();
+    try {
+      await _leitor.parar();
+    } on Object {
+      // Câmera que nunca iniciou: nada a parar.
+    }
+    return super.close();
+  }
+}

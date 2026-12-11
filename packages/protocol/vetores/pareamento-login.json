@@ -1,0 +1,48 @@
+{
+  "descricao": "Vetores do fio v1 de pareamento e login (ADR-028). Tudo fictício, semente Ed25519 fixa de teste. Hex salvo onde indicado. Regenerar: GERAR_VETORES=1 pnpm --filter @cofre/protocol test.",
+  "entrada": {
+    "sementeIdentidade": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "chavePublicaEfemeraPareamento": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+    "chavePublicaEfemeraLogin": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+    "sessionIdPareamento": "sessao-pareamento-ficticia-0001",
+    "sessionIdLogin": "sessao-login-ficticia-0001",
+    "relayId": "relay-dev",
+    "writerTokenPareamento": "token-escrita-pareamento-ficticio",
+    "writerTokenLogin": "token-escrita-login-ficticio",
+    "expiraEmPareamento": 1800000120000,
+    "expiraEmLogin": 1800000240000,
+    "deviceId": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+    "deviceName": "Aparelho fictício",
+    "nonceMobile": "d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4",
+    "origem": "https://exemplo.test",
+    "camposPedidos": ["username", "password"],
+    "camposRespondidos": {
+      "username": "usuario.ficticio",
+      "password": "senha-ficticia-nao-real"
+    }
+  },
+  "identidade": {
+    "chavePublica": "03a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8"
+  },
+  "lp_exemplo": {
+    "texto": "abc",
+    "hex": "0003616263"
+  },
+  "pareamento": {
+    "request": "{\"version\":1,\"type\":\"pairing_request\",\"sessionId\":\"sessao-pareamento-ficticia-0001\",\"relayId\":\"relay-dev\",\"extensionPublicKey\":\"oaGhoaGhoaGhoaGhoaGhoaGhoaGhoaGhoaGhoaGhoaE\",\"extensionIdentityKey\":\"A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg\",\"writerToken\":\"token-escrita-pareamento-ficticio\",\"expiresAt\":1800000120000}",
+    "qr": "eyJ2ZXJzaW9uIjoxLCJ0eXBlIjoicGFpcmluZ19yZXF1ZXN0Iiwic2Vzc2lvbklkIjoic2Vzc2FvLXBhcmVhbWVudG8tZmljdGljaWEtMDAwMSIsInJlbGF5SWQiOiJyZWxheS1kZXYiLCJleHRlbnNpb25QdWJsaWNLZXkiOiJvYUdob2FHaG9hR2hvYUdob2FHaG9hR2hvYUdob2FHaG9hR2hvYUdob2FFIiwiZXh0ZW5zaW9uSWRlbnRpdHlLZXkiOiJBNkVIdl9QT0VMNGRjTjBZNTB2QW1XZmsxakNicFExZkhkeUdaQkpWTWJnIiwid3JpdGVyVG9rZW4iOiJ0b2tlbi1lc2NyaXRhLXBhcmVhbWVudG8tZmljdGljaW8iLCJleHBpcmVzQXQiOjE4MDAwMDAxMjAwMDB9",
+    "requestHash": "f10e2a50086c874a214e9db14ad33a1b480969e9165e72fae37d826ba9806f0d",
+    "info": "636f6672652f70617265616d656e746f2f7631001f73657373616f2d70617265616d656e746f2d66696374696369612d30303031f10e2a50086c874a214e9db14ad33a1b480969e9165e72fae37d826ba9806f0d",
+    "codigo": "601687",
+    "response": "{\"version\":1,\"type\":\"pairing_response\",\"sessionId\":\"sessao-pareamento-ficticia-0001\",\"requestHash\":\"8Q4qUAhsh0ohTp2xStM6G0gJaekWXnL6432Ca6mAbw0\",\"deviceId\":\"w8PDw8PDw8PDw8PDw8PDww\",\"deviceName\":\"Aparelho fictício\",\"nonceMobile\":\"1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NQ\"}"
+  },
+  "login": {
+    "request": "{\"version\":1,\"type\":\"login_request\",\"sessionId\":\"sessao-login-ficticia-0001\",\"relayId\":\"relay-dev\",\"extensionPublicKey\":\"srKysrKysrKysrKysrKysrKysrKysrKysrKysrKysrI\",\"writerToken\":\"token-escrita-login-ficticio\",\"origin\":\"https://exemplo.test\",\"requestedFields\":[\"username\",\"password\"],\"expiresAt\":1800000240000,\"deviceId\":\"w8PDw8PDw8PDw8PDw8PDww\"}",
+    "mensagemAssinada": "636f6672652f6c6f67696e2f76312f617373696e61747572617b2276657273696f6e223a312c2274797065223a226c6f67696e5f72657175657374222c2273657373696f6e4964223a2273657373616f2d6c6f67696e2d66696374696369612d30303031222c2272656c61794964223a2272656c61792d646576222c22657874656e73696f6e5075626c69634b6579223a2273724b7973724b7973724b7973724b7973724b7973724b7973724b7973724b7973724b7973724b79737249222c22777269746572546f6b656e223a22746f6b656e2d657363726974612d6c6f67696e2d666963746963696f222c226f726967696e223a2268747470733a2f2f6578656d706c6f2e74657374222c227265717565737465644669656c6473223a5b22757365726e616d65222c2270617373776f7264225d2c22657870697265734174223a313830303030303234303030302c226465766963654964223a2277385044773850447738504477385044773850447777227d",
+    "assinatura": "7055e972dbffbb8f2ea544ffe615d6e554242187825b76ef5e4459c07270277a8e0e82478d590a1cab665b7aadccb56f5d3029ee61fde14090db5685197f3805",
+    "qr": "eyJ2ZXJzaW9uIjoxLCJ0eXBlIjoibG9naW5fcmVxdWVzdCIsInNlc3Npb25JZCI6InNlc3Nhby1sb2dpbi1maWN0aWNpYS0wMDAxIiwicmVsYXlJZCI6InJlbGF5LWRldiIsImV4dGVuc2lvblB1YmxpY0tleSI6InNyS3lzckt5c3JLeXNyS3lzckt5c3JLeXNyS3lzckt5c3JLeXNyS3lzckkiLCJ3cml0ZXJUb2tlbiI6InRva2VuLWVzY3JpdGEtbG9naW4tZmljdGljaW8iLCJvcmlnaW4iOiJodHRwczovL2V4ZW1wbG8udGVzdCIsInJlcXVlc3RlZEZpZWxkcyI6WyJ1c2VybmFtZSIsInBhc3N3b3JkIl0sImV4cGlyZXNBdCI6MTgwMDAwMDI0MDAwMCwiZGV2aWNlSWQiOiJ3OFBEdzhQRHc4UER3OFBEdzhQRHd3In0.cFXpctv_u48upUT_5hXW5VQkIYeCW3bvXkRZwHJwJ3qODoJHjVkKHKtmW3qtzLVvXTAp7mH94UCQ21aFGX84BQ",
+    "requestHash": "0c03c57c94b0fb3cd3b8721db09908276587a34542d351aad3366a8bd500da7c",
+    "info": "636f6672652f6c6f67696e2f7631001a73657373616f2d6c6f67696e2d66696374696369612d30303031001468747470733a2f2f6578656d706c6f2e746573740c03c57c94b0fb3cd3b8721db09908276587a34542d351aad3366a8bd500da7c",
+    "response": "{\"version\":1,\"type\":\"login_response\",\"sessionId\":\"sessao-login-ficticia-0001\",\"requestHash\":\"DAPFfJSw-zzTuHIdsJkIJ2WHo0VC01Gq0zZqi9UA2nw\",\"origin\":\"https://exemplo.test\",\"fields\":{\"username\":\"usuario.ficticio\",\"password\":\"senha-ficticia-nao-real\"}}"
+  }
+}
