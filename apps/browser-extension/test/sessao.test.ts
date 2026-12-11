@@ -52,7 +52,13 @@ class RelayFalso implements RelayInterface {
     const s = this.sessoes.get(sessionId)!;
     s.ouvintes.add(aoMudar);
     queueMicrotask(() => aoMudar(s.status));
-    return () => s.ouvintes.delete(aoMudar);
+    // como o ConvexClient: desinscrever duas vezes lança (removeSubscriber de query que já saiu)
+    let ativo = true;
+    return () => {
+      if (!ativo) throw new TypeError("desinscrição duplicada");
+      ativo = false;
+      s.ouvintes.delete(aoMudar);
+    };
   }
   async reivindicar(sessionId: string) {
     this.reivindicacoes++;

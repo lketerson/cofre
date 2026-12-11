@@ -271,8 +271,10 @@ export class ServicoSessoes {
       // não depende de a subscription entregar 'expired'
       const timer = setTimeout(() => falhar("expirado"), Math.max(0, p.expiraEm - this.agora()));
       const sub = p.desinscrever;
+      // idempotente: o sucesso e o `encerrar` chamam; o ConvexClient lança na segunda desinscrição
       p.desinscrever = () => {
         clearTimeout(timer);
+        p.desinscrever = undefined;
         sub();
       };
     });
