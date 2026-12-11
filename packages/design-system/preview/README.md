@@ -3,6 +3,9 @@
 Site estático (sem build) com os tokens de `../tokens.css`, as telas do leitor de QR, o popup da extensão,
 confirmação no celular e os componentes base. Tema escuro por padrão; o botão no topo troca para o claro.
 
+A vista principal é uma prancheta: todas as telas lado a lado, agrupadas por fluxo, reduzidas para caber 5 por linha
+em 1440 px. Cada legenda traz o nome e a issue. "Tamanho real" tira a redução. Fundamentos e Componentes ficam abaixo.
+
 ## Rodar
 
 ```
@@ -31,7 +34,7 @@ Cada elemento com `data-foto="nome"` tenta carregar `img/nome.webp`. Sem o arqui
 | Nome             | Onde                                  | Observação                                   |
 | ---------------- | ------------------------------------- | -------------------------------------------- |
 | `camera-laptop`  | fundo da câmera do leitor de QR       | usa `camera-laptop-claro.webp` no tema claro |
-| `extensao-hero`  | topo da seção da extensão             |                                              |
+| `extensao-hero`  | sem uso na prancheta (reservada)      |                                              |
 | `vinculo`        | popup de primeiro uso                 |                                              |
 | `vazio-cofre`    | estado vazio do cofre                 | só no tema escuro (fundo opaco)              |
 

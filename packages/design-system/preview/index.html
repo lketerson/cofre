@@ -41,12 +41,15 @@
     </div>
   </section>
 
+  <div class="prancheta" id="prancheta">
+  <div class="prancheta-barra">
+    <p class="t2">Telas reduzidas para caber lado a lado. Legenda: nome e issue.</p>
+    <button class="btn secundario sm" id="btn-escala" type="button" aria-pressed="false">Tamanho real</button>
+  </div>
+
   <!-- ===================== PRIORIDADE 1: LEITOR DE QR ===================== -->
-  <section class="secao" id="leitor" aria-labelledby="h-leitor">
-    <header>
-      <h2 id="h-leitor">Leitor de QR-Code</h2>
-      <p>Dois modos na mesma tela. Vinculado lê o QR do seu computador pareado. Avulso lê o QR de um computador sem vínculo e mostra um aviso fixo, que não pode ser fechado, antes e durante a leitura.</p>
-    </header>
+  <section class="grupo" id="leitor" aria-labelledby="h-leitor">
+    <h2 class="grupo-t" id="h-leitor">Leitor de QR-Code</h2>
 
     <div class="vitrine">
       <!-- leitor: começa em vinculado -->
@@ -81,7 +84,7 @@
             </div>
           </div>
         </div>
-        <div class="legenda"><span>Modo vinculado</span><span class="mono">interativo</span></div>
+        <div class="legenda"><span>Modo vinculado</span><span class="mono">#40</span></div>
       </div>
 
       <!-- leitor: avulso -->
@@ -116,7 +119,7 @@
             </div>
           </div>
         </div>
-        <div class="legenda"><span>Modo avulso com aviso</span><span class="mono">aviso fixo</span></div>
+        <div class="legenda"><span>Modo avulso com aviso</span><span class="mono">#42</span></div>
       </div>
 
       <!-- avulso: código de confirmação -->
@@ -153,18 +156,14 @@
             </div>
           </div>
         </div>
-        <div class="legenda"><span>Avulso: código de confirmação</span><span class="mono">issue #42</span></div>
+        <div class="legenda"><span>Avulso: código de confirmação</span><span class="mono">#42</span></div>
       </div>
     </div>
   </section>
 
   <!-- ===================== PRIORIDADE 2: POPUP DA EXTENSÃO ===================== -->
-  <section class="secao" id="extensao" aria-labelledby="h-extensao">
-    <header>
-      <h2 id="h-extensao">Popup da extensão</h2>
-      <p>Todos os estados do popup, na largura real de 360&nbsp;px. O QR vinculado vale 2 minutos; a contagem abaixo é de demonstração e recomeça sozinha.</p>
-    </header>
-    <figure class="foto-slot" data-foto="extensao-hero" hidden style="margin-bottom:var(--area-gap)"><img alt="" /></figure>
+  <section class="grupo" id="extensao" aria-labelledby="h-extensao">
+    <h2 class="grupo-t" id="h-extensao">Popup da extensão</h2>
 
     <div class="vitrine">
       <!-- primeiro uso -->
@@ -182,16 +181,20 @@
             <button class="btn secundario bloco" type="button">Entrar sem vincular</button>
           </div>
         </div>
-        <div class="legenda"><span>Primeiro uso</span><span class="mono">01</span></div>
+        <div class="legenda"><span>Primeiro uso</span><span class="mono">#39</span></div>
       </div>
 
       <!-- QR vinculado -->
       <div class="peca">
         <div class="popup">
           <div class="pp-topo"><span class="tile sm" aria-hidden="true">C</span><span class="nome">Cofre</span><span class="site">exemplo.com</span><button class="icone-btn" type="button" aria-label="Configurações"><svg class="ic" aria-hidden="true"><use href="icons.svg#gear"/></svg></button></div>
+          <div class="seg pp-seg" role="group" aria-label="Ação">
+            <button type="button" aria-pressed="true"><svg class="ic sm" aria-hidden="true"><use href="icons.svg#sign-in"/></svg>Entrar</button>
+            <button type="button" aria-pressed="false"><svg class="ic sm" aria-hidden="true"><use href="icons.svg#key"/></svg>Adicionar ao cofre</button>
+          </div>
           <div class="pp-corpo">
             <h3>Leia com o Cofre no celular</h3>
-            <div class="qr-bloco"><div data-qr="5"></div><span class="ilustrativo">Ilustrativo</span></div>
+            <div class="qr-bloco" data-rotaciona><div data-qr="5"></div><span class="ciclo" title="QR novo a cada 5 s" aria-hidden="true"><i></i></span><span class="ilustrativo">Ilustrativo</span></div>
             <div class="contagem" data-contagem="120">
               <div class="linha"><span class="espera"><span class="orb" data-variant="background" data-size="sm"></span>Esperando a leitura</span><span class="tempo" aria-live="off">2:00</span></div>
               <div class="trilho" aria-hidden="true"><i></i></div>
@@ -199,7 +202,7 @@
           </div>
           <div class="pp-acoes"><button class="btn fantasma bloco sm" type="button">Cancelar</button></div>
         </div>
-        <div class="legenda"><span>QR vinculado</span><span class="mono">validade 2 min</span></div>
+        <div class="legenda"><span>QR vinculado: sessão 2 min · QR troca a cada 5 s</span><span class="mono">#39</span></div>
       </div>
 
       <!-- aguardando celular -->
@@ -213,7 +216,7 @@
           </div>
           <div class="pp-acoes"><button class="btn secundario bloco" type="button">Cancelar</button></div>
         </div>
-        <div class="legenda"><span>Aguardando o celular</span><span class="mono">03</span></div>
+        <div class="legenda"><span>Aguardando o celular</span><span class="mono">#39</span></div>
       </div>
 
       <!-- QR avulso -->
@@ -222,7 +225,7 @@
           <div class="pp-topo"><span class="tile sm" aria-hidden="true">C</span><span class="nome">Cofre</span><span class="site">exemplo.com</span><button class="icone-btn" type="button" aria-label="Configurações"><svg class="ic" aria-hidden="true"><use href="icons.svg#gear"/></svg></button></div>
           <div class="pp-corpo">
             <h3>Leia no modo avulso</h3>
-            <div class="qr-bloco"><div data-qr="23"></div><span class="ilustrativo">Ilustrativo</span></div>
+            <div class="qr-bloco" data-rotaciona><div data-qr="23"></div><span class="ciclo" title="QR novo a cada 5 s" aria-hidden="true"><i></i></span><span class="ilustrativo">Ilustrativo</span></div>
             <div class="codigo-caixa">
               <span class="ct">Código de confirmação</span>
               <span class="codigo">482 913</span>
@@ -236,7 +239,7 @@
             </div>
           </div>
         </div>
-        <div class="legenda"><span>QR avulso</span><span class="mono">issue #42</span></div>
+        <div class="legenda"><span>QR avulso: sessão 2 min · QR troca a cada 5 s</span><span class="mono">#42</span></div>
       </div>
 
       <!-- entrando -->
@@ -249,7 +252,7 @@
             <p>Preenchendo e-mail e senha em <span class="mono">exemplo.com</span>.</p>
           </div>
         </div>
-        <div class="legenda"><span>Entrando</span><span class="mono">05</span></div>
+        <div class="legenda"><span>Entrando</span><span class="mono">#39</span></div>
       </div>
 
       <!-- sucesso -->
@@ -263,7 +266,7 @@
           </div>
           <div class="pp-acoes"><button class="btn secundario bloco" type="button">Fechar</button></div>
         </div>
-        <div class="legenda"><span>Sucesso</span><span class="mono">06</span></div>
+        <div class="legenda"><span>Sucesso</span><span class="mono">#39</span></div>
       </div>
 
       <!-- recusado -->
@@ -280,7 +283,7 @@
             <button class="btn primario" type="button">Tentar de novo</button>
           </div>
         </div>
-        <div class="legenda"><span>Recusado</span><span class="mono">07</span></div>
+        <div class="legenda"><span>Recusado</span><span class="mono">#39</span></div>
       </div>
 
       <!-- expirado -->
@@ -294,7 +297,7 @@
           </div>
           <div class="pp-acoes"><button class="btn primario bloco" type="button"><svg class="ic" aria-hidden="true"><use href="icons.svg#arrows-clockwise"/></svg>Gerar novo</button></div>
         </div>
-        <div class="legenda"><span>Expirado</span><span class="mono">08</span></div>
+        <div class="legenda"><span>Expirado</span><span class="mono">#39</span></div>
       </div>
 
       <!-- formulário não reconhecido -->
@@ -308,7 +311,7 @@
           </div>
           <div class="pp-acoes"><button class="btn secundario bloco" type="button">Tentar de novo</button></div>
         </div>
-        <div class="legenda"><span>Formulário não reconhecido</span><span class="mono">09</span></div>
+        <div class="legenda"><span>Formulário não reconhecido</span><span class="mono">#39</span></div>
       </div>
 
       <!-- configurações -->
@@ -331,19 +334,135 @@
           </div>
           <div class="pp-acoes"><button class="btn perigo bloco" type="button"><svg class="ic" aria-hidden="true"><use href="icons.svg#link-break"/></svg>Desvincular este computador</button></div>
         </div>
-        <div class="legenda"><span>Configurações</span><span class="mono">issue #43</span></div>
+        <div class="legenda"><span>Configurações</span><span class="mono">#43</span></div>
+      </div>
+      <!-- adicionar ao cofre -->
+      <div class="peca">
+        <div class="popup">
+          <div class="pp-topo"><span class="tile sm" aria-hidden="true">C</span><span class="nome">Cofre</span><span class="site">exemplo.com</span><button class="icone-btn" type="button" aria-label="Configurações"><svg class="ic" aria-hidden="true"><use href="icons.svg#gear"/></svg></button></div>
+          <div class="seg pp-seg" role="group" aria-label="Ação">
+            <button type="button" aria-pressed="false"><svg class="ic sm" aria-hidden="true"><use href="icons.svg#sign-in"/></svg>Entrar</button>
+            <button type="button" aria-pressed="true"><svg class="ic sm" aria-hidden="true"><use href="icons.svg#key"/></svg>Adicionar ao cofre</button>
+          </div>
+          <div class="pp-corpo">
+            <h3>Leia com o Cofre para salvar exemplo.com</h3>
+            <div class="qr-bloco" data-rotaciona><div data-qr="31"></div><span class="ciclo" title="QR novo a cada 5 s" aria-hidden="true"><i></i></span><span class="ilustrativo">Ilustrativo</span></div>
+            <div class="contagem" data-contagem="120">
+              <div class="linha"><span class="espera"><span class="orb" data-variant="background" data-size="sm"></span>Esperando a leitura</span><span class="tempo" aria-live="off">2:00</span></div>
+              <div class="trilho" aria-hidden="true"><i></i></div>
+            </div>
+            <p>O computador envia só o endereço do site. Usuário e senha você digita no celular.</p>
+          </div>
+          <div class="pp-acoes"><button class="btn fantasma bloco sm" type="button">Cancelar</button></div>
+        </div>
+        <div class="legenda"><span>Adicionar ao cofre</span><span class="mono">proposta, sem issue</span></div>
+      </div>
+
+      <!-- salvo no cofre -->
+      <div class="peca">
+        <div class="popup">
+          <div class="pp-topo"><span class="tile sm" aria-hidden="true">C</span><span class="nome">Cofre</span><span class="site">exemplo.com</span><button class="icone-btn" type="button" aria-label="Configurações"><svg class="ic" aria-hidden="true"><use href="icons.svg#gear"/></svg></button></div>
+          <div class="pp-corpo">
+            <span class="estado-ic good"><svg class="ic lg" aria-hidden="true"><use href="icons.svg#check"/></svg></span>
+            <h3>Salvo no cofre</h3>
+            <p>A credencial de <span class="mono">exemplo.com</span> ficou no celular. Nada foi guardado neste computador.</p>
+          </div>
+          <div class="pp-acoes"><button class="btn secundario bloco" type="button">Fechar</button></div>
+        </div>
+        <div class="legenda"><span>Salvo no cofre</span><span class="mono">proposta, sem issue</span></div>
       </div>
     </div>
   </section>
 
   <!-- ===================== CONFIRMAÇÃO NO CELULAR ===================== -->
-  <section class="secao" id="confirmacao" aria-labelledby="h-confirmacao">
-    <header>
-      <h2 id="h-confirmacao">Confirmação no celular</h2>
-      <p>O celular mostra para onde o login vai antes de enviar qualquer coisa. O endereço aparece inteiro, com o domínio registrável destacado. Imitações visuais e caracteres trocados são sinalizados em vermelho, com ícone e texto.</p>
-    </header>
+  <section class="grupo" id="confirmacao" aria-labelledby="h-confirmacao">
+    <h2 class="grupo-t" id="h-confirmacao">Confirmação no celular</h2>
 
     <div class="vitrine">
+      <!-- escolher conta -->
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="icons.svg#arrow-left"/></svg>Voltar</button><span class="titulo">Pedido de login</span></div>
+            <div class="corpo" aria-hidden="true">
+              <div class="pedido-topo">
+                <h3>Entrar em exemplo.com?</h3>
+                <p class="origem">https://contas.<b>exemplo.com</b>/entrar</p>
+              </div>
+              <span class="pill good" style="justify-self:start"><svg class="ic" aria-hidden="true"><use href="icons.svg#link"/></svg>Computador vinculado</span>
+            </div>
+            <div class="veu" aria-hidden="true"></div>
+            <div class="folha-fixa" role="dialog" aria-labelledby="escolha-t">
+              <div class="alca" aria-hidden="true"></div>
+              <h3 id="escolha-t">Qual conta usar?</h3>
+              <p>3 contas salvas para <span class="mono">contas.exemplo.com</span>. Depois você confirma com a biometria.</p>
+              <div class="lista">
+                  <button class="item item-escolha" type="button">
+                    <span class="av"><svg class="ic" aria-hidden="true"><use href="icons.svg#globe"/></svg></span>
+                    <span class="item-txt"><span class="nome">Pessoal</span><span class="sub">ana@exemplo.com</span></span>
+                    <svg class="ic seta" aria-hidden="true"><use href="icons.svg#arrow-left"/></svg>
+                  </button>
+                  <button class="item item-escolha" type="button">
+                    <span class="av"><svg class="ic" aria-hidden="true"><use href="icons.svg#globe"/></svg></span>
+                    <span class="item-txt"><span class="nome">Trabalho</span><span class="sub">ana.trabalho@exemplo.com</span></span>
+                    <svg class="ic seta" aria-hidden="true"><use href="icons.svg#arrow-left"/></svg>
+                  </button>
+                  <button class="item item-escolha" type="button">
+                    <span class="av"><svg class="ic" aria-hidden="true"><use href="icons.svg#globe"/></svg></span>
+                    <span class="item-txt"><span class="nome">Suporte</span><span class="sub">suporte@exemplo.com</span></span>
+                    <svg class="ic seta" aria-hidden="true"><use href="icons.svg#arrow-left"/></svg>
+                  </button>
+              </div>
+              <button class="btn fantasma bloco" type="button">Recusar pedido</button>
+            </div>
+          </div>
+        </div>
+        <div class="legenda"><span>Escolher conta</span><span class="mono">LOGIN.md</span></div>
+      </div>
+
+      <!-- escolher conta avulso -->
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="icons.svg#arrow-left"/></svg>Voltar</button><span class="titulo">Pedido de login avulso</span></div>
+            <div class="corpo" aria-hidden="true">
+              <div class="pedido-topo">
+                <h3>Entrar em exemplo.com?</h3>
+                <p class="origem">https://contas.<b>exemplo.com</b>/entrar</p>
+              </div>
+              <span class="pill info" style="justify-self:start"><svg class="ic" aria-hidden="true"><use href="icons.svg#link-break"/></svg>Login único, sem vínculo</span>
+            </div>
+            <div class="veu" aria-hidden="true"></div>
+            <div class="folha-fixa" role="dialog" aria-labelledby="escolha-t-av">
+              <div class="alca" aria-hidden="true"></div>
+              <h3 id="escolha-t-av">Qual conta usar?</h3>
+              <p>3 contas salvas para <span class="mono">contas.exemplo.com</span>. Depois você confirma com a biometria.</p>
+              <div class="lista">
+                  <button class="item item-escolha" type="button">
+                    <span class="av"><svg class="ic" aria-hidden="true"><use href="icons.svg#globe"/></svg></span>
+                    <span class="item-txt"><span class="nome">Pessoal</span><span class="sub">ana@exemplo.com</span></span>
+                    <svg class="ic seta" aria-hidden="true"><use href="icons.svg#arrow-left"/></svg>
+                  </button>
+                  <button class="item item-escolha" type="button">
+                    <span class="av"><svg class="ic" aria-hidden="true"><use href="icons.svg#globe"/></svg></span>
+                    <span class="item-txt"><span class="nome">Trabalho</span><span class="sub">ana.trabalho@exemplo.com</span></span>
+                    <svg class="ic seta" aria-hidden="true"><use href="icons.svg#arrow-left"/></svg>
+                  </button>
+                  <button class="item item-escolha" type="button">
+                    <span class="av"><svg class="ic" aria-hidden="true"><use href="icons.svg#globe"/></svg></span>
+                    <span class="item-txt"><span class="nome">Suporte</span><span class="sub">suporte@exemplo.com</span></span>
+                    <svg class="ic seta" aria-hidden="true"><use href="icons.svg#arrow-left"/></svg>
+                  </button>
+              </div>
+              <button class="btn fantasma bloco" type="button">Recusar pedido</button>
+            </div>
+          </div>
+        </div>
+        <div class="legenda"><span>Escolher conta (avulso)</span><span class="mono">LOGIN.md</span></div>
+      </div>
+
       <!-- vinculado -->
       <div class="peca">
         <div class="phone">
@@ -358,7 +477,6 @@
               <dl class="dados">
                 <div><dt>Conta</dt><dd>ana@exemplo.com</dd></div>
                 <div><dt>Computador</dt><dd>Notebook de casa · Chrome</dd></div>
-                <div><dt>Campos</dt><dd>E-mail e senha</dd></div>
                 <div><dt>Expira em</dt><dd class="mono" data-expira="92">1:32</dd></div>
               </dl>
               <span class="pill good" style="justify-self:start"><svg class="ic" aria-hidden="true"><use href="icons.svg#link"/></svg>Computador vinculado</span>
@@ -369,7 +487,7 @@
             </div>
           </div>
         </div>
-        <div class="legenda"><span>Vinculado</span><span class="mono">issue #44</span></div>
+        <div class="legenda"><span>Vinculado</span><span class="mono">#44</span></div>
       </div>
 
       <!-- avulso -->
@@ -390,7 +508,6 @@
               <dl class="dados">
                 <div><dt>Conta</dt><dd>ana@exemplo.com</dd></div>
                 <div><dt>Computador</dt><dd>Sem vínculo · Chrome no Windows</dd></div>
-                <div><dt>Campos</dt><dd>E-mail e senha</dd></div>
                 <div><dt>Expira em</dt><dd class="mono" data-expira="74">1:14</dd></div>
               </dl>
             </div>
@@ -400,7 +517,7 @@
             </div>
           </div>
         </div>
-        <div class="legenda"><span>Avulso com código</span><span class="mono">issue #42</span></div>
+        <div class="legenda"><span>Avulso com código</span><span class="mono">#42</span></div>
       </div>
 
       <!-- suspeito -->
@@ -429,17 +546,52 @@
             </div>
           </div>
         </div>
-        <div class="legenda"><span>Domínio suspeito</span><span class="mono">imitação</span></div>
+        <div class="legenda"><span>Domínio suspeito</span><span class="mono">#40</span></div>
+      </div>
+
+      <!-- nova credencial pelo navegador -->
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button"><svg class="ic" aria-hidden="true"><use href="icons.svg#arrow-left"/></svg>Voltar</button><span class="titulo">Nova credencial</span></div>
+            <div class="corpo">
+              <div class="campo">
+                <span class="rotulo" id="nc-site-r">Site</span>
+                <div class="origem-travada" role="group" aria-labelledby="nc-site-r">
+                  <p class="origem">https://contas.<b>exemplo.com</b></p>
+                  <svg class="ic sm" aria-hidden="true"><use href="icons.svg#lock"/></svg>
+                </div>
+                <span class="dica">Veio do navegador. Não dá para editar.</span>
+              </div>
+              <div class="campo">
+                <label for="nc-nome">Nome</label>
+                <input class="entrada" id="nc-nome" value="exemplo.com" />
+              </div>
+              <div class="campo">
+                <label for="nc-user">Usuário ou e-mail</label>
+                <input class="entrada" id="nc-user" value="ana@exemplo.com" autocomplete="off" />
+              </div>
+              <div class="campo">
+                <label for="nc-senha">Senha</label>
+                <div class="senha-linha">
+                  <input class="entrada" id="nc-senha" type="password" value="pomar-azul-ficticio" autocomplete="off" />
+                  <button class="btn secundario" type="button"><svg class="ic" aria-hidden="true"><use href="icons.svg#arrows-clockwise"/></svg>Gerar</button>
+                </div>
+                <span class="dica">A senha fica só no celular. O navegador não recebe nada.</span>
+              </div>
+            </div>
+            <div class="rodape"><button class="btn primario bloco" type="button">Salvar</button></div>
+          </div>
+        </div>
+        <div class="legenda"><span>Nova credencial pelo navegador</span><span class="mono">proposta, sem issue</span></div>
       </div>
     </div>
   </section>
 
   <!-- ===================== TELAS DO APP ===================== -->
-  <section class="secao" id="telas" aria-labelledby="h-telas">
-    <header>
-      <h2 id="h-telas">Telas do app</h2>
-      <p>Desbloqueio, lista de credenciais com o segredo escondido e o estado vazio.</p>
-    </header>
+  <section class="grupo" id="telas" aria-labelledby="h-telas">
+    <h2 class="grupo-t" id="h-telas">Telas do app</h2>
     <div class="vitrine">
       <!-- desbloqueio -->
       <div class="peca">
@@ -457,7 +609,7 @@
             </div>
           </div>
         </div>
-        <div class="legenda"><span>Desbloqueio</span><span class="mono">orbe lg idle</span></div>
+        <div class="legenda"><span>Desbloqueio</span><span class="mono">#23</span></div>
       </div>
 
       <!-- lista -->
@@ -499,7 +651,7 @@
             </div>
           </div>
         </div>
-        <div class="legenda"><span>Lista de credenciais</span><span class="mono">segredo oculto</span></div>
+        <div class="legenda"><span>Lista de credenciais</span><span class="mono">#36</span></div>
       </div>
 
       <!-- vazio -->
@@ -517,10 +669,12 @@
             </div>
           </div>
         </div>
-        <div class="legenda"><span>Estado vazio</span><span class="mono">onboarding</span></div>
+        <div class="legenda"><span>Estado vazio</span><span class="mono">#36</span></div>
       </div>
     </div>
   </section>
+
+  </div>
 
   <!-- ===================== FUNDAMENTOS ===================== -->
   <section class="secao" id="fundamentos" aria-labelledby="h-fundamentos">

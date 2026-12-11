@@ -195,7 +195,7 @@ main {
   padding-bottom: var(--area-gap);
 }
 .abertura h1 {
-  font: 300 clamp(36px, 6vw, 64px) / 1.04 var(--font-sans);
+  font: 300 clamp(30px, 4vw, 44px) / 1.06 var(--font-sans);
   letter-spacing: -0.035em;
   max-width: 14ch;
   text-wrap: balance;
@@ -1394,7 +1394,7 @@ footer.fim {
 .com-foto > .orb {
   display: none;
 }
-/* vazio-cofre.webp tem fundo #050506 opaco: só no tema escuro, fundido à superfície */
+/* vazio-cofre.webp tem fundo escuro opaco (próximo de var(--bg)): só no tema escuro, fundido à superfície */
 .foto-vazio { mix-blend-mode: lighten; }
 /* o domínio registrável nunca quebra no meio; a quebra fica antes ou depois dele */
 .origem b { white-space: nowrap; }
@@ -1404,3 +1404,167 @@ footer.fim {
 /* âncoras não ficam sob o topo fixo */
 section[id] { scroll-margin-top: 64px; }
 @media (min-width: 840px) { section[id] { scroll-margin-top: 16px; } }
+
+/* ---------- prancheta: todas as telas lado a lado ----------
+   Telas reduzidas com zoom (o layout encolhe junto, sem sobra de espaço).
+   O botão "Tamanho real" tira a redução. */
+.prancheta {
+  --larg: min(100vw - 2 * var(--gutter), var(--content-max) * 4 / 3);
+  width: var(--larg);
+  margin-left: calc(50% - var(--larg) / 2);
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-4);
+}
+.prancheta-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.prancheta-barra p {
+  font-size: 14px;
+}
+#btn-escala {
+  min-height: 44px;
+}
+.grupo {
+  margin-top: var(--section-gap);
+}
+.grupo-t {
+  font: 500 15px/1.3 var(--font-sans);
+  color: var(--text-2);
+  margin-bottom: var(--space-4);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--border);
+}
+.prancheta .vitrine {
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+  row-gap: var(--space-8);
+}
+.prancheta:not(.real) .phone {
+  width: 390px;
+  zoom: 0.6;
+}
+.prancheta:not(.real) .popup {
+  width: 360px;
+  zoom: 0.6;
+}
+.prancheta:not(.real) .peca > .legenda {
+  max-width: 240px;
+  font-size: 14px;
+}
+.prancheta.real .vitrine {
+  grid-template-columns: repeat(auto-fill, minmax(min(390px, 100%), 1fr));
+}
+.prancheta ~ .secao {
+  margin-top: calc(var(--area-gap) * 2);
+}
+
+/* ---------- ciclo de 5 s do QR da extensão ---------- */
+.ciclo {
+  display: block;
+  width: 48px;
+  height: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--border);
+  overflow: hidden;
+}
+.ciclo i {
+  display: block;
+  height: 100%;
+  background: var(--text-2);
+  transform-origin: left;
+  animation: ciclo-qr 5s linear infinite;
+}
+@keyframes ciclo-qr {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+/* sem animação contínua: a barra fica parada e só o QR troca */
+@media (prefers-reduced-motion: reduce) {
+  .ciclo i { animation: none !important; transform: none; }
+}
+
+/* ---------- escolher conta (folha dentro do aparelho) ---------- */
+.veu {
+  position: absolute;
+  inset: 0;
+  background: var(--scrim);
+}
+.folha-fixa {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  gap: var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-bottom: 0;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  background: var(--surface);
+  padding: var(--space-3) var(--space-4) var(--space-6);
+  box-shadow: var(--shadow-float);
+}
+.folha-fixa .alca {
+  margin-bottom: 0;
+}
+.folha-fixa h3 {
+  font: 500 18px/1.3 var(--font-sans);
+}
+.folha-fixa p {
+  color: var(--text-2);
+  font-size: 14px;
+}
+.item-escolha {
+  width: 100%;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.item-escolha:hover {
+  background: var(--surface-2);
+}
+.item-escolha:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.item-txt {
+  display: grid;
+  min-width: 0;
+}
+.item-escolha .seta {
+  color: var(--text-3);
+  transform: scaleX(-1);
+  margin-right: var(--space-2);
+}
+
+/* ---------- adicionar ao cofre ---------- */
+.pp-seg {
+  margin: var(--space-3) var(--space-4) 0;
+}
+.pp-seg button {
+  min-height: 44px;
+}
+.campo .rotulo {
+  font-size: 14px;
+  font-weight: 500;
+}
+.origem-travada {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text-2);
+}
+.senha-linha {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2);
+}

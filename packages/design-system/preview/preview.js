@@ -22,6 +22,14 @@
   });
   aplicarRotuloTema();
 
+  /* ---------- escala da prancheta (reduzida / tamanho real) ---------- */
+  var botaoEscala = document.getElementById("btn-escala");
+  botaoEscala.addEventListener("click", function () {
+    var real = document.getElementById("prancheta").classList.toggle("real");
+    botaoEscala.setAttribute("aria-pressed", String(real));
+    botaoEscala.textContent = real ? "Reduzir" : "Tamanho real";
+  });
+
   /* ---------- modo do leitor (vinculado / avulso) ---------- */
   document.querySelectorAll(".leitor").forEach(function (tela) {
     tela.querySelectorAll(".seg button").forEach(function (b) {
@@ -30,6 +38,15 @@
         tela.querySelectorAll(".seg button").forEach(function (o) {
           o.setAttribute("aria-pressed", String(o === b));
         });
+      });
+    });
+  });
+
+  /* ---------- ação do popup (entrar / adicionar): só marca o botão ---------- */
+  document.querySelectorAll(".pp-seg").forEach(function (seg) {
+    seg.querySelectorAll("button").forEach(function (b) {
+      b.addEventListener("click", function () {
+        seg.querySelectorAll("button").forEach(function (o) { o.setAttribute("aria-pressed", String(o === b)); });
       });
     });
   });
@@ -79,6 +96,19 @@
   document.querySelectorAll("[data-qr]").forEach(function (el) {
     el.innerHTML = desenharQr(Number(el.dataset.qr) || 1);
     if (el.closest(".nb-popup")) el.querySelector("svg").setAttribute("aria-hidden", "true");
+  });
+
+  /* ---------- QR da extensão: semente nova a cada 5 s ----------
+     A sessão (contagem de 2:00) segue; só o desenho troca. O código de
+     confirmação do avulso não muda depois de lido. */
+  document.querySelectorAll("[data-rotaciona]").forEach(function (bloco) {
+    var alvo = bloco.querySelector("[data-qr]"), semente = Number(alvo.dataset.qr) || 1;
+    var ciclo = bloco.querySelector(".ciclo i");
+    setInterval(function () {
+      semente += 1;
+      alvo.innerHTML = desenharQr(semente);
+      if (ciclo) { ciclo.style.animation = "none"; void ciclo.offsetWidth; ciclo.style.animation = ""; }
+    }, 5000);
   });
 
   /* ---------- contagem do QR vinculado (demonstração, recomeça) ---------- */
