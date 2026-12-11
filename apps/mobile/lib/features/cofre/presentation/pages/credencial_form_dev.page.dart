@@ -8,6 +8,8 @@ import '../../../../core/design_system/cofre.theme.dart';
 import '../../../../core/design_system/componentes.widget.dart';
 import '../../../../core/design_system/icones.theme.dart';
 import '../../../../core/design_system/orbe.widget.dart';
+import '../../../../core/cryptography/fonte_aleatoria.util.dart';
+import '../../../../core/cryptography/gerador_senha.util.dart';
 import '../../../../core/cryptography/valor_secreto.util.dart';
 import '../../../../core/state/base.state.dart';
 import '../../../credenciais/domain/entities/campo_credencial.entity.dart';
@@ -33,6 +35,8 @@ class _CredencialFormDevPageState extends State<CredencialFormDevPage> {
   final _origem = TextEditingController(text: 'https://exemplo.test');
   final _usuario = TextEditingController();
   final _senha = TextEditingController();
+  final _gerador = GeradorSenha(FonteAleatoriaSegura());
+  bool _mostrarSenha = false;
   List<CampoCredencial> _outros = const [];
   String? _idUsuario;
   String? _idSenha;
@@ -161,16 +165,37 @@ class _CredencialFormDevPageState extends State<CredencialFormDevPage> {
                                 autocorrect: false,
                                 decoration: const InputDecoration(labelText: 'Usuário ou e-mail'),
                               ),
-                              TextField(
-                                key: const Key('campo-senha'),
-                                controller: _senha,
-                                obscureText: true,
-                                autocorrect: false,
-                                enableSuggestions: false,
-                                decoration: InputDecoration(
-                                  labelText: 'Senha',
-                                  helperText: 'A senha fica só no celular.',
-                                ),
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                spacing: context.medidas.titulo,
+                                children: [
+                                  Expanded(
+                                    child: TextField(
+                                      key: const Key('campo-senha'),
+                                      controller: _senha,
+                                      obscureText: !_mostrarSenha,
+                                      autocorrect: false,
+                                      enableSuggestions: false,
+                                      decoration: InputDecoration(
+                                        labelText: 'Senha',
+                                        helperText: 'A senha fica só no celular.',
+                                        suffixIcon: IconButton(
+                                          key: const Key('botao-mostrar-senha'),
+                                          tooltip: _mostrarSenha ? 'Ocultar senha' : 'Mostrar senha',
+                                          icon: Icon(_mostrarSenha ? IconesCofre.eyeSlash : IconesCofre.eye),
+                                          onPressed: () => setState(() => _mostrarSenha = !_mostrarSenha),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  OutlinedButton.icon(
+                                    key: const Key('botao-gerar-senha'),
+                                    style: OutlinedButton.styleFrom(minimumSize: const Size(0, 56)),
+                                    onPressed: () => _senha.text = _gerador.gerar(),
+                                    icon: const Icon(IconesCofre.arrowsClockwise),
+                                    label: const Text('Gerar'),
+                                  ),
+                                ],
                               ),
                             ],
                           ),

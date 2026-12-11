@@ -8,10 +8,12 @@ abstract final class IconesCofre {
   static const _familia = 'Phosphor';
 
   static const arrowLeft = IconData(0xe058, fontFamily: _familia, matchTextDirection: true);
+  static const arrowsClockwise = IconData(0xe094, fontFamily: _familia);
   static const cameraSlash = IconData(0xe110, fontFamily: _familia);
   static const checkCircle = IconData(0xe184, fontFamily: _familia);
   static const copy = IconData(0xe1ca, fontFamily: _familia);
   static const eye = IconData(0xe220, fontFamily: _familia);
+  static const eyeSlash = IconData(0xe224, fontFamily: _familia);
   static const fingerprint = IconData(0xe23e, fontFamily: _familia);
   static const globe = IconData(0xe288, fontFamily: _familia);
   static const key = IconData(0xe2d6, fontFamily: _familia);

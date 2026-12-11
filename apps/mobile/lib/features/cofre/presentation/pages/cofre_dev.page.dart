@@ -83,49 +83,114 @@ class CofreDevPage extends StatelessWidget {
                 label: const Text('Adicionar credencial'),
               ),
             ),
-            EstadoSucesso(:final dados) => ListView(
-              padding: EdgeInsets.only(
-                top: context.medidas.titulo,
-                bottom: context.medidas.area * 3,
-              ), // folga para o FAB
-              children: [
-                for (final c in dados)
-                  ListTile(
-                    key: Key('credencial-${c.id}'),
-                    minTileHeight: 60,
-                    leading: Container(
-                      width: 36,
-                      height: 36,
-                      decoration: context.decoracaoRebaixada.copyWith(
-                        borderRadius: BorderRadius.circular(context.medidas.raioPequeno),
-                      ),
-                      child: const Icon(IconesCofre.globe, size: 18),
-                    ),
-                    title: Text(
-                      c.nome,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.textos.bodyMedium?.copyWith(fontWeight: FontWeight.w500),
-                    ),
-                    subtitle: Text(
-                      c.origensPermitidas.join(', '),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.textos.bodySmall,
-                    ),
-                    onTap: () => _abrir(context, c.id),
-                    trailing: IconButton(
-                      key: Key('excluir-${c.id}'),
-                      tooltip: 'Excluir',
-                      icon: const Icon(IconesCofre.trash),
-                      onPressed: () => context.read<ExcluirCredencialCubit>().excluir(c.id),
-                    ),
-                  ),
-              ],
-            ),
+            EstadoSucesso(:final dados) => _ListaCredenciais(dados: dados, abrir: (id) => _abrir(context, id)),
           },
         ),
       ),
+    );
+  }
+}
+
+/// Lista com busca local por nome ou site; o filtro fica no widget porque só mexe em metadados.
+class _ListaCredenciais extends StatefulWidget {
+  const _ListaCredenciais({required this.dados, required this.abrir});
+
+  final List<ResumoCredencial> dados;
+  final void Function(String id) abrir;
+
+  @override
+  State<_ListaCredenciais> createState() => _ListaCredenciaisState();
+}
+
+class _ListaCredenciaisState extends State<_ListaCredenciais> {
+  final _busca = TextEditingController();
+  String _termo = '';
+
+  @override
+  void dispose() {
+    _busca.dispose();
+    super.dispose();
+  }
+
+  bool _combina(ResumoCredencial c) =>
+      _termo.isEmpty ||
+      c.nome.toLowerCase().contains(_termo) ||
+      c.origensPermitidas.any((o) => o.toLowerCase().contains(_termo));
+
+  @override
+  Widget build(BuildContext context) {
+    final visiveis = widget.dados.where(_combina).toList();
+    return ListView(
+      padding: EdgeInsets.only(top: context.medidas.titulo, bottom: context.medidas.area * 3), // folga para o FAB
+      children: [
+        Padding(
+          padding: EdgeInsets.fromLTRB(context.medidas.margem, 0, context.medidas.margem, context.medidas.titulo),
+          child: TextField(
+            key: const Key('campo-busca'),
+            controller: _busca,
+            autocorrect: false,
+            textInputAction: TextInputAction.search,
+            onChanged: (t) => setState(() => _termo = t.trim().toLowerCase()),
+            decoration: InputDecoration(
+              hintText: 'Buscar por site ou conta',
+              prefixIcon: const Icon(IconesCofre.magnifyingGlass),
+              suffixIcon: _termo.isEmpty
+                  ? null
+                  : IconButton(
+                      key: const Key('limpar-busca'),
+                      tooltip: 'Limpar busca',
+                      icon: const Icon(IconesCofre.x),
+                      onPressed: () => setState(() {
+                        _busca.clear();
+                        _termo = '';
+                      }),
+                    ),
+            ),
+          ),
+        ),
+        if (visiveis.isEmpty)
+          Padding(
+            padding: EdgeInsets.all(context.medidas.area),
+            child: Text(
+              'Nada encontrado para "${_busca.text.trim()}".',
+              key: const Key('busca-vazia'),
+              textAlign: TextAlign.center,
+              style: context.textos.bodyMedium,
+            ),
+          ),
+        for (final c in visiveis)
+          ListTile(
+            key: Key('credencial-${c.id}'),
+            minTileHeight: 60,
+            leading: Container(
+              width: 36,
+              height: 36,
+              decoration: context.decoracaoRebaixada.copyWith(
+                borderRadius: BorderRadius.circular(context.medidas.raioPequeno),
+              ),
+              child: const Icon(IconesCofre.globe, size: 18),
+            ),
+            title: Text(
+              c.nome,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.textos.bodyMedium?.copyWith(fontWeight: FontWeight.w500),
+            ),
+            subtitle: Text(
+              c.origensPermitidas.join(', '),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.textos.bodySmall,
+            ),
+            onTap: () => widget.abrir(c.id),
+            trailing: IconButton(
+              key: Key('excluir-${c.id}'),
+              tooltip: 'Excluir',
+              icon: const Icon(IconesCofre.trash),
+              onPressed: () => context.read<ExcluirCredencialCubit>().excluir(c.id),
+            ),
+          ),
+      ],
     );
   }
 }
