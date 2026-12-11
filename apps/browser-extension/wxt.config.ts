@@ -5,6 +5,8 @@ export default defineConfig({
   manifest: {
     name: "Cofre",
     description: "Preenche senhas guardadas no seu celular.",
+    // Sem <all_urls> nem host_permissions: o acesso à aba vem do clique do usuário (activeTab) e cai ao navegar.
+    permissions: ["activeTab", "scripting"],
   },
   vite: () => ({ envDir: "../.." }),
 });

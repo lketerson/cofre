@@ -15,3 +15,17 @@ body {
   text-transform: uppercase;
   color: var(--text-3);
 }
+canvas {
+  display: block;
+  width: 320px;
+  height: 320px;
+  margin: 8px auto;
+  image-rendering: pixelated;
+}
+.codigo {
+  font:
+    600 32px ui-monospace,
+    monospace;
+  letter-spacing: 0.2em;
+  text-align: center;
+}
