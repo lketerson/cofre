@@ -40,6 +40,12 @@ class CofreDevPage extends StatelessWidget {
               onPressed: () => roteador.empilhar<void>(const RotaLeitorQr()),
             ),
             IconButton(
+              key: const Key('botao-pareamento'),
+              tooltip: 'Parear / login',
+              icon: const Icon(Icons.link),
+              onPressed: () => roteador.empilhar<void>(const RotaPareamento()),
+            ),
+            IconButton(
               key: const Key('botao-bloquear'),
               tooltip: 'Bloquear',
               icon: const Icon(Icons.lock),
