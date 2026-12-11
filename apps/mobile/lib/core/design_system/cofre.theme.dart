@@ -156,7 +156,7 @@ abstract final class TemaCofre {
     final textos = _textos(ThemeData(brightness: brilho).textTheme, cores);
     final raioMedio = BorderRadius.circular(medidas.raioMedio);
     final raioPequeno = BorderRadius.circular(medidas.raioPequeno);
-    final alturaBotao = const Size.fromHeight(48); // alvo de toque ≥ 44 px
+    const alturaBotao = Size(64, 48); // alvo de toque ≥ 44 px; largura mínima, não infinita
     final formaBotao = RoundedRectangleBorder(borderRadius: raioMedio);
     final paddingBotao = EdgeInsets.symmetric(horizontal: medidas.margem, vertical: medidas.lista);
     final rotuloBotao = textos.labelLarge?.copyWith(fontWeight: FontWeight.w600);

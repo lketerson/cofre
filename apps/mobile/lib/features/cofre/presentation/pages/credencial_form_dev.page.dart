@@ -124,26 +124,31 @@ class _CredencialFormDevPageState extends State<CredencialFormDevPage> {
               : ListView(
                   padding: EdgeInsets.all(context.medidas.margem),
                   children: [
-                    TextField(
-                      key: const Key('campo-nome'),
-                      controller: _nome,
-                      decoration: const InputDecoration(labelText: 'Nome'),
-                    ),
-                    TextField(
-                      key: const Key('campo-origem'),
-                      controller: _origem,
-                      decoration: const InputDecoration(labelText: 'Origem (https, separe por vírgula)'),
-                    ),
-                    TextField(
-                      key: const Key('campo-usuario'),
-                      controller: _usuario,
-                      decoration: const InputDecoration(labelText: 'Usuário'),
-                    ),
-                    TextField(
-                      key: const Key('campo-senha'),
-                      controller: _senha,
-                      obscureText: true,
-                      decoration: const InputDecoration(labelText: 'Senha'),
+                    Column(
+                      spacing: context.medidas.lista,
+                      children: [
+                        TextField(
+                          key: const Key('campo-nome'),
+                          controller: _nome,
+                          decoration: const InputDecoration(labelText: 'Nome'),
+                        ),
+                        TextField(
+                          key: const Key('campo-origem'),
+                          controller: _origem,
+                          decoration: const InputDecoration(labelText: 'Origem (https, separe por vírgula)'),
+                        ),
+                        TextField(
+                          key: const Key('campo-usuario'),
+                          controller: _usuario,
+                          decoration: const InputDecoration(labelText: 'Usuário'),
+                        ),
+                        TextField(
+                          key: const Key('campo-senha'),
+                          controller: _senha,
+                          obscureText: true,
+                          decoration: const InputDecoration(labelText: 'Senha'),
+                        ),
+                      ],
                     ),
                     if (estado is EstadoErro<String>)
                       Padding(
