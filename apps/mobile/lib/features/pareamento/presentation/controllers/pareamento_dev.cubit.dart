@@ -314,16 +314,12 @@ class PareamentoDevCubit extends Cubit<EstadoPareamentoDev> {
     emit(const EstadoPareamentoDev(fase: FasePareamentoDev.encerrado, aviso: 'Pareamento cancelado.'));
   }
 
-  /// Volta a ler QR depois de um fim de fluxo. Reinicia a câmera: o sistema pode tê-la soltado
-  /// enquanto a prévia estava fora da tela (biometria, outro app) e o controlador não percebe (#44).
+  /// Volta a ler QR depois de um fim de fluxo. A prévia religa a câmera ao voltar à tela (adapter);
+  /// aqui só se tenta de novo quando ela tinha falhado.
   Future<void> recomecar() async {
-    emit(EstadoPareamentoDev(cameraFalhou: state.cameraFalhou));
-    try {
-      await _leitor.parar();
-    } on Object {
-      // já parada
-    }
-    await iniciar();
+    final falhou = state.cameraFalhou;
+    emit(const EstadoPareamentoDev());
+    if (falhou) await iniciar();
   }
 
   /// Valores só existem aqui, dentro da chamada; vão direto ao serviço e não entram em estado nem log.

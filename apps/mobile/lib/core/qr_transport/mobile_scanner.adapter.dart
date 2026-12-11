@@ -25,8 +25,44 @@ final class MobileScannerAdapter implements LeitorQrInterface {
   Future<void> parar() => _controlador.stop();
 
   @override
-  Widget construirPrevisao() => MobileScanner(
-    controller: _controlador,
+  Widget construirPrevisao() => _Previsao(_controlador);
+
+  @override
+  Future<void> liberar() => _controlador.dispose();
+}
+
+/// Prévia que religa a câmera quando volta à tela com o controlador já ligado (#44). Ao montar, o
+/// MobileScanner em debug força a parada nativa sem avisar o controlador, e o sistema pode soltar a
+/// câmera enquanto a prévia está fora (biometria); nos dois casos `start()` acharia que já está ligada.
+final class _Previsao extends StatefulWidget {
+  const _Previsao(this.controlador);
+
+  final MobileScannerController controlador;
+
+  @override
+  State<_Previsao> createState() => _PrevisaoState();
+}
+
+final class _PrevisaoState extends State<_Previsao> {
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.controlador.value.isRunning) return;
+    // depois do quadro: a parada forçada do MobileScanner já foi enviada e vem antes desta religação
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      try {
+        await widget.controlador.stop();
+        await widget.controlador.start();
+      } on Object {
+        // a falha aparece no errorBuilder
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => MobileScanner(
+    controller: widget.controlador,
     // a mensagem padrão do pacote é em inglês e cita o código de erro (#44)
     errorBuilder: (context, erro) => Center(
       child: Padding(
@@ -37,11 +73,9 @@ final class MobileScannerAdapter implements LeitorQrInterface {
               : 'Câmera indisponível.',
           key: const Key('texto-camera-indisponivel'),
           textAlign: TextAlign.center,
+          style: context.textos.bodyMedium,
         ),
       ),
     ),
   );
-
-  @override
-  Future<void> liberar() => _controlador.dispose();
 }

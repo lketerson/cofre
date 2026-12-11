@@ -41,10 +41,18 @@ final class _Leitor implements LeitorQrInterface {
   final controle = StreamController<String>.broadcast();
   bool parado = false;
   int inicios = 0;
+  int falhasAoIniciar = 0;
   @override
   Stream<String> get leituras => controle.stream;
   @override
-  Future<void> iniciar() async => inicios++;
+  Future<void> iniciar() async {
+    inicios++;
+    if (falhasAoIniciar > 0) {
+      falhasAoIniciar--;
+      throw StateError('câmera');
+    }
+  }
+
   @override
   Future<void> parar() async => parado = true;
   @override
@@ -403,11 +411,17 @@ void main() {
     cubit.recusarLogin();
     expect(cubit.state.fase, FasePareamentoDev.encerrado);
     expect(relay.chamadas, 0);
-    final antes = leitor.inicios;
     await cubit.recomecar();
     expect(cubit.state.fase, FasePareamentoDev.lendo);
-    expect(leitor.parado, isTrue, reason: 'reinicia a câmera: para e liga de novo');
-    expect(leitor.inicios, antes + 1);
+  });
+
+  test('recomeçar depois de a câmera falhar tenta de novo e limpa a falha', () async {
+    leitor.falhasAoIniciar = 1;
+    await cubit.iniciar();
+    expect(cubit.state.cameraFalhou, isTrue);
+    await cubit.recomecar();
+    expect(cubit.state.cameraFalhou, isFalse);
+    expect(leitor.inicios, 2);
   });
 
   group('adicionar site', () {
