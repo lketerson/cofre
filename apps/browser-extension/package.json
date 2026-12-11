@@ -11,15 +11,18 @@
     "zip": "wxt zip --mode prod",
     "postinstall": "wxt prepare",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run --passWithNoTests",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@cofre/design-system": "workspace:*",
-    "convex": "^1.51.1"
+    "@cofre/protocol": "workspace:*",
+    "convex": "^1.51.0"
   },
   "devDependencies": {
     "typescript": "^5",
     "vitest": "^4",
-    "wxt": "^0.21.5"
+    "wxt": "^0.21.5",
+    "@playwright/test": "^1.65.2"
   }
 }

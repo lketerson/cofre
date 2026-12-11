@@ -1,0 +1,273 @@
+import {
+  assinarLoginRequest,
+  codificarBase64Url,
+  codigoPareamento,
+  decodificarBase64Url,
+  infoLogin,
+  infoPareamento,
+  lerLoginResponse,
+  lerPairingResponse,
+  montarLoginRequest,
+  montarPairingRequest,
+  qrLogin,
+  qrPareamento,
+  sha256,
+  type ServicoCriptografiaInterface,
+} from "@cofre/protocol";
+import { alvoContinuaValido, type AlvoAba, type PortaAbaInterface } from "./alvo";
+import type { ArmazemInterface } from "./armazem.interface";
+import { gravarPareamento, lerPareamento, obterIdentidade } from "./identidade.service";
+import type { RelayInterface } from "./relay.interface";
+
+export type CausaSessao =
+  | "nao_pareado"
+  | "relay"
+  | "sessao_perdida"
+  | "expirado"
+  | "cancelada"
+  | "ja_reivindicada"
+  | "envelope"
+  | "alvo"
+  | "preenchimento";
+
+export class ErroSessao extends Error {
+  constructor(readonly causa: CausaSessao) {
+    super(`sessao: ${causa}`);
+    this.name = "ErroSessao";
+  }
+}
+
+export const PRAZO_SESSAO_MS = 120_000; // igual ao TTL do relay
+
+export interface DependenciasSessao {
+  relay: RelayInterface;
+  cripto: ServicoCriptografiaInterface;
+  armazem: ArmazemInterface;
+  porta: PortaAbaInterface;
+  relayId: string;
+  agora?: () => number;
+  aleatorio?: (n: number) => Uint8Array;
+}
+
+/**
+ * Estado das sessões só em memória: o service worker pode ser suspenso a qualquer momento e leva junto a chave HPKE
+ * efêmera. Uma sessão sem chave não tem como ser aberta; quem chama cancela e cria outra (ADR-028).
+ */
+interface Pendente {
+  sessionId: string;
+  readerToken: string;
+  privada: Uint8Array;
+  hash: Uint8Array;
+  expiraEm: number;
+  aguardando: boolean;
+  desinscrever?: () => void;
+  alvo?: AlvoAba;
+  campos?: string[];
+  pareado?: { deviceId: string };
+}
+
+export class ServicoSessoes {
+  private readonly pendentes = new Map<string, Pendente>();
+  private readonly agora: () => number;
+  private readonly aleatorio: (n: number) => Uint8Array;
+
+  constructor(private readonly d: DependenciasSessao) {
+    this.agora = d.agora ?? Date.now;
+    this.aleatorio = d.aleatorio ?? ((n) => crypto.getRandomValues(new Uint8Array(n)));
+  }
+
+  private token = () => codificarBase64Url(this.aleatorio(32));
+  private async hashToken(t: string) {
+    return Array.from(await sha256(new TextEncoder().encode(t)), (b) => b.toString(16).padStart(2, "0")).join("");
+  }
+
+  private async abrirSessao(sessionId: string, readerToken: string, writerToken: string) {
+    const ok = await this.d.relay.criar(
+      sessionId,
+      await this.hashToken(readerToken),
+      await this.hashToken(writerToken),
+    );
+    if (!ok) throw new ErroSessao("relay");
+  }
+
+  /** Pareamento: devolve o QR para a tela; o código só aparece depois de `aguardarPareamento`. */
+  async iniciarPareamento(): Promise<{ sessionId: string; qr: string }> {
+    const identidade = await obterIdentidade(this.d.armazem);
+    const par = await this.d.cripto.gerarParChaves();
+    const sessionId = codificarBase64Url(this.aleatorio(16));
+    const readerToken = this.token();
+    const writerToken = this.token();
+    const expiraEm = this.agora() + PRAZO_SESSAO_MS;
+    const request = montarPairingRequest({
+      sessionId,
+      relayId: this.d.relayId,
+      extensionPublicKey: codificarBase64Url(par.chavePublica),
+      extensionIdentityKey: identidade.chavePublica,
+      writerToken,
+      expiresAt: expiraEm,
+    });
+    await this.abrirSessao(sessionId, readerToken, writerToken);
+    this.pendentes.set(sessionId, {
+      sessionId,
+      readerToken,
+      privada: par.chavePrivada,
+      hash: await sha256(request),
+      expiraEm,
+      aguardando: false,
+    });
+    return { sessionId, qr: qrPareamento(request) };
+  }
+
+  async aguardarPareamento(sessionId: string): Promise<{ codigo: string; deviceName: string }> {
+    const p = this.obter(sessionId);
+    const texto = await this.esperarEnvelope(p, infoPareamento(sessionId, p.hash));
+    try {
+      const r = lerPairingResponse(texto, { sessionId, hash: p.hash });
+      p.pareado = { deviceId: r.deviceId };
+      p.privada.fill(0); // a chave efêmera já cumpriu o papel
+      const codigo = await codigoPareamento(
+        p.hash,
+        decodificarBase64Url(r.deviceId, 16),
+        decodificarBase64Url(r.nonceMobile, 32),
+      );
+      return { codigo, deviceName: r.deviceName };
+    } catch (e) {
+      this.encerrar(p);
+      throw e;
+    }
+  }
+
+  /** O usuário digitou o código no celular e clicou "o celular confirmou". */
+  async confirmarPareamento(sessionId: string): Promise<void> {
+    const p = this.obter(sessionId);
+    if (!p.pareado) throw new ErroSessao("sessao_perdida");
+    await gravarPareamento(this.d.armazem, p.pareado);
+    this.encerrar(p);
+  }
+
+  rejeitarPareamento(sessionId: string): void {
+    const p = this.pendentes.get(sessionId);
+    if (p) this.encerrar(p);
+  }
+
+  /** Login assinado. `alvo` vem da aba onde o usuário abriu o popup. */
+  async iniciarLogin(alvo: AlvoAba, campos: string[]): Promise<{ sessionId: string; qr: string }> {
+    const pareamento = await lerPareamento(this.d.armazem);
+    if (!pareamento) throw new ErroSessao("nao_pareado");
+    const identidade = await obterIdentidade(this.d.armazem);
+    const par = await this.d.cripto.gerarParChaves();
+    const sessionId = codificarBase64Url(this.aleatorio(16));
+    const readerToken = this.token();
+    const writerToken = this.token();
+    const expiraEm = this.agora() + PRAZO_SESSAO_MS;
+    const request = montarLoginRequest({
+      sessionId,
+      relayId: this.d.relayId,
+      extensionPublicKey: codificarBase64Url(par.chavePublica),
+      writerToken,
+      origin: alvo.origin,
+      requestedFields: campos,
+      expiresAt: expiraEm,
+      deviceId: pareamento.deviceId,
+    });
+    const assinatura = await assinarLoginRequest(identidade.privada, request);
+    await this.abrirSessao(sessionId, readerToken, writerToken);
+    this.pendentes.set(sessionId, {
+      sessionId,
+      readerToken,
+      privada: par.chavePrivada,
+      hash: await sha256(request),
+      expiraEm,
+      aguardando: false,
+      alvo,
+      campos,
+    });
+    return { sessionId, qr: qrLogin(request, assinatura) };
+  }
+
+  /** Resolve depois de preencher; qualquer falha (origem, replay, aba trocada) rejeita e nada é escrito. */
+  async aguardarLogin(sessionId: string): Promise<void> {
+    const p = this.obter(sessionId);
+    const { alvo, campos } = p;
+    if (!alvo || !campos) throw new ErroSessao("sessao_perdida");
+    const texto = await this.esperarEnvelope(p, infoLogin(sessionId, alvo.origin, p.hash));
+    try {
+      const r = lerLoginResponse(texto, { sessionId, hash: p.hash, origin: alvo.origin, requestedFields: campos });
+      if (!(await alvoContinuaValido(this.d.porta, alvo))) throw new ErroSessao("alvo");
+      if (!(await this.d.porta.preencher(alvo, r.fields))) throw new ErroSessao("preenchimento");
+    } finally {
+      this.encerrar(p);
+    }
+  }
+
+  async cancelar(sessionId: string): Promise<void> {
+    const p = this.pendentes.get(sessionId);
+    if (!p) return;
+    await this.d.relay.cancelar(p.sessionId, p.readerToken).catch(() => undefined);
+    this.encerrar(p);
+  }
+
+  /** Chamado no `onSuspend` do worker: cancela o que der; o resto expira no relay em até 2 min. */
+  async cancelarTodas(): Promise<void> {
+    await Promise.all([...this.pendentes.keys()].map((id) => this.cancelar(id)));
+  }
+
+  private obter(sessionId: string): Pendente {
+    const p = this.pendentes.get(sessionId);
+    if (!p) throw new ErroSessao("sessao_perdida");
+    return p;
+  }
+
+  private encerrar(p: Pendente) {
+    p.desinscrever?.();
+    p.privada.fill(0);
+    this.pendentes.delete(p.sessionId);
+  }
+
+  /** Observa a sessão e reivindica o envelope uma única vez; devolve o texto plano aberto com `info`. */
+  private esperarEnvelope(p: Pendente, info: Uint8Array): Promise<Uint8Array> {
+    if (p.aguardando) return Promise.reject(new ErroSessao("ja_reivindicada"));
+    p.aguardando = true;
+    return new Promise((resolve, reject) => {
+      let reivindicou = false;
+      let fim = false;
+      const falhar = (causa: CausaSessao) => {
+        if (fim) return;
+        fim = true;
+        if (causa !== "ja_reivindicada") void this.d.relay.cancelar(p.sessionId, p.readerToken).catch(() => undefined);
+        this.encerrar(p);
+        reject(new ErroSessao(causa));
+      };
+      const reivindicar = async () => {
+        if (this.agora() >= p.expiraEm) return falhar("expirado");
+        const env = await this.d.relay.reivindicar(p.sessionId, p.readerToken).catch(() => null);
+        if (!env) return falhar("ja_reivindicada");
+        try {
+          const texto = await this.d.cripto.abrir(
+            p.privada,
+            {
+              chaveEncapsulada: decodificarBase64Url(env.encapsulatedKey, 32),
+              textoCifrado: decodificarBase64Url(env.ciphertext),
+            },
+            info,
+          );
+          if (fim) return;
+          fim = true;
+          p.desinscrever?.();
+          resolve(texto);
+        } catch {
+          falhar("envelope");
+        }
+      };
+      p.desinscrever = this.d.relay.observar(p.sessionId, p.readerToken, (status) => {
+        if (fim) return;
+        if (status === "authorized") {
+          if (reivindicou) return;
+          reivindicou = true;
+          void reivindicar();
+        } else if (status === "expired") falhar("expirado");
+        else if (status !== "pending" && !reivindicou) falhar("cancelada");
+      });
+    });
+  }
+}
