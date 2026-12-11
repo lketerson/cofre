@@ -1,0 +1,281 @@
+import { writeFileSync } from "node:fs";
+import { beforeAll, describe, expect, it } from "vitest";
+import {
+  assinarLoginRequest,
+  codificarBase64Url,
+  codigoPareamento,
+  ErroProtocolo,
+  infoLogin,
+  infoPareamento,
+  lerLoginRequest,
+  lerLoginResponse,
+  lerPairingRequest,
+  lerPairingResponse,
+  lp,
+  mensagemAssinada,
+  montarLoginRequest,
+  montarLoginResponse,
+  montarPairingRequest,
+  montarPairingResponse,
+  qrLogin,
+  qrPareamento,
+  requestHash,
+} from "../src";
+import vetores from "../vetores/pareamento-login.json";
+
+const hex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+const bytes = (h: string) => Uint8Array.from(h.match(/../g) ?? [], (b) => parseInt(b, 16));
+const b64 = (h: string) => codificarBase64Url(bytes(h));
+const txt = (b: Uint8Array) => new TextDecoder().decode(b);
+const enc = (s: string) => new TextEncoder().encode(s);
+
+// Entradas fixas de teste, nada real (semente Ed25519 literal).
+const SEMENTE = "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f";
+const PKCS8 = "302e020100300506032b657004220420";
+const ENTRADA = {
+  sementeIdentidade: SEMENTE,
+  chavePublicaEfemeraPareamento: "a1".repeat(32),
+  chavePublicaEfemeraLogin: "b2".repeat(32),
+  sessionIdPareamento: "sessao-pareamento-ficticia-0001",
+  sessionIdLogin: "sessao-login-ficticia-0001",
+  relayId: "relay-dev",
+  writerTokenPareamento: "token-escrita-pareamento-ficticio",
+  writerTokenLogin: "token-escrita-login-ficticio",
+  expiraEmPareamento: 1_800_000_120_000,
+  expiraEmLogin: 1_800_000_240_000,
+  deviceId: "c3".repeat(16),
+  deviceName: "Aparelho fictício",
+  nonceMobile: "d4".repeat(32),
+  origem: "https://exemplo.test",
+  camposPedidos: ["username", "password"],
+  camposRespondidos: { username: "usuario.ficticio", password: "senha-ficticia-nao-real" },
+};
+const AGORA = 1_800_000_000_000;
+const RELAYS = ["relay-dev"];
+
+async function identidade() {
+  const privada = await crypto.subtle.importKey("pkcs8", bytes(PKCS8 + SEMENTE) as BufferSource, "Ed25519", true, [
+    "sign",
+  ]);
+  const jwk = await crypto.subtle.exportKey("jwk", privada);
+  const publica = Uint8Array.from(atob(jwk.x!.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+  return { privada, publica };
+}
+
+async function gerar() {
+  const e = ENTRADA;
+  const { privada, publica } = await identidade();
+  const idPub = codificarBase64Url(publica);
+  const reqP = montarPairingRequest({
+    sessionId: e.sessionIdPareamento,
+    relayId: e.relayId,
+    extensionPublicKey: b64(e.chavePublicaEfemeraPareamento),
+    extensionIdentityKey: idPub,
+    writerToken: e.writerTokenPareamento,
+    expiresAt: e.expiraEmPareamento,
+  });
+  const hashP = await requestHash(reqP);
+  const respP = montarPairingResponse({
+    sessionId: e.sessionIdPareamento,
+    requestHash: codificarBase64Url(hashP),
+    deviceId: b64(e.deviceId),
+    deviceName: e.deviceName,
+    nonceMobile: b64(e.nonceMobile),
+  });
+  const reqL = montarLoginRequest({
+    sessionId: e.sessionIdLogin,
+    relayId: e.relayId,
+    extensionPublicKey: b64(e.chavePublicaEfemeraLogin),
+    writerToken: e.writerTokenLogin,
+    origin: e.origem,
+    requestedFields: e.camposPedidos,
+    expiresAt: e.expiraEmLogin,
+    deviceId: b64(e.deviceId),
+  });
+  const assinatura = await assinarLoginRequest(privada, reqL);
+  const hashL = await requestHash(reqL);
+  const respL = montarLoginResponse({
+    sessionId: e.sessionIdLogin,
+    requestHash: codificarBase64Url(hashL),
+    origin: e.origem,
+    fields: e.camposRespondidos,
+  });
+  return {
+    descricao:
+      "Vetores do fio v1 de pareamento e login (ADR-028). Tudo fictício, semente Ed25519 fixa de teste. Hex salvo onde indicado. Regenerar: GERAR_VETORES=1 pnpm --filter @cofre/protocol test.",
+    entrada: e,
+    identidade: { chavePublica: hex(publica) },
+    lp_exemplo: { texto: "abc", hex: hex(lp("abc")) },
+    pareamento: {
+      request: txt(reqP),
+      qr: qrPareamento(reqP),
+      requestHash: hex(hashP),
+      info: hex(infoPareamento(e.sessionIdPareamento, hashP)),
+      codigo: await codigoPareamento(hashP, bytes(e.deviceId), bytes(e.nonceMobile)),
+      response: txt(respP),
+    },
+    login: {
+      request: txt(reqL),
+      mensagemAssinada: hex(mensagemAssinada(reqL)),
+      assinatura: hex(assinatura),
+      qr: qrLogin(reqL, assinatura),
+      requestHash: hex(hashL),
+      info: hex(infoLogin(e.sessionIdLogin, e.origem, hashL)),
+      response: txt(respL),
+    },
+  };
+}
+
+beforeAll(async () => {
+  if (process.env.GERAR_VETORES) {
+    writeFileSync(
+      new URL("../vetores/pareamento-login.json", import.meta.url),
+      JSON.stringify(await gerar(), null, 2) + "\n",
+    );
+  }
+});
+
+describe("vetores do fio v1", () => {
+  it("o que o TS gera é idêntico ao arquivo (Dart e python leem o mesmo)", async () => {
+    expect(JSON.parse(JSON.stringify(await gerar()))).toEqual(vetores);
+  });
+
+  it("lp: 2 bytes big-endian e UTF-8", () => {
+    expect(hex(lp("abc"))).toBe("0003616263");
+    expect(hex(lp("é"))).toBe("0002c3a9");
+  });
+
+  it("o código tem 6 dígitos com zeros à esquerda", async () => {
+    expect(vetores.pareamento.codigo).toMatch(/^\d{6}$/);
+    const codigos = new Set<string>();
+    for (let i = 0; i < 50; i++)
+      codigos.add(await codigoPareamento(new Uint8Array(32), Uint8Array.of(i), new Uint8Array(32)));
+    expect([...codigos].every((c) => /^\d{6}$/.test(c))).toBe(true);
+  });
+});
+
+describe("pareamento", () => {
+  it("lê o QR e confere a resposta; hash vem dos bytes lidos", async () => {
+    const { request, hash } = await lerPairingRequest(vetores.pareamento.qr, AGORA, RELAYS);
+    expect(hex(hash)).toBe(vetores.pareamento.requestHash);
+    const resp = lerPairingResponse(enc(vetores.pareamento.response), { sessionId: request.sessionId, hash });
+    expect(resp.deviceName).toBe("Aparelho fictício");
+  });
+
+  it("recusa expirado, relay fora da allowlist, versão, tipo, campo extra e JSON não canônico", async () => {
+    const q = (o: object) => qrPareamento(enc(JSON.stringify(o)));
+    const base = JSON.parse(vetores.pareamento.request);
+    await expect(lerPairingRequest(vetores.pareamento.qr, ENTRADA.expiraEmPareamento, RELAYS)).rejects.toThrow(
+      ErroProtocolo,
+    );
+    await expect(lerPairingRequest(vetores.pareamento.qr, AGORA, ["outro"])).rejects.toThrow(ErroProtocolo);
+    for (const ruim of [
+      { ...base, version: 2 },
+      { ...base, type: "login_request" },
+      { ...base, extra: 1 },
+      { ...base, extensionPublicKey: "curta" },
+    ]) {
+      await expect(lerPairingRequest(q(ruim), AGORA, RELAYS)).rejects.toThrow(ErroProtocolo);
+    }
+    // mesmas chaves e valores, com espaço: não canônico
+    await expect(lerPairingRequest(qrPareamento(enc(JSON.stringify(base, null, 1))), AGORA, RELAYS)).rejects.toThrow(
+      ErroProtocolo,
+    );
+    await expect(lerPairingRequest("!!", AGORA, RELAYS)).rejects.toThrow(ErroProtocolo);
+  });
+
+  it("resposta de outra sessão ou de outro request é recusada", async () => {
+    const { hash } = await lerPairingRequest(vetores.pareamento.qr, AGORA, RELAYS);
+    const resp = enc(vetores.pareamento.response);
+    expect(() => lerPairingResponse(resp, { sessionId: "outra", hash })).toThrow(ErroProtocolo);
+    expect(() =>
+      lerPairingResponse(resp, { sessionId: ENTRADA.sessionIdPareamento, hash: new Uint8Array(32) }),
+    ).toThrow(ErroProtocolo);
+  });
+});
+
+describe("login assinado", () => {
+  const identidades = () =>
+    new Map([[b64(ENTRADA.deviceId), codificarBase64Url(bytes(vetores.identidade.chavePublica))]]);
+  const ctx = () => ({
+    agoraMs: AGORA,
+    relaysPermitidos: RELAYS,
+    identidades: identidades(),
+    origemAba: ENTRADA.origem,
+  });
+
+  it("aceita o QR do vetor e confere hash e info", async () => {
+    const { request, hash } = await lerLoginRequest(vetores.login.qr, ctx());
+    expect(hex(hash)).toBe(vetores.login.requestHash);
+    expect(hex(infoLogin(request.sessionId, request.origin, hash))).toBe(vetores.login.info);
+    const resp = lerLoginResponse(enc(vetores.login.response), {
+      sessionId: request.sessionId,
+      hash,
+      origin: request.origin,
+      requestedFields: request.requestedFields,
+    });
+    expect(resp.fields.username).toBe("usuario.ficticio");
+  });
+
+  it("recusa assinatura inválida, request adulterado, deviceId desconhecido, expirado e origem diferente", async () => {
+    const [req, sig] = vetores.login.qr.split(".") as [string, string];
+    const adulterada = codificarBase64Url(bytes(vetores.login.assinatura).map((b, i) => (i === 0 ? b ^ 1 : b)));
+    await expect(lerLoginRequest(`${req}.${adulterada}`, ctx())).rejects.toMatchObject({ causa: "assinatura" });
+    const outroRequest = qrLogin(
+      enc(vetores.login.request.replace("exemplo.test", "mal.test")),
+      bytes(vetores.login.assinatura),
+    );
+    await expect(lerLoginRequest(outroRequest, ctx())).rejects.toMatchObject({ causa: "assinatura" });
+    await expect(lerLoginRequest(`${req}.${sig}`, { ...ctx(), identidades: new Map() })).rejects.toMatchObject({
+      causa: "dispositivo_desconhecido",
+    });
+    await expect(lerLoginRequest(`${req}.${sig}`, { ...ctx(), agoraMs: ENTRADA.expiraEmLogin })).rejects.toMatchObject({
+      causa: "expirado",
+    });
+    await expect(
+      lerLoginRequest(`${req}.${sig}`, { ...ctx(), origemAba: "https://exemplo.test.mal.test" }),
+    ).rejects.toMatchObject({ causa: "origem" });
+    await expect(lerLoginRequest(req, ctx())).rejects.toMatchObject({ causa: "formato" });
+  });
+
+  it("assinatura de outra identidade é recusada", async () => {
+    const outra = await crypto.subtle.generateKey("Ed25519", false, ["sign", "verify"]);
+    const sig = await assinarLoginRequest((outra as CryptoKeyPair).privateKey, enc(vetores.login.request));
+    await expect(lerLoginRequest(qrLogin(enc(vetores.login.request), sig), ctx())).rejects.toMatchObject({
+      causa: "assinatura",
+    });
+  });
+
+  it("a resposta recusa campo não pedido, outra origem, outra sessão e outro hash", async () => {
+    const { hash } = await lerLoginRequest(vetores.login.qr, ctx());
+    const esperado = {
+      sessionId: ENTRADA.sessionIdLogin,
+      hash,
+      origin: ENTRADA.origem,
+      requestedFields: ENTRADA.camposPedidos,
+    };
+    const resp = enc(vetores.login.response);
+    expect(() => lerLoginResponse(resp, { ...esperado, requestedFields: ["username"] })).toThrow(ErroProtocolo);
+    expect(() => lerLoginResponse(resp, { ...esperado, origin: "https://mal.test" })).toThrow(ErroProtocolo);
+    expect(() => lerLoginResponse(resp, { ...esperado, sessionId: "outra" })).toThrow(ErroProtocolo);
+    expect(() => lerLoginResponse(resp, { ...esperado, hash: new Uint8Array(32) })).toThrow(ErroProtocolo);
+  });
+
+  it("fuzz: qualquer entrada só gera ErroProtocolo", async () => {
+    let semente = 1;
+    const rnd = () => (semente = (semente * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+    const alfabeto = 'AZaz09-_.{}":,';
+    for (let i = 0; i < 300; i++) {
+      const lixo = Array.from(
+        { length: Math.floor(rnd() * 80) },
+        () => alfabeto[Math.floor(rnd() * alfabeto.length)],
+      ).join("");
+      for (const f of [() => lerLoginRequest(lixo, ctx()), () => lerPairingRequest(lixo, AGORA, RELAYS)]) {
+        await f().then(
+          () => expect.unreachable(),
+          (e) => expect(e).toBeInstanceOf(ErroProtocolo),
+        );
+      }
+    }
+  });
+});
