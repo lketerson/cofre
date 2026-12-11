@@ -28,5 +28,8 @@ Aceito = requisito explícito ou princípio dos artigos; proposto = necessita va
 - [024 — Armazenamento local criptografado: sqlite3 + SQLCipher](024.md) — aceito
 - [025 — Backup criptografado: Argon2id + XChaCha20-Poly1305 (sodium)](025.md) — aceito
 - [026 — Codec do QR animado: fragmentos numerados CQ1 no v1](026.md) — aceito
+- [027 — Handshake da migração óptica](027.md) — proposto, implementado em caráter provisório (ADR-029)
+- [028 — Pareamento autenticado e fio do login v1](028.md) — proposto, implementado em caráter provisório (ADR-029)
+- [029 — Telas provisórias só no flavor dev](029.md) — proposto
 
 ADRs anteriores preservam nomes históricos de contratos; ADR-019 prevalece na nomenclatura atual.
