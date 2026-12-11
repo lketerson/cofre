@@ -25,7 +25,7 @@ export class PortaChrome implements PortaAbaInterface {
 
   async preencher(alvo: AlvoAba, campos: Record<string, string>): Promise<boolean> {
     const [r] = await browser.scripting.executeScript({
-      target: { tabId: alvo.tabId, frameIds: [0] },
+      target: { tabId: alvo.tabId, documentIds: [alvo.documentId] },
       func: preencherNaPagina,
       args: [alvo.origin, campos],
     });

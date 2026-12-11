@@ -10,7 +10,7 @@ import {
   montarLoginResponse,
   montarPairingResponse,
 } from "@cofre/protocol";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { AlvoAba, PortaAbaInterface, SituacaoAba } from "../lib/alvo";
 import type { ArmazemInterface } from "../lib/armazem.interface";
 import { lerPareamento, obterIdentidade } from "../lib/identidade.service";
@@ -354,5 +354,24 @@ describe("gate F4: login", () => {
     await responderLogin(ctx, qr, sessionId);
     await rejeitada;
     expect(ctx.relay.reivindicacoes).toBe(antes);
+  });
+
+  it("timer local: expira mesmo se a subscription nunca entregar 'expired'", async () => {
+    vi.useFakeTimers();
+    try {
+      const ctx = montar();
+      await parearComCelular(ctx);
+      const { sessionId } = await ctx.s.iniciarLogin(alvo, campos);
+      const espera = ctx.s.aguardarLogin(sessionId);
+      const rejeitada = expect(espera).rejects.toMatchObject({ causa: "expirado" });
+      await vi.advanceTimersByTimeAsync(119_000);
+      expect(ctx.relay.canceladas).not.toContain(sessionId);
+      await vi.advanceTimersByTimeAsync(2_000);
+      await rejeitada;
+      expect(ctx.relay.canceladas).toContain(sessionId);
+      expect(ctx.porta.preenchidos).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

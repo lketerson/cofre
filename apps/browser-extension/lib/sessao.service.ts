@@ -268,6 +268,13 @@ export class ServicoSessoes {
         } else if (status === "expired") falhar("expirado");
         else if (status !== "pending" && !reivindicou) falhar("cancelada");
       });
+      // não depende de a subscription entregar 'expired'
+      const timer = setTimeout(() => falhar("expirado"), Math.max(0, p.expiraEm - this.agora()));
+      const sub = p.desinscrever;
+      p.desinscrever = () => {
+        clearTimeout(timer);
+        sub();
+      };
     });
   }
 }

@@ -49,13 +49,14 @@ export default defineBackground(() => {
     }
   }
 
-  browser.runtime.onMessage.addListener((p: Pedido, remetente) => {
+  browser.runtime.onMessage.addListener((p: Pedido, remetente, sendResponse) => {
     // só as páginas da própria extensão (o popup) comandam o background
-    if (remetente.id !== browser.runtime.id || remetente.tab) return;
-    return tratar(p).then(
-      (dados): Resposta => ({ ok: true, dados }),
-      (e): Resposta => ({ ok: false, erro: e instanceof ErroSessao ? e.causa : "falha" }),
+    if (remetente.id !== browser.runtime.id || remetente.tab) return false;
+    tratar(p).then(
+      (dados) => sendResponse({ ok: true, dados } satisfies Resposta),
+      (e) => sendResponse({ ok: false, erro: e instanceof ErroSessao ? e.causa : "falha" } satisfies Resposta),
     );
+    return true; // resposta assíncrona
   });
 
   browser.runtime.onSuspend.addListener(() => void servico?.cancelarTodas());
