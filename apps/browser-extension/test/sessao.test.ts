@@ -15,10 +15,11 @@ import {
 } from "@cofre/protocol";
 import { describe, expect, it, vi } from "vitest";
 import type { AlvoAba, PortaAbaInterface, SituacaoAba } from "../lib/alvo";
+import type { ResultadoPreenchimento } from "../lib/preencher.pagina";
 import type { ArmazemInterface } from "../lib/armazem.interface";
 import { lerPareamento, obterIdentidade } from "../lib/identidade.service";
 import type { EnvelopeRelay, RelayInterface, StatusSessao } from "../lib/relay.interface";
-import { ErroSessao, ServicoSessoes } from "../lib/sessao.service";
+import { ErroSessao, INTERVALO_SEGUNDA_ETAPA_MS, PRAZO_SEGUNDA_ETAPA_MS, ServicoSessoes } from "../lib/sessao.service";
 
 const RELAY = "relay-teste";
 const ORIGEM = "https://exemplo.test";
@@ -88,16 +89,26 @@ class PortaFalsa implements PortaAbaInterface {
   atual: SituacaoAba | null;
   preenchidos: Record<string, string>[] = [];
   aceitar = true;
+  /** sem campo de senha visível: a página só escreve o usuário (#49) */
+  soUsuario = false;
+  alvosPreenchidos: AlvoAba[] = [];
   constructor(public alvo: AlvoAba) {
     this.atual = { tabId: alvo.tabId, frameId: 0, documentId: alvo.documentId, origin: alvo.origin };
   }
   async situacaoAtual() {
     return this.atual;
   }
-  async preencher(_a: AlvoAba, campos: Record<string, string>) {
-    if (!this.aceitar) return false;
+  async preencher(a: AlvoAba, campos: Record<string, string>): Promise<ResultadoPreenchimento> {
+    if (!this.aceitar) return "nada";
+    if (this.soUsuario && campos.username !== undefined) {
+      this.preenchidos.push({ username: campos.username });
+      this.alvosPreenchidos.push(a);
+      return "so_usuario";
+    }
+    if (this.soUsuario) return "nada";
     this.preenchidos.push(campos);
-    return true;
+    this.alvosPreenchidos.push(a);
+    return "completo";
   }
 }
 
@@ -230,7 +241,7 @@ describe("gate F4: login", () => {
     const { ctx, sessionId, qr } = await login();
     const espera = ctx.s.aguardarLogin(sessionId);
     await responderLogin(ctx, qr, sessionId);
-    await espera;
+    expect(await espera).toBe("pronto");
     expect(ctx.porta.preenchidos).toEqual([{ username: "usuario@exemplo.test", password: "senha-ficticia-123" }]);
   });
 
@@ -382,6 +393,104 @@ describe("gate F4: login", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("#49: login em duas etapas", () => {
+  const descansar = () => new Promise<void>((r) => setTimeout(r, 0));
+
+  /** Serviço com relógio e espera manuais: `passo()` libera uma volta do laço da segunda etapa. */
+  async function duasEtapas() {
+    const ctx = montar();
+    ctx.porta.soUsuario = true;
+    let agora = Date.now();
+    const fila: (() => void)[] = [];
+    ctx.s = new ServicoSessoes({
+      relay: ctx.relay,
+      cripto,
+      armazem: ctx.armazem,
+      porta: ctx.porta,
+      relayId: RELAY,
+      agora: () => agora,
+      esperar: (ms) => new Promise((r) => fila.push(() => ((agora += ms), r()))),
+    });
+    await parearComCelular(ctx);
+    const { sessionId, qr } = await ctx.s.iniciarLogin(alvo, campos);
+    const espera = ctx.s.aguardarLogin(sessionId);
+    await responderLogin(ctx, qr, sessionId);
+    const etapa = await espera;
+    const passo = async () => {
+      await descansar();
+      fila.shift()?.();
+      await descansar();
+    };
+    /** a próxima tela, já com o campo de senha */
+    const telaDaSenha = (mudar: Partial<SituacaoAba> = {}) => {
+      ctx.porta.soUsuario = false;
+      ctx.porta.atual = { tabId: alvo.tabId, frameId: 0, documentId: "doc-2", origin: ORIGEM, ...mudar };
+    };
+    return { ctx, etapa, passo, fila, telaDaSenha };
+  }
+
+  it("preenche o usuário, e a senha sozinha na próxima tela da mesma origem", async () => {
+    const { ctx, etapa, passo, fila, telaDaSenha } = await duasEtapas();
+    expect(etapa).toBe("senha");
+    expect(ctx.porta.preenchidos).toEqual([{ username: "usuario@exemplo.test" }]);
+    await passo(); // ainda na tela do usuário: não há campo de senha
+    expect(ctx.porta.preenchidos).toHaveLength(1);
+    telaDaSenha();
+    await passo();
+    expect(ctx.porta.preenchidos[1]).toEqual({ password: "senha-ficticia-123" });
+    expect(ctx.porta.alvosPreenchidos[1]?.documentId).toBe("doc-2");
+    await passo();
+    expect(fila).toHaveLength(0);
+    expect(ctx.porta.preenchidos).toHaveLength(2);
+  });
+
+  it("outra origem, outra aba ou subframe encerra sem preencher a senha", async () => {
+    for (const mudar of [{ origin: "https://atacante.test" }, { tabId: 99 }, { frameId: 3 }]) {
+      const { ctx, passo, fila, telaDaSenha } = await duasEtapas();
+      telaDaSenha(mudar);
+      await passo();
+      telaDaSenha();
+      await passo();
+      expect(fila).toHaveLength(0);
+      expect(ctx.porta.preenchidos).toHaveLength(1);
+    }
+  });
+
+  it("aba sem acesso continua tentando até o prazo e depois desiste", async () => {
+    const { ctx, passo, fila, telaDaSenha } = await duasEtapas();
+    ctx.porta.atual = null;
+    for (let i = 0; i < PRAZO_SEGUNDA_ETAPA_MS / INTERVALO_SEGUNDA_ETAPA_MS; i++) await passo();
+    telaDaSenha();
+    await passo();
+    expect(fila).toHaveLength(0);
+    expect(ctx.porta.preenchidos).toHaveLength(1);
+  });
+
+  it("cancelarTodas e um login novo na mesma aba descartam a senha guardada", async () => {
+    for (const parar of [
+      (ctx: ReturnType<typeof montar>) => ctx.s.cancelarTodas(),
+      (ctx: ReturnType<typeof montar>) => ctx.s.iniciarLogin(alvo, campos),
+    ]) {
+      const { ctx, passo, telaDaSenha } = await duasEtapas();
+      await parar(ctx);
+      telaDaSenha();
+      await passo();
+      await passo();
+      expect(ctx.porta.preenchidos).toHaveLength(1);
+    }
+  });
+
+  it("resposta só com usuário termina na primeira tela", async () => {
+    const ctx = montar();
+    ctx.porta.soUsuario = true;
+    await parearComCelular(ctx);
+    const { sessionId, qr } = await ctx.s.iniciarLogin(alvo, ["username"]);
+    const espera = ctx.s.aguardarLogin(sessionId);
+    await responderLogin(ctx, qr, sessionId, { campos: { username: "usuario@exemplo.test" } });
+    expect(await espera).toBe("pronto");
   });
 });
 

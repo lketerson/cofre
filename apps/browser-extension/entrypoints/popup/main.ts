@@ -306,12 +306,25 @@ async function entrar() {
     campos: ["username", "password"],
   });
   const minha = telaQr(qr, sessionId);
+  let etapa: "pronto" | "senha";
   try {
-    await chamar({ tipo: "aguardarLogin", sessionId });
+    etapa = await chamar<"pronto" | "senha">({ tipo: "aguardarLogin", sessionId });
   } catch (e) {
     return falhou(e, entrar, minha);
   }
   if (minha !== geracao) return;
+  if (etapa === "senha") {
+    // #49: site em duas etapas; o background guarda a senha em memória e a preenche na próxima tela
+    mostrar(
+      [
+        estado("good", "check"),
+        el("h3", "", "Usuário preenchido"),
+        paragrafo("Clique em Continuar no site. O Cofre preenche a senha na próxima tela (até 1 min)."),
+      ],
+      [fechar()],
+    );
+    return;
+  }
   mostrar(
     [
       estado("good", "check"),
