@@ -34,6 +34,7 @@ export type CausaSessao =
   | "ja_reivindicada"
   | "envelope"
   | "alvo"
+  | "aba"
   | "origem"
   | "preenchimento";
 
