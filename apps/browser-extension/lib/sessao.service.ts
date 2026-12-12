@@ -20,9 +20,9 @@ import {
   sha256,
   type ServicoCriptografiaInterface,
 } from "@cofre/protocol";
-import { alvoContinuaValido, type AlvoAba, type PortaAbaInterface } from "./alvo";
+import { alvoContinuaValido, type AlvoAba, type PortaAbaInterface, type ResultadoPreenchimento } from "./alvo";
 import type { ArmazemInterface } from "./armazem.interface";
-import { gravarPareamento, lerPareamento, obterIdentidade } from "./identidade.service";
+import { gravarPareamento, lerEnvioAutomatico, lerPareamento, obterIdentidade } from "./identidade.service";
 import type { RelayInterface } from "./relay.interface";
 
 export type CausaSessao =
@@ -52,6 +52,7 @@ export const INTERVALO_SEGUNDA_ETAPA_MS = 500;
 
 /** `pronto`: preencheu tudo. `senha`: preencheu o usuário; a senha entra na próxima tela da mesma origem. */
 export type EtapaLogin = "pronto" | "senha";
+export type ResultadoLogin = { etapa: EtapaLogin; enviou: boolean };
 
 export interface DependenciasSessao {
   relay: RelayInterface;
@@ -76,6 +77,8 @@ interface Pendente {
   expiraEm: number;
   aguardando: boolean;
   desinscrever?: () => void;
+  /** Rejeita quem espera o envelope; sem isso, uma sessão cancelada só soltaria a espera no prazo. */
+  abortar?: () => void;
   alvo?: AlvoAba;
   campos?: string[];
   pareado?: { deviceId: string };
@@ -176,6 +179,9 @@ export class ServicoSessoes {
     const pareamento = await lerPareamento(this.d.armazem);
     if (!pareamento) throw new ErroSessao("nao_pareado");
     this.segundasEtapas.get(alvo.tabId)?.(); // um login novo na aba substitui a senha que esperava
+    // popup reaberto na mesma aba (o login começa sozinho, ADR-031): o pedido anterior não fica órfão no relay
+    const anteriores = [...this.pendentes.values()].filter((q) => q.alvo?.tabId === alvo.tabId);
+    await Promise.all(anteriores.map((q) => this.cancelar(q.sessionId)));
     const identidade = await obterIdentidade(this.d.armazem);
     const par = await this.d.cripto.gerarParChaves();
     const sessionId = codificarBase64Url(this.aleatorio(16));
@@ -207,8 +213,11 @@ export class ServicoSessoes {
     return { sessionId, qr: qrLogin(request, assinatura) };
   }
 
-  /** Resolve depois de preencher; qualquer falha (origem, replay, aba trocada) rejeita e nada é escrito. */
-  async aguardarLogin(sessionId: string): Promise<EtapaLogin> {
+  /**
+   * Resolve depois de preencher; qualquer falha (origem, replay, aba trocada) rejeita e nada é escrito.
+   * `enviou` diz se o formulário foi enviado ou a primeira etapa avançada (ADR-031/033); quando não, o usuário envia.
+   */
+  async aguardarLogin(sessionId: string): Promise<ResultadoLogin> {
     const p = this.obter(sessionId);
     const { alvo, campos } = p;
     if (!alvo || !campos) throw new ErroSessao("sessao_perdida");
@@ -216,12 +225,14 @@ export class ServicoSessoes {
     try {
       const r = lerLoginResponse(texto, { sessionId, hash: p.hash, origin: alvo.origin, requestedFields: campos });
       if (!(await alvoContinuaValido(this.d.porta, alvo))) throw new ErroSessao("alvo");
-      const feito = await this.d.porta.preencher(alvo, r.fields);
-      if (feito === "completo") return "pronto";
-      if (feito !== "so_usuario") throw new ErroSessao("preenchimento");
-      if (r.fields.password === undefined) return "pronto";
-      this.aguardarSenha(alvo, r.fields.password);
-      return "senha";
+      const enviar = await lerEnvioAutomatico(this.d.armazem);
+      // tenta tudo de uma vez; se a tela só tem o usuário, preenche, avança e a senha espera a próxima tela
+      const feito = await this.d.porta.preencher(alvo, r.fields, enviar);
+      if (feito.etapa === "completo") return { etapa: "pronto", enviou: feito.enviou };
+      if (feito.etapa !== "so_usuario") throw new ErroSessao("preenchimento");
+      if (r.fields.password === undefined) return { etapa: "pronto", enviou: feito.enviou };
+      this.aguardarSenha(alvo, r.fields.password, enviar);
+      return { etapa: "senha", enviou: feito.enviou };
     } finally {
       this.encerrar(p);
     }
@@ -279,6 +290,7 @@ export class ServicoSessoes {
     const p = this.pendentes.get(sessionId);
     if (!p) return;
     await this.d.relay.cancelar(p.sessionId, p.readerToken).catch(() => undefined);
+    p.abortar?.();
     this.encerrar(p);
   }
 
@@ -293,7 +305,7 @@ export class ServicoSessoes {
    * mesma aba e da mesma origem; o documento pode ser outro (o site navegou depois do "Continuar"). Para ao
    * preencher, ao sair da origem, no prazo, num login novo na aba ou no `cancelarTodas`.
    */
-  private aguardarSenha(alvo: AlvoAba, senhaRecebida: string) {
+  private aguardarSenha(alvo: AlvoAba, senhaRecebida: string, enviar: boolean) {
     let senha: string | undefined = senhaRecebida;
     const parar = () => {
       senha = undefined;
@@ -312,9 +324,9 @@ export class ServicoSessoes {
           if (atual.tabId !== alvo.tabId || atual.frameId !== 0) return;
           if (normalizarOrigem(atual.origin) !== alvo.origin) return;
           const r = await this.d.porta
-            .preencher({ ...alvo, documentId: atual.documentId }, { password: senha })
-            .catch(() => "nada" as const);
-          if (r === "completo") return;
+            .preencher({ ...alvo, documentId: atual.documentId }, { password: senha }, enviar)
+            .catch((): ResultadoPreenchimento => ({ etapa: "nada", enviou: false }));
+          if (r.etapa === "completo") return;
         }
       } finally {
         parar();
@@ -344,6 +356,7 @@ export class ServicoSessoes {
       const falhar = (causa: CausaSessao) => {
         if (fim) return;
         fim = true;
+        p.abortar = undefined;
         if (causa !== "ja_reivindicada") void this.d.relay.cancelar(p.sessionId, p.readerToken).catch(() => undefined);
         this.encerrar(p);
         reject(new ErroSessao(causa));
@@ -363,12 +376,14 @@ export class ServicoSessoes {
           );
           if (fim) return;
           fim = true;
+          p.abortar = undefined;
           p.desinscrever?.();
           resolve(texto);
         } catch {
           falhar("envelope");
         }
       };
+      p.abortar = () => falhar("cancelada");
       p.desinscrever = this.d.relay.observar(p.sessionId, p.readerToken, (status) => {
         if (fim) return;
         if (status === "authorized") {

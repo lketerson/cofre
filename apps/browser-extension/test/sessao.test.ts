@@ -14,10 +14,9 @@ import {
   montarPairingResponse,
 } from "@cofre/protocol";
 import { describe, expect, it, vi } from "vitest";
-import type { AlvoAba, PortaAbaInterface, SituacaoAba } from "../lib/alvo";
-import type { ResultadoPreenchimento } from "../lib/preencher.pagina";
+import type { AlvoAba, PortaAbaInterface, ResultadoPreenchimento, SituacaoAba } from "../lib/alvo";
 import type { ArmazemInterface } from "../lib/armazem.interface";
-import { lerPareamento, obterIdentidade } from "../lib/identidade.service";
+import { gravarEnvioAutomatico, lerPareamento, obterIdentidade } from "../lib/identidade.service";
 import type { EnvelopeRelay, RelayInterface, StatusSessao } from "../lib/relay.interface";
 import { ErroSessao, INTERVALO_SEGUNDA_ETAPA_MS, PRAZO_SEGUNDA_ETAPA_MS, ServicoSessoes } from "../lib/sessao.service";
 
@@ -88,27 +87,27 @@ class RelayFalso implements RelayInterface {
 class PortaFalsa implements PortaAbaInterface {
   atual: SituacaoAba | null;
   preenchidos: Record<string, string>[] = [];
+  envios: boolean[] = [];
   aceitar = true;
   /** sem campo de senha visível: a página só escreve o usuário (#49) */
   soUsuario = false;
   alvosPreenchidos: AlvoAba[] = [];
+  /** O que a página faria ao decidir o envio (decidirEnvio roda na página). */
+  enviaria = true;
   constructor(public alvo: AlvoAba) {
     this.atual = { tabId: alvo.tabId, frameId: 0, documentId: alvo.documentId, origin: alvo.origin };
   }
   async situacaoAtual() {
     return this.atual;
   }
-  async preencher(a: AlvoAba, campos: Record<string, string>): Promise<ResultadoPreenchimento> {
-    if (!this.aceitar) return "nada";
-    if (this.soUsuario && campos.username !== undefined) {
-      this.preenchidos.push({ username: campos.username });
-      this.alvosPreenchidos.push(a);
-      return "so_usuario";
-    }
-    if (this.soUsuario) return "nada";
-    this.preenchidos.push(campos);
+  async preencher(a: AlvoAba, campos: Record<string, string>, enviar: boolean): Promise<ResultadoPreenchimento> {
+    const nada: ResultadoPreenchimento = { etapa: "nada", enviou: false };
+    if (!this.aceitar) return nada;
+    if (this.soUsuario && campos.username === undefined) return nada;
+    this.preenchidos.push(this.soUsuario ? { username: campos.username! } : campos);
     this.alvosPreenchidos.push(a);
-    return "completo";
+    this.envios.push(enviar);
+    return { etapa: this.soUsuario ? "so_usuario" : "completo", enviou: enviar && this.enviaria };
   }
 }
 
@@ -241,8 +240,35 @@ describe("gate F4: login", () => {
     const { ctx, sessionId, qr } = await login();
     const espera = ctx.s.aguardarLogin(sessionId);
     await responderLogin(ctx, qr, sessionId);
-    expect(await espera).toBe("pronto");
+    expect(await espera).toEqual({ etapa: "pronto", enviou: true });
     expect(ctx.porta.preenchidos).toEqual([{ username: "usuario@exemplo.test", password: "senha-ficticia-123" }]);
+    expect(ctx.porta.envios).toEqual([true]);
+  });
+
+  it("ADR-031: com o envio desligado, só preenche", async () => {
+    const { ctx, sessionId, qr } = await login();
+    await gravarEnvioAutomatico(ctx.armazem, false);
+    const espera = ctx.s.aguardarLogin(sessionId);
+    await responderLogin(ctx, qr, sessionId);
+    expect(await espera).toEqual({ etapa: "pronto", enviou: false });
+    expect(ctx.porta.envios).toEqual([false]);
+  });
+
+  it("ADR-031: a página que recusa o envio devolve enviou=false", async () => {
+    const { ctx, sessionId, qr } = await login();
+    ctx.porta.enviaria = false;
+    const espera = ctx.s.aguardarLogin(sessionId);
+    await responderLogin(ctx, qr, sessionId);
+    expect(await espera).toEqual({ etapa: "pronto", enviou: false });
+  });
+
+  it("ADR-031: um login novo na mesma aba cancela o anterior", async () => {
+    const { ctx, sessionId } = await login();
+    const antiga = ctx.s.aguardarLogin(sessionId).catch((e: unknown) => e);
+    const nova = await ctx.s.iniciarLogin(alvo, campos);
+    expect(nova.sessionId).not.toBe(sessionId);
+    expect(ctx.relay.canceladas).toContain(sessionId);
+    expect(await antiga).toBeInstanceOf(ErroSessao);
   });
 
   it("origem: resposta com outra origem não preenche", async () => {
@@ -434,7 +460,7 @@ describe("#49: login em duas etapas", () => {
 
   it("preenche o usuário, e a senha sozinha na próxima tela da mesma origem", async () => {
     const { ctx, etapa, passo, fila, telaDaSenha } = await duasEtapas();
-    expect(etapa).toBe("senha");
+    expect(etapa).toEqual({ etapa: "senha", enviou: true });
     expect(ctx.porta.preenchidos).toEqual([{ username: "usuario@exemplo.test" }]);
     await passo(); // ainda na tela do usuário: não há campo de senha
     expect(ctx.porta.preenchidos).toHaveLength(1);
@@ -442,6 +468,7 @@ describe("#49: login em duas etapas", () => {
     await passo();
     expect(ctx.porta.preenchidos[1]).toEqual({ password: "senha-ficticia-123" });
     expect(ctx.porta.alvosPreenchidos[1]?.documentId).toBe("doc-2");
+    expect(ctx.porta.envios).toEqual([true, true]); // avançou a primeira tela e envia a senha
     await passo();
     expect(fila).toHaveLength(0);
     expect(ctx.porta.preenchidos).toHaveLength(2);
@@ -490,7 +517,7 @@ describe("#49: login em duas etapas", () => {
     const { sessionId, qr } = await ctx.s.iniciarLogin(alvo, ["username"]);
     const espera = ctx.s.aguardarLogin(sessionId);
     await responderLogin(ctx, qr, sessionId, { campos: { username: "usuario@exemplo.test" } });
-    expect(await espera).toBe("pronto");
+    expect(await espera).toEqual({ etapa: "pronto", enviou: true });
   });
 });
 
