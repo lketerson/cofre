@@ -29,3 +29,11 @@ export async function obterIdentidade(armazem: ArmazemInterface): Promise<Identi
 export const lerPareamento = (armazem: ArmazemInterface) => armazem.ler<Pareamento>(CHAVE_PAREAMENTO);
 export const gravarPareamento = (armazem: ArmazemInterface, p: Pareamento) => armazem.gravar(CHAVE_PAREAMENTO, p);
 export const revogarPareamento = (armazem: ArmazemInterface) => armazem.apagar(CHAVE_PAREAMENTO);
+
+const CHAVE_ENVIO_AUTOMATICO = "envioAutomatico";
+
+/** Enviar o formulário depois de preencher (ADR-031). Ligado por padrão; desligado, só preenche. */
+export const lerEnvioAutomatico = async (armazem: ArmazemInterface) =>
+  (await armazem.ler<boolean>(CHAVE_ENVIO_AUTOMATICO)) !== false;
+export const gravarEnvioAutomatico = (armazem: ArmazemInterface, ligado: boolean) =>
+  armazem.gravar(CHAVE_ENVIO_AUTOMATICO, ligado);
