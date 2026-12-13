@@ -31,6 +31,6 @@ Aceito = requisito explícito ou princípio dos artigos; proposto = necessita va
 - [027 — Handshake da migração óptica](027.md) — proposto, implementado em caráter provisório (ADR-029)
 - [028 — Pareamento autenticado e fio do login v1](028.md) — proposto, implementado em caráter provisório (ADR-029)
 - [029 — Telas provisórias só no flavor dev](029.md) — proposto
-- [034 — Autenticador (TOTP) e código num segundo pedido](034.md) — proposto
+- [034 — Autenticador (TOTP) e código num segundo pedido](034.md) — aceito
 
 ADRs anteriores preservam nomes históricos de contratos; ADR-019 prevalece na nomenclatura atual.
