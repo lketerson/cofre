@@ -1,0 +1,1861 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Cofre · Design system</title>
+<meta name="description" content="Preview local do design system do Cofre: leitor de QR-Code, popup da extensão, confirmação no celular e componentes." />
+<link rel="stylesheet" href="../tokens.css" />
+<link rel="stylesheet" href="fonts.css" />
+<link rel="icon" href="data:," />
+    <link rel="stylesheet" href="preview.css" />
+<script>
+  // tema antes da pintura, para não piscar
+  try { if (localStorage.getItem("cofre-tema") === "light") document.documentElement.dataset.theme = "light"; } catch (e) {}
+</script>
+</head>
+<body>
+<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" style="display:none">
+<!-- Phosphor Icons (regular), MIT, @phosphor-icons/core -->
+<symbol id="qr-code" viewBox="0 0 256 256"><path d="M104,40H56A16,16,0,0,0,40,56v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,104,40Zm0,64H56V56h48v48Zm0,32H56a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,104,136Zm0,64H56V152h48v48ZM200,40H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,200,40Zm0,64H152V56h48v48Zm-64,72V144a8,8,0,0,1,16,0v32a8,8,0,0,1-16,0Zm80-16a8,8,0,0,1-8,8H184v40a8,8,0,0,1-8,8H144a8,8,0,0,1,0-16h24V144a8,8,0,0,1,16,0v8h24A8,8,0,0,1,216,160Zm0,32v16a8,8,0,0,1-16,0V192a8,8,0,0,1,16,0Z"/></symbol>
+<symbol id="warning" viewBox="0 0 256 256"><path d="M236.8,188.09,149.35,36.22h0a24.76,24.76,0,0,0-42.7,0L19.2,188.09a23.51,23.51,0,0,0,0,23.72A24.35,24.35,0,0,0,40.55,224h174.9a24.35,24.35,0,0,0,21.33-12.19A23.51,23.51,0,0,0,236.8,188.09ZM222.93,203.8a8.5,8.5,0,0,1-7.48,4.2H40.55a8.5,8.5,0,0,1-7.48-4.2,7.59,7.59,0,0,1,0-7.72L120.52,44.21a8.75,8.75,0,0,1,15,0l87.45,151.87A7.59,7.59,0,0,1,222.93,203.8ZM120,144V104a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,180Z"/></symbol>
+<symbol id="shield-check" viewBox="0 0 256 256"><path d="M208,40H48A16,16,0,0,0,32,56v56c0,52.72,25.52,84.67,46.93,102.19,23.06,18.86,46,25.26,47,25.53a8,8,0,0,0,4.2,0c1-.27,23.91-6.67,47-25.53C198.48,196.67,224,164.72,224,112V56A16,16,0,0,0,208,40Zm0,72c0,37.07-13.66,67.16-40.6,89.42A129.3,129.3,0,0,1,128,223.62a128.25,128.25,0,0,1-38.92-21.81C61.82,179.51,48,149.3,48,112l0-56,160,0ZM82.34,141.66a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32l-56,56a8,8,0,0,1-11.32,0Z"/></symbol>
+<symbol id="lock" viewBox="0 0 256 256"><path d="M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Zm-68-56a12,12,0,1,1-12-12A12,12,0,0,1,140,152Z"/></symbol>
+<symbol id="fingerprint" viewBox="0 0 256 256"><path d="M72,128a134.63,134.63,0,0,1-14.16,60.47,8,8,0,1,1-14.32-7.12A118.8,118.8,0,0,0,56,128,71.73,71.73,0,0,1,83,71.8,8,8,0,1,1,93,84.29,55.76,55.76,0,0,0,72,128Zm56-8a8,8,0,0,0-8,8,184.12,184.12,0,0,1-23,89.1,8,8,0,0,0,14,7.76A200.19,200.19,0,0,0,136,128,8,8,0,0,0,128,120Zm0-32a40,40,0,0,0-40,40,8,8,0,0,0,16,0,24,24,0,0,1,48,0,214.09,214.09,0,0,1-20.51,92A8,8,0,1,0,146,226.83,230,230,0,0,0,168,128,40,40,0,0,0,128,88Zm0-64A104.11,104.11,0,0,0,24,128a87.76,87.76,0,0,1-5,29.33,8,8,0,0,0,15.09,5.33A103.9,103.9,0,0,0,40,128a88,88,0,0,1,176,0,282.24,282.24,0,0,1-5.29,54.45,8,8,0,0,0,6.3,9.4,8.22,8.22,0,0,0,1.55.15,8,8,0,0,0,7.84-6.45A298.37,298.37,0,0,0,232,128,104.12,104.12,0,0,0,128,24ZM94.4,152.17A8,8,0,0,0,85,158.42a151,151,0,0,1-17.21,45.44,8,8,0,0,0,13.86,8,166.67,166.67,0,0,0,19-50.25A8,8,0,0,0,94.4,152.17ZM128,56a72.85,72.85,0,0,0-9,.56,8,8,0,0,0,2,15.87A56.08,56.08,0,0,1,184,128a252.12,252.12,0,0,1-1.92,31A8,8,0,0,0,189,168a8.39,8.39,0,0,0,1,.06,8,8,0,0,0,7.92-7,266.48,266.48,0,0,0,2-33A72.08,72.08,0,0,0,128,56Zm57.93,128.25a8,8,0,0,0-9.75,5.75c-1.46,5.69-3.15,11.4-5,17a8,8,0,0,0,5,10.13,7.88,7.88,0,0,0,2.55.42,8,8,0,0,0,7.58-5.46c2-5.92,3.79-12,5.35-18.05A8,8,0,0,0,185.94,184.26Z"/></symbol>
+<symbol id="globe" viewBox="0 0 256 256"><path d="M128,24h0A104,104,0,1,0,232,128,104.12,104.12,0,0,0,128,24Zm88,104a87.61,87.61,0,0,1-3.33,24H174.16a157.44,157.44,0,0,0,0-48h38.51A87.61,87.61,0,0,1,216,128ZM102,168H154a115.11,115.11,0,0,1-26,45A115.27,115.27,0,0,1,102,168Zm-3.9-16a140.84,140.84,0,0,1,0-48h59.88a140.84,140.84,0,0,1,0,48ZM40,128a87.61,87.61,0,0,1,3.33-24H81.84a157.44,157.44,0,0,0,0,48H43.33A87.61,87.61,0,0,1,40,128ZM154,88H102a115.11,115.11,0,0,1,26-45A115.27,115.27,0,0,1,154,88Zm52.33,0H170.71a135.28,135.28,0,0,0-22.3-45.6A88.29,88.29,0,0,1,206.37,88ZM107.59,42.4A135.28,135.28,0,0,0,85.29,88H49.63A88.29,88.29,0,0,1,107.59,42.4ZM49.63,168H85.29a135.28,135.28,0,0,0,22.3,45.6A88.29,88.29,0,0,1,49.63,168Zm98.78,45.6a135.28,135.28,0,0,0,22.3-45.6h35.66A88.29,88.29,0,0,1,148.41,213.6Z"/></symbol>
+<symbol id="x" viewBox="0 0 256 256"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"/></symbol>
+<symbol id="check" viewBox="0 0 256 256"><path d="M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z"/></symbol>
+<symbol id="arrow-left" viewBox="0 0 256 256"><path d="M224,128a8,8,0,0,1-8,8H59.31l58.35,58.34a8,8,0,0,1-11.32,11.32l-72-72a8,8,0,0,1,0-11.32l72-72a8,8,0,0,1,11.32,11.32L59.31,120H216A8,8,0,0,1,224,128Z"/></symbol>
+<symbol id="clock" viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm64-88a8,8,0,0,1-8,8H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48A8,8,0,0,1,192,128Z"/></symbol>
+<symbol id="laptop" viewBox="0 0 256 256"><path d="M232,168h-8V72a24,24,0,0,0-24-24H56A24,24,0,0,0,32,72v96H24a8,8,0,0,0-8,8v16a24,24,0,0,0,24,24H216a24,24,0,0,0,24-24V176A8,8,0,0,0,232,168ZM48,72a8,8,0,0,1,8-8H200a8,8,0,0,1,8,8v96H48ZM224,192a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8v-8H224ZM152,88a8,8,0,0,1-8,8H112a8,8,0,0,1,0-16h32A8,8,0,0,1,152,88Z"/></symbol>
+<symbol id="device-mobile" viewBox="0 0 256 256"><path d="M176,16H80A24,24,0,0,0,56,40V216a24,24,0,0,0,24,24h96a24,24,0,0,0,24-24V40A24,24,0,0,0,176,16ZM72,64H184V192H72Zm8-32h96a8,8,0,0,1,8,8v8H72V40A8,8,0,0,1,80,32Zm96,192H80a8,8,0,0,1-8-8v-8H184v8A8,8,0,0,1,176,224Z"/></symbol>
+<symbol id="eye" viewBox="0 0 256 256"><path d="M247.31,124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57,61.26,162.88,48,128,48S61.43,61.26,36.34,86.35C17.51,105.18,9,124,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208s66.57-13.26,91.66-38.34c18.83-18.83,27.3-37.61,27.65-38.4A8,8,0,0,0,247.31,124.76ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.47,133.47,0,0,1,25,128,133.33,133.33,0,0,1,48.07,97.25C70.33,75.19,97.22,64,128,64s57.67,11.19,79.93,33.25A133.46,133.46,0,0,1,231.05,128C223.84,141.46,192.43,192,128,192Zm0-112a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Z"/></symbol>
+<symbol id="eye-slash" viewBox="0 0 256 256"><path d="M53.92,34.62A8,8,0,1,0,42.08,45.38L61.32,66.55C25,88.84,9.38,123.2,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208a127.11,127.11,0,0,0,52.07-10.83l22,24.21a8,8,0,1,0,11.84-10.76Zm47.33,75.84,41.67,45.85a32,32,0,0,1-41.67-45.85ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.16,133.16,0,0,1,25,128c4.69-8.79,19.66-33.39,47.35-49.38l18,19.75a48,48,0,0,0,63.66,70l14.73,16.2A112,112,0,0,1,128,192Zm6-95.43a8,8,0,0,1,3-15.72,48.16,48.16,0,0,1,38.77,42.64,8,8,0,0,1-7.22,8.71,6.39,6.39,0,0,1-.75,0,8,8,0,0,1-8-7.26A32.09,32.09,0,0,0,134,96.57Zm113.28,34.69c-.42.94-10.55,23.37-33.36,43.8a8,8,0,1,1-10.67-11.92A132.77,132.77,0,0,0,231.05,128a133.15,133.15,0,0,0-23.12-30.77C185.67,75.19,158.78,64,128,64a118.37,118.37,0,0,0-19.36,1.57A8,8,0,1,1,106,49.79,134,134,0,0,1,128,48c34.88,0,66.57,13.26,91.66,38.35,18.83,18.83,27.3,37.62,27.65,38.41A8,8,0,0,1,247.31,131.26Z"/></symbol>
+<symbol id="magnifying-glass" viewBox="0 0 256 256"><path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"/></symbol>
+<symbol id="gear" viewBox="0 0 256 256"><path d="M128,80a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Zm88-29.84q.06-2.16,0-4.32l14.92-18.64a8,8,0,0,0,1.48-7.06,107.21,107.21,0,0,0-10.88-26.25,8,8,0,0,0-6-3.93l-23.72-2.64q-1.48-1.56-3-3L186,40.54a8,8,0,0,0-3.94-6,107.71,107.71,0,0,0-26.25-10.87,8,8,0,0,0-7.06,1.49L130.16,40Q128,40,125.84,40L107.2,25.11a8,8,0,0,0-7.06-1.48A107.6,107.6,0,0,0,73.89,34.51a8,8,0,0,0-3.93,6L67.32,64.27q-1.56,1.49-3,3L40.54,70a8,8,0,0,0-6,3.94,107.71,107.71,0,0,0-10.87,26.25,8,8,0,0,0,1.49,7.06L40,125.84Q40,128,40,130.16L25.11,148.8a8,8,0,0,0-1.48,7.06,107.21,107.21,0,0,0,10.88,26.25,8,8,0,0,0,6,3.93l23.72,2.64q1.49,1.56,3,3L70,215.46a8,8,0,0,0,3.94,6,107.71,107.71,0,0,0,26.25,10.87,8,8,0,0,0,7.06-1.49L125.84,216q2.16.06,4.32,0l18.64,14.92a8,8,0,0,0,7.06,1.48,107.21,107.21,0,0,0,26.25-10.88,8,8,0,0,0,3.93-6l2.64-23.72q1.56-1.48,3-3L215.46,186a8,8,0,0,0,6-3.94,107.71,107.71,0,0,0,10.87-26.25,8,8,0,0,0-1.49-7.06Zm-16.1-6.5a73.93,73.93,0,0,1,0,8.68,8,8,0,0,0,1.74,5.48l14.19,17.73a91.57,91.57,0,0,1-6.23,15L187,173.11a8,8,0,0,0-5.1,2.64,74.11,74.11,0,0,1-6.14,6.14,8,8,0,0,0-2.64,5.1l-2.51,22.58a91.32,91.32,0,0,1-15,6.23l-17.74-14.19a8,8,0,0,0-5-1.75h-.48a73.93,73.93,0,0,1-8.68,0,8,8,0,0,0-5.48,1.74L100.45,215.8a91.57,91.57,0,0,1-15-6.23L82.89,187a8,8,0,0,0-2.64-5.1,74.11,74.11,0,0,1-6.14-6.14,8,8,0,0,0-5.1-2.64L46.43,170.6a91.32,91.32,0,0,1-6.23-15l14.19-17.74a8,8,0,0,0,1.74-5.48,73.93,73.93,0,0,1,0-8.68,8,8,0,0,0-1.74-5.48L40.2,100.45a91.57,91.57,0,0,1,6.23-15L69,82.89a8,8,0,0,0,5.1-2.64,74.11,74.11,0,0,1,6.14-6.14A8,8,0,0,0,82.89,69L85.4,46.43a91.32,91.32,0,0,1,15-6.23l17.74,14.19a8,8,0,0,0,5.48,1.74,73.93,73.93,0,0,1,8.68,0,8,8,0,0,0,5.48-1.74L155.55,40.2a91.57,91.57,0,0,1,15,6.23L173.11,69a8,8,0,0,0,2.64,5.1,74.11,74.11,0,0,1,6.14,6.14,8,8,0,0,0,5.1,2.64l22.58,2.51a91.32,91.32,0,0,1,6.23,15l-14.19,17.74A8,8,0,0,0,199.87,123.66Z"/></symbol>
+<symbol id="link" viewBox="0 0 256 256"><path d="M240,88.23a54.43,54.43,0,0,1-16,37L189.25,160a54.27,54.27,0,0,1-38.63,16h-.05A54.63,54.63,0,0,1,96,119.84a8,8,0,0,1,16,.45A38.62,38.62,0,0,0,150.58,160h0a38.39,38.39,0,0,0,27.31-11.31l34.75-34.75a38.63,38.63,0,0,0-54.63-54.63l-11,11A8,8,0,0,1,135.7,59l11-11A54.65,54.65,0,0,1,224,48,54.86,54.86,0,0,1,240,88.23ZM109,185.66l-11,11A38.41,38.41,0,0,1,70.6,208h0a38.63,38.63,0,0,1-27.29-65.94L78,107.31A38.63,38.63,0,0,1,144,135.71a8,8,0,0,0,16,.45A54.86,54.86,0,0,0,144,96a54.65,54.65,0,0,0-77.27,0L32,130.75A54.62,54.62,0,0,0,70.56,224h0a54.28,54.28,0,0,0,38.64-16l11-11A8,8,0,0,0,109,185.66Z"/></symbol>
+<symbol id="link-break" viewBox="0 0 256 256"><path d="M198.63,57.37a32,32,0,0,0-45.19-.06L141.79,69.52a8,8,0,0,1-11.58-11l11.72-12.29a1.59,1.59,0,0,1,.13-.13,48,48,0,0,1,67.88,67.88,1.59,1.59,0,0,1-.13.13l-12.29,11.72a8,8,0,0,1-11-11.58l12.21-11.65A32,32,0,0,0,198.63,57.37ZM114.21,186.48l-11.65,12.21a32,32,0,0,1-45.25-45.25l12.21-11.65a8,8,0,0,0-11-11.58L46.19,141.93a1.59,1.59,0,0,0-.13.13,48,48,0,0,0,67.88,67.88,1.59,1.59,0,0,0,.13-.13l11.72-12.29a8,8,0,1,0-11.58-11ZM216,152H192a8,8,0,0,0,0,16h24a8,8,0,0,0,0-16ZM40,104H64a8,8,0,0,0,0-16H40a8,8,0,0,0,0,16Zm120,80a8,8,0,0,0-8,8v24a8,8,0,0,0,16,0V192A8,8,0,0,0,160,184ZM96,72a8,8,0,0,0,8-8V40a8,8,0,0,0-16,0V64A8,8,0,0,0,96,72Z"/></symbol>
+<symbol id="sign-in" viewBox="0 0 256 256"><path d="M141.66,133.66l-40,40a8,8,0,0,1-11.32-11.32L116.69,136H24a8,8,0,0,1,0-16h92.69L90.34,93.66a8,8,0,0,1,11.32-11.32l40,40A8,8,0,0,1,141.66,133.66ZM200,32H136a8,8,0,0,0,0,16h56V208H136a8,8,0,0,0,0,16h64a8,8,0,0,0,8-8V40A8,8,0,0,0,200,32Z"/></symbol>
+<symbol id="arrows-clockwise" viewBox="0 0 256 256"><path d="M224,48V96a8,8,0,0,1-8,8H168a8,8,0,0,1,0-16h28.69L182.06,73.37a79.56,79.56,0,0,0-56.13-23.43h-.45A79.52,79.52,0,0,0,69.59,72.71,8,8,0,0,1,58.41,61.27a96,96,0,0,1,135,.79L208,76.69V48a8,8,0,0,1,16,0ZM186.41,183.29a80,80,0,0,1-112.47-.66L59.31,168H88a8,8,0,0,0,0-16H40a8,8,0,0,0-8,8v48a8,8,0,0,0,16,0V179.31l14.63,14.63A95.43,95.43,0,0,0,130,222.06h.53a95.36,95.36,0,0,0,67.07-27.33,8,8,0,0,0-11.18-11.44Z"/></symbol>
+<symbol id="copy" viewBox="0 0 256 256"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></symbol>
+<symbol id="key" viewBox="0 0 256 256"><path d="M216.57,39.43A80,80,0,0,0,83.91,120.78L28.69,176A15.86,15.86,0,0,0,24,187.31V216a16,16,0,0,0,16,16H72a8,8,0,0,0,8-8V208H96a8,8,0,0,0,8-8V184h16a8,8,0,0,0,5.66-2.34l9.56-9.57A79.73,79.73,0,0,0,160,176h.1A80,80,0,0,0,216.57,39.43ZM224,98.1c-1.09,34.09-29.75,61.86-63.89,61.9H160a63.7,63.7,0,0,1-23.65-4.51,8,8,0,0,0-8.84,1.68L116.69,168H96a8,8,0,0,0-8,8v16H72a8,8,0,0,0-8,8v16H40V187.31l58.83-58.82a8,8,0,0,0,1.68-8.84A63.72,63.72,0,0,1,96,95.92c0-34.14,27.81-62.8,61.9-63.89A64,64,0,0,1,224,98.1ZM192,76a12,12,0,1,1-12-12A12,12,0,0,1,192,76Z"/></symbol>
+<symbol id="camera" viewBox="0 0 256 256"><path d="M208,56H180.28L166.65,35.56A8,8,0,0,0,160,32H96a8,8,0,0,0-6.65,3.56L75.71,56H48A24,24,0,0,0,24,80V192a24,24,0,0,0,24,24H208a24,24,0,0,0,24-24V80A24,24,0,0,0,208,56Zm8,136a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V80a8,8,0,0,1,8-8H80a8,8,0,0,0,6.66-3.56L100.28,48h55.43l13.63,20.44A8,8,0,0,0,176,72h32a8,8,0,0,1,8,8ZM128,88a44,44,0,1,0,44,44A44.05,44.05,0,0,0,128,88Zm0,72a28,28,0,1,1,28-28A28,28,0,0,1,128,160Z"/></symbol>
+<symbol id="warning-octagon" viewBox="0 0 256 256"><path d="M120,136V80a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0ZM232,91.55v72.9a15.86,15.86,0,0,1-4.69,11.31l-51.55,51.55A15.86,15.86,0,0,1,164.45,232H91.55a15.86,15.86,0,0,1-11.31-4.69L28.69,175.76A15.86,15.86,0,0,1,24,164.45V91.55a15.86,15.86,0,0,1,4.69-11.31L80.24,28.69A15.86,15.86,0,0,1,91.55,24h72.9a15.86,15.86,0,0,1,11.31,4.69l51.55,51.55A15.86,15.86,0,0,1,232,91.55Zm-16,0L164.45,40H91.55L40,91.55v72.9L91.55,216h72.9L216,164.45ZM128,160a12,12,0,1,0,12,12A12,12,0,0,0,128,160Z"/></symbol>
+<symbol id="info" viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm16-40a8,8,0,0,1-8,8,16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176ZM112,84a12,12,0,1,1,12,12A12,12,0,0,1,112,84Z"/></symbol>
+</svg>
+<header class="topo">
+  <div class="topo-in">
+    <a class="marca" href="#inicio"><span class="tile" aria-hidden="true">C</span><span>Cofre <span class="t2 so-desk">· Design system</span></span></a>
+    <nav class="nav" aria-label="Seções">
+      <a href="#leitor">Leitor de QR</a>
+      <a href="#extensao">Extensão</a>
+      <a href="#confirmacao">Confirmação</a>
+      <a href="#telas">Telas do app</a>
+      <a href="#autenticador">Autenticador</a>
+      <a href="#autenticador-b">Autenticador B</a>
+      <a href="#fundamentos">Fundamentos</a>
+      <a href="#componentes">Componentes</a>
+    </nav>
+    <button class="btn secundario sm" id="tema" type="button" aria-pressed="false">Tema claro</button>
+  </div>
+</header>
+
+<main id="inicio">
+  <section class="abertura">
+    <h1>Design system do Cofre</h1>
+    <p>Escuro monocromático com thinking orbs, a mesma linguagem do Financeiro. Tudo aqui é ilustrativo: domínios, nomes e QR-Codes são fictícios, e nenhum QR desta página pode ser lido.</p>
+    <div class="meta">
+      <span class="pill"><svg class="ic" aria-hidden="true"><use href="#device-mobile"/></svg>App 390 × 844</span>
+      <span class="pill"><svg class="ic" aria-hidden="true"><use href="#laptop"/></svg>Popup 360&nbsp;px</span>
+      <span class="pill"><svg class="ic" aria-hidden="true"><use href="#shield-check"/></svg>WCAG 2.2 AA</span>
+    </div>
+  </section>
+
+  <div class="prancheta" id="prancheta">
+  <div class="prancheta-barra">
+    <p class="t2">Telas reduzidas para caber lado a lado. Legenda: nome e issue.</p>
+    <button class="btn secundario sm" id="btn-escala" type="button" aria-pressed="false">Tamanho real</button>
+  </div>
+
+  <!-- ===================== PRIORIDADE 1: LEITOR DE QR ===================== -->
+  <section class="grupo" id="leitor" aria-labelledby="h-leitor">
+    <h2 class="grupo-t" id="h-leitor">Leitor de QR-Code</h2>
+
+    <div class="vitrine">
+      <!-- leitor: começa em vinculado -->
+      <div class="peca">
+        <div class="phone">
+          <div class="tela leitor" data-modo="vinculado">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra">
+              <button class="voltar" type="button"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button>
+              <span class="titulo">Ler QR-Code</span>
+            </div>
+            <div class="corpo">
+              <div class="seg" role="group" aria-label="Modo de leitura">
+                <button type="button" data-modo="vinculado" aria-pressed="true"><svg class="ic sm" aria-hidden="true"><use href="#link"/></svg>Vinculado</button>
+                <button type="button" data-modo="avulso" aria-pressed="false"><svg class="ic sm" aria-hidden="true"><use href="#link-break"/></svg>Avulso</button>
+              </div>
+              <div class="banner warn so-avulso" role="note">
+                <svg class="ic" aria-hidden="true"><use href="#warning"/></svg>
+                <div><strong>Cuidado com QR-Codes desconhecidos</strong><p>Leia só se foi você quem abriu a página de login e sabe em qual site está entrando. Um QR-Code desconhecido pode levar a um site falso.</p></div>
+              </div>
+              <div class="camera" data-camera data-foto="camera-laptop" data-foto-claro>
+                <span class="ilustrativo rotulo-ilustrativo">Ilustrativo</span>
+                <div class="notebook" aria-hidden="true">
+                  <div class="nb-tela"><div class="nb-popup"><span class="linha"></span><div data-qr="11"></div></div></div>
+                  <div class="nb-base"></div>
+                </div>
+                <div class="mira" aria-hidden="true"><span class="a"></span><span class="b"></span><span class="c"></span><span class="d"></span></div>
+                <div class="procurando"><span class="orb" data-variant="searching" data-size="sm" data-label="Procurando QR-Code"></span>Procurando QR-Code</div>
+              </div>
+              <p class="nota so-vinculado">Aponte para o QR-Code no popup da extensão. Este celular está vinculado a <b>Notebook de casa</b>.</p>
+              <p class="nota so-avulso">Depois da leitura, você vai comparar um código de 6 dígitos com o que aparece no computador.</p>
+            </div>
+          </div>
+        </div>
+        <div class="legenda"><span>Modo vinculado</span><span class="mono">#40</span></div>
+      </div>
+
+      <!-- leitor: avulso -->
+      <div class="peca">
+        <div class="phone">
+          <div class="tela leitor" data-modo="avulso">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra">
+              <button class="voltar" type="button"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button>
+              <span class="titulo">Ler QR-Code</span>
+            </div>
+            <div class="corpo">
+              <div class="seg" role="group" aria-label="Modo de leitura">
+                <button type="button" data-modo="vinculado" aria-pressed="false"><svg class="ic sm" aria-hidden="true"><use href="#link"/></svg>Vinculado</button>
+                <button type="button" data-modo="avulso" aria-pressed="true"><svg class="ic sm" aria-hidden="true"><use href="#link-break"/></svg>Avulso</button>
+              </div>
+              <div class="banner warn so-avulso" role="note">
+                <svg class="ic" aria-hidden="true"><use href="#warning"/></svg>
+                <div><strong>Cuidado com QR-Codes desconhecidos</strong><p>Leia só se foi você quem abriu a página de login e sabe em qual site está entrando. Um QR-Code desconhecido pode levar a um site falso.</p></div>
+              </div>
+              <div class="camera" data-camera data-foto="camera-laptop" data-foto-claro>
+                <span class="ilustrativo rotulo-ilustrativo">Ilustrativo</span>
+                <div class="notebook" aria-hidden="true">
+                  <div class="nb-tela"><div class="nb-popup"><span class="linha"></span><div data-qr="23"></div></div></div>
+                  <div class="nb-base"></div>
+                </div>
+                <div class="mira" aria-hidden="true"><span class="a"></span><span class="b"></span><span class="c"></span><span class="d"></span></div>
+                <div class="procurando"><span class="orb" data-variant="searching" data-size="sm" data-label="Procurando QR-Code"></span>Procurando QR-Code</div>
+              </div>
+              <p class="nota so-vinculado">Aponte para o QR-Code no popup da extensão. Este celular está vinculado a <b>Notebook de casa</b>.</p>
+              <p class="nota so-avulso">Depois da leitura, você vai comparar um código de 6 dígitos com o que aparece no computador.</p>
+            </div>
+          </div>
+        </div>
+        <div class="legenda"><span>Modo avulso com aviso</span><span class="mono">#42</span></div>
+      </div>
+
+      <!-- avulso: código de confirmação -->
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra">
+              <button class="voltar" type="button"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button>
+              <span class="titulo">Confira o código</span>
+            </div>
+            <div class="corpo">
+              <div class="pedido-topo">
+                <span class="pill info" style="justify-self:start"><svg class="ic" aria-hidden="true"><use href="#link-break"/></svg>Avulso</span>
+                <h3>O computador mostra este código?</h3>
+                <p class="nota">QR-Code avulso não prova quem está do outro lado. Compare os 6 dígitos com o popup do computador antes de continuar.</p>
+              </div>
+              <div class="codigo-caixa">
+                <span class="ct">Código de confirmação</span>
+                <span class="codigo">482 913</span>
+              </div>
+              <dl class="dados">
+                <div><dt>Site</dt><dd class="origem">https://contas.<b>exemplo.com</b>/entrar</dd></div>
+                <div><dt>Computador</dt><dd>Sem vínculo · Chrome no Windows</dd></div>
+              </dl>
+              <div class="banner warn" role="note">
+                <svg class="ic" aria-hidden="true"><use href="#warning"/></svg>
+                <div><strong>Código diferente?</strong><p>Toque em "Não confere". Alguém pode estar tentando receber o seu login.</p></div>
+              </div>
+            </div>
+            <div class="rodape par">
+              <button class="btn secundario" type="button">Não confere</button>
+              <button class="btn primario" type="button">Confere</button>
+            </div>
+          </div>
+        </div>
+        <div class="legenda"><span>Avulso: código de confirmação</span><span class="mono">#42</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== PRIORIDADE 2: POPUP DA EXTENSÃO ===================== -->
+  <section class="grupo" id="extensao" aria-labelledby="h-extensao">
+    <h2 class="grupo-t" id="h-extensao">Popup da extensão</h2>
+
+    <div class="vitrine">
+      <!-- primeiro uso -->
+      <div class="peca">
+        <div class="popup">
+          <div class="pp-topo"><span class="tile sm" aria-hidden="true">C</span><span class="nome">Cofre</span><span class="site">exemplo.com</span><button class="icone-btn" type="button" aria-label="Configurações"><svg class="ic" aria-hidden="true"><use href="#gear"/></svg></button></div>
+          <div class="pp-corpo">
+            <figure class="foto-slot" data-foto="vinculo" hidden><img alt="" /></figure>
+            <span class="orb" data-variant="idle" data-size="md"></span>
+            <h3>Entre com o celular</h3>
+            <p>Vincule este computador para entrar sempre pelo Cofre. Em um computador que não é seu, entre sem vincular.</p>
+          </div>
+          <div class="pp-acoes">
+            <button class="btn primario bloco" type="button"><svg class="ic" aria-hidden="true"><use href="#link"/></svg>Vincular este computador</button>
+            <button class="btn secundario bloco" type="button">Entrar sem vincular</button>
+          </div>
+        </div>
+        <div class="legenda"><span>Primeiro uso</span><span class="mono">#39</span></div>
+      </div>
+
+      <!-- QR vinculado -->
+      <div class="peca">
+        <div class="popup">
+          <div class="pp-topo"><span class="tile sm" aria-hidden="true">C</span><span class="nome">Cofre</span><span class="site">exemplo.com</span><button class="icone-btn" type="button" aria-label="Configurações"><svg class="ic" aria-hidden="true"><use href="#gear"/></svg></button></div>
+          <div class="seg pp-seg" role="group" aria-label="Ação">
+            <button type="button" aria-pressed="true"><svg class="ic sm" aria-hidden="true"><use href="#sign-in"/></svg>Entrar</button>
+            <button type="button" aria-pressed="false"><svg class="ic sm" aria-hidden="true"><use href="#key"/></svg>Adicionar ao cofre</button>
+          </div>
+          <div class="pp-corpo">
+            <h3>Leia com o Cofre no celular</h3>
+            <div class="qr-bloco" data-rotaciona><div data-qr="5"></div><span class="ciclo" title="QR novo a cada 5 s" aria-hidden="true"><i></i></span><span class="ilustrativo">Ilustrativo</span></div>
+            <div class="contagem" data-contagem="120">
+              <div class="linha"><span class="espera"><span class="orb" data-variant="background" data-size="sm"></span>Esperando a leitura</span><span class="tempo" aria-live="off">2:00</span></div>
+              <div class="trilho" aria-hidden="true"><i></i></div>
+            </div>
+          </div>
+          <div class="pp-acoes"><button class="btn fantasma bloco sm" type="button">Cancelar</button></div>
+        </div>
+        <div class="legenda"><span>QR vinculado: sessão 2 min · QR troca a cada 5 s</span><span class="mono">#39</span></div>
+      </div>
+
+      <!-- aguardando celular -->
+      <div class="peca">
+        <div class="popup">
+          <div class="pp-topo"><span class="tile sm" aria-hidden="true">C</span><span class="nome">Cofre</span><span class="site">exemplo.com</span><button class="icone-btn" type="button" aria-label="Configurações"><svg class="ic" aria-hidden="true"><use href="#gear"/></svg></button></div>
+          <div class="pp-corpo">
+            <span class="orb" data-variant="working" data-size="md" data-label="Aguardando o celular"></span>
+            <h3>Confirme no celular</h3>
+            <p>O pedido chegou ao <b>Celular de Ana</b>. Confira o site e toque em "Preencher e entrar".</p>
+          </div>
+          <div class="pp-acoes"><button class="btn secundario bloco" type="button">Cancelar</button></div>
+        </div>
+        <div class="legenda"><span>Aguardando o celular</span><span class="mono">#39</span></div>
+      </div>
+
+      <!-- QR avulso -->
+      <div class="peca">
+        <div class="popup">
+          <div class="pp-topo"><span class="tile sm" aria-hidden="true">C</span><span class="nome">Cofre</span><span class="site">exemplo.com</span><button class="icone-btn" type="button" aria-label="Configurações"><svg class="ic" aria-hidden="true"><use href="#gear"/></svg></button></div>
+          <div class="pp-corpo">
+            <h3>Leia no modo avulso</h3>
+            <div class="qr-bloco" data-rotaciona><div data-qr="23"></div><span class="ciclo" title="QR novo a cada 5 s" aria-hidden="true"><i></i></span><span class="ilustrativo">Ilustrativo</span></div>
+            <div class="codigo-caixa">
+              <span class="ct">Código de confirmação</span>
+              <span class="codigo">482 913</span>
+              <span class="nota">O celular precisa mostrar o mesmo código.</span>
+            </div>
+          </div>
+          <div class="pp-corpo esq" style="padding-top:0">
+            <div class="banner" role="note">
+              <svg class="ic" aria-hidden="true"><use href="#link-break"/></svg>
+              <div><strong>Login único</strong><p>Este computador continua sem vínculo depois deste login.</p></div>
+            </div>
+          </div>
+        </div>
+        <div class="legenda"><span>QR avulso: sessão 2 min · QR troca a cada 5 s</span><span class="mono">#42</span></div>
+      </div>
+
+      <!-- entrando -->
+      <div class="peca">
+        <div class="popup">
+          <div class="pp-topo"><span class="tile sm" aria-hidden="true">C</span><span class="nome">Cofre</span><span class="site">exemplo.com</span><button class="icone-btn" type="button" aria-label="Configurações"><svg class="ic" aria-hidden="true"><use href="#gear"/></svg></button></div>
+          <div class="pp-corpo">
+            <span class="orb" data-variant="working" data-size="md" data-label="Entrando"></span>
+            <h3>Entrando…</h3>
+            <p>Preenchendo e-mail e senha em <span class="mono">exemplo.com</span>.</p>
+          </div>
+        </div>
+        <div class="legenda"><span>Entrando</span><span class="mono">#39</span></div>
+      </div>
+
+      <!-- sucesso -->
+      <div class="peca">
+        <div class="popup">
+          <div class="pp-topo"><span class="tile sm" aria-hidden="true">C</span><span class="nome">Cofre</span><span class="site">exemplo.com</span><button class="icone-btn" type="button" aria-label="Configurações"><svg class="ic" aria-hidden="true"><use href="#gear"/></svg></button></div>
+          <div class="pp-corpo">
+            <span class="estado-ic good"><svg class="ic lg" aria-hidden="true"><use href="#check"/></svg></span>
+            <h3>Pronto, você entrou</h3>
+            <p>Login feito em <span class="mono">exemplo.com</span> com a conta ana@exemplo.com.</p>
+          </div>
+          <div class="pp-acoes"><button class="btn secundario bloco" type="button">Fechar</button></div>
+        </div>
+        <div class="legenda"><span>Sucesso</span><span class="mono">#39</span></div>
+      </div>
+
+      <!-- recusado -->
+      <div class="peca">
+        <div class="popup">
+          <div class="pp-topo"><span class="tile sm" aria-hidden="true">C</span><span class="nome">Cofre</span><span class="site">exemplo.com</span><button class="icone-btn" type="button" aria-label="Configurações"><svg class="ic" aria-hidden="true"><use href="#gear"/></svg></button></div>
+          <div class="pp-corpo">
+            <span class="estado-ic crit"><svg class="ic lg" aria-hidden="true"><use href="#x"/></svg></span>
+            <h3>Pedido recusado</h3>
+            <p>Você recusou este login no celular. Nada foi preenchido.</p>
+          </div>
+          <div class="pp-acoes par">
+            <button class="btn secundario" type="button">Fechar</button>
+            <button class="btn primario" type="button">Tentar de novo</button>
+          </div>
+        </div>
+        <div class="legenda"><span>Recusado</span><span class="mono">#39</span></div>
+      </div>
+
+      <!-- expirado -->
+      <div class="peca">
+        <div class="popup">
+          <div class="pp-topo"><span class="tile sm" aria-hidden="true">C</span><span class="nome">Cofre</span><span class="site">exemplo.com</span><button class="icone-btn" type="button" aria-label="Configurações"><svg class="ic" aria-hidden="true"><use href="#gear"/></svg></button></div>
+          <div class="pp-corpo">
+            <span class="estado-ic warn"><svg class="ic lg" aria-hidden="true"><use href="#clock"/></svg></span>
+            <h3>O QR-Code expirou</h3>
+            <p>Cada QR-Code vale 2 minutos. Gere um novo e leia com o celular.</p>
+          </div>
+          <div class="pp-acoes"><button class="btn primario bloco" type="button"><svg class="ic" aria-hidden="true"><use href="#arrows-clockwise"/></svg>Gerar novo</button></div>
+        </div>
+        <div class="legenda"><span>Expirado</span><span class="mono">#39</span></div>
+      </div>
+
+      <!-- formulário não reconhecido -->
+      <div class="peca">
+        <div class="popup">
+          <div class="pp-topo"><span class="tile sm" aria-hidden="true">C</span><span class="nome">Cofre</span><span class="site">exemplo.com</span><button class="icone-btn" type="button" aria-label="Configurações"><svg class="ic" aria-hidden="true"><use href="#gear"/></svg></button></div>
+          <div class="pp-corpo">
+            <span class="estado-ic warn"><svg class="ic lg" aria-hidden="true"><use href="#magnifying-glass"/></svg></span>
+            <h3>Formulário não reconhecido</h3>
+            <p>Não achamos campos de login nesta página. Abra a página de entrar do site e tente de novo.</p>
+          </div>
+          <div class="pp-acoes"><button class="btn secundario bloco" type="button">Tentar de novo</button></div>
+        </div>
+        <div class="legenda"><span>Formulário não reconhecido</span><span class="mono">#39</span></div>
+      </div>
+
+      <!-- configurações -->
+      <div class="peca">
+        <div class="popup">
+          <div class="pp-topo">
+            <button class="voltar" type="button"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button>
+            <span class="nome">Configurações</span>
+          </div>
+          <div class="pp-corpo esq">
+            <label class="alternar">
+              <span class="txt"><b>Entrar automaticamente</b><span>Envia o formulário logo depois de preencher.</span></span>
+              <input class="chave" type="checkbox" role="switch" />
+            </label>
+            <dl class="dados">
+              <div><dt>Vínculo</dt><dd><span class="pill good"><svg class="ic" aria-hidden="true"><use href="#check"/></svg>Vinculado</span></dd></div>
+              <div><dt>Celular</dt><dd>Celular de Ana</dd></div>
+              <div><dt>Desde</dt><dd class="mono">03/12/2026</dd></div>
+            </dl>
+          </div>
+          <div class="pp-acoes"><button class="btn perigo bloco" type="button"><svg class="ic" aria-hidden="true"><use href="#link-break"/></svg>Desvincular este computador</button></div>
+        </div>
+        <div class="legenda"><span>Configurações</span><span class="mono">#43</span></div>
+      </div>
+      <!-- adicionar ao cofre -->
+      <div class="peca">
+        <div class="popup">
+          <div class="pp-topo"><span class="tile sm" aria-hidden="true">C</span><span class="nome">Cofre</span><span class="site">exemplo.com</span><button class="icone-btn" type="button" aria-label="Configurações"><svg class="ic" aria-hidden="true"><use href="#gear"/></svg></button></div>
+          <div class="seg pp-seg" role="group" aria-label="Ação">
+            <button type="button" aria-pressed="false"><svg class="ic sm" aria-hidden="true"><use href="#sign-in"/></svg>Entrar</button>
+            <button type="button" aria-pressed="true"><svg class="ic sm" aria-hidden="true"><use href="#key"/></svg>Adicionar ao cofre</button>
+          </div>
+          <div class="pp-corpo">
+            <h3>Leia com o Cofre para salvar exemplo.com</h3>
+            <div class="qr-bloco" data-rotaciona><div data-qr="31"></div><span class="ciclo" title="QR novo a cada 5 s" aria-hidden="true"><i></i></span><span class="ilustrativo">Ilustrativo</span></div>
+            <div class="contagem" data-contagem="120">
+              <div class="linha"><span class="espera"><span class="orb" data-variant="background" data-size="sm"></span>Esperando a leitura</span><span class="tempo" aria-live="off">2:00</span></div>
+              <div class="trilho" aria-hidden="true"><i></i></div>
+            </div>
+            <p>O computador envia só o endereço do site. Usuário e senha você digita no celular.</p>
+          </div>
+          <div class="pp-acoes"><button class="btn fantasma bloco sm" type="button">Cancelar</button></div>
+        </div>
+        <div class="legenda"><span>Adicionar ao cofre</span><span class="mono">ADR-032 · #46</span></div>
+      </div>
+
+      <!-- salvo no cofre -->
+      <div class="peca">
+        <div class="popup">
+          <div class="pp-topo"><span class="tile sm" aria-hidden="true">C</span><span class="nome">Cofre</span><span class="site">exemplo.com</span><button class="icone-btn" type="button" aria-label="Configurações"><svg class="ic" aria-hidden="true"><use href="#gear"/></svg></button></div>
+          <div class="pp-corpo">
+            <span class="estado-ic good"><svg class="ic lg" aria-hidden="true"><use href="#check"/></svg></span>
+            <h3>Salvo no cofre</h3>
+            <p>A credencial de <span class="mono">exemplo.com</span> ficou no celular. Nada foi guardado neste computador.</p>
+          </div>
+          <div class="pp-acoes"><button class="btn secundario bloco" type="button">Fechar</button></div>
+        </div>
+        <div class="legenda"><span>Salvo no cofre</span><span class="mono">ADR-032 · #46</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== CONFIRMAÇÃO NO CELULAR ===================== -->
+  <section class="grupo" id="confirmacao" aria-labelledby="h-confirmacao">
+    <h2 class="grupo-t" id="h-confirmacao">Confirmação no celular</h2>
+
+    <div class="vitrine">
+      <!-- escolher conta -->
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button><span class="titulo">Pedido de login</span></div>
+            <div class="corpo" aria-hidden="true">
+              <div class="pedido-topo">
+                <h3>Entrar em exemplo.com?</h3>
+                <p class="origem">https://contas.<b>exemplo.com</b>/entrar</p>
+              </div>
+              <span class="pill good" style="justify-self:start"><svg class="ic" aria-hidden="true"><use href="#link"/></svg>Computador vinculado</span>
+            </div>
+            <div class="veu" aria-hidden="true"></div>
+            <div class="folha-fixa" role="dialog" aria-labelledby="escolha-t">
+              <div class="alca" aria-hidden="true"></div>
+              <h3 id="escolha-t">Qual conta usar?</h3>
+              <p>3 contas salvas para <span class="mono">contas.exemplo.com</span>. Depois você confirma com a biometria.</p>
+              <div class="lista">
+                  <button class="item item-escolha" type="button">
+                    <span class="av"><svg class="ic" aria-hidden="true"><use href="#globe"/></svg></span>
+                    <span class="item-txt"><span class="nome">Pessoal</span><span class="sub">ana@exemplo.com</span></span>
+                    <svg class="ic seta" aria-hidden="true"><use href="#arrow-left"/></svg>
+                  </button>
+                  <button class="item item-escolha" type="button">
+                    <span class="av"><svg class="ic" aria-hidden="true"><use href="#globe"/></svg></span>
+                    <span class="item-txt"><span class="nome">Trabalho</span><span class="sub">ana.trabalho@exemplo.com</span></span>
+                    <svg class="ic seta" aria-hidden="true"><use href="#arrow-left"/></svg>
+                  </button>
+                  <button class="item item-escolha" type="button">
+                    <span class="av"><svg class="ic" aria-hidden="true"><use href="#globe"/></svg></span>
+                    <span class="item-txt"><span class="nome">Suporte</span><span class="sub">suporte@exemplo.com</span></span>
+                    <svg class="ic seta" aria-hidden="true"><use href="#arrow-left"/></svg>
+                  </button>
+              </div>
+              <button class="btn fantasma bloco" type="button">Recusar pedido</button>
+            </div>
+          </div>
+        </div>
+        <div class="legenda"><span>Escolher conta</span><span class="mono">LOGIN.md</span></div>
+      </div>
+
+      <!-- escolher conta avulso -->
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button><span class="titulo">Pedido de login avulso</span></div>
+            <div class="corpo" aria-hidden="true">
+              <div class="pedido-topo">
+                <h3>Entrar em exemplo.com?</h3>
+                <p class="origem">https://contas.<b>exemplo.com</b>/entrar</p>
+              </div>
+              <span class="pill info" style="justify-self:start"><svg class="ic" aria-hidden="true"><use href="#link-break"/></svg>Login único, sem vínculo</span>
+            </div>
+            <div class="veu" aria-hidden="true"></div>
+            <div class="folha-fixa" role="dialog" aria-labelledby="escolha-t-av">
+              <div class="alca" aria-hidden="true"></div>
+              <h3 id="escolha-t-av">Qual conta usar?</h3>
+              <p>3 contas salvas para <span class="mono">contas.exemplo.com</span>. Depois você confirma com a biometria.</p>
+              <div class="lista">
+                  <button class="item item-escolha" type="button">
+                    <span class="av"><svg class="ic" aria-hidden="true"><use href="#globe"/></svg></span>
+                    <span class="item-txt"><span class="nome">Pessoal</span><span class="sub">ana@exemplo.com</span></span>
+                    <svg class="ic seta" aria-hidden="true"><use href="#arrow-left"/></svg>
+                  </button>
+                  <button class="item item-escolha" type="button">
+                    <span class="av"><svg class="ic" aria-hidden="true"><use href="#globe"/></svg></span>
+                    <span class="item-txt"><span class="nome">Trabalho</span><span class="sub">ana.trabalho@exemplo.com</span></span>
+                    <svg class="ic seta" aria-hidden="true"><use href="#arrow-left"/></svg>
+                  </button>
+                  <button class="item item-escolha" type="button">
+                    <span class="av"><svg class="ic" aria-hidden="true"><use href="#globe"/></svg></span>
+                    <span class="item-txt"><span class="nome">Suporte</span><span class="sub">suporte@exemplo.com</span></span>
+                    <svg class="ic seta" aria-hidden="true"><use href="#arrow-left"/></svg>
+                  </button>
+              </div>
+              <button class="btn fantasma bloco" type="button">Recusar pedido</button>
+            </div>
+          </div>
+        </div>
+        <div class="legenda"><span>Escolher conta (avulso)</span><span class="mono">LOGIN.md</span></div>
+      </div>
+
+      <!-- vinculado -->
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button><span class="titulo">Pedido de login</span></div>
+            <div class="corpo">
+              <div class="pedido-topo">
+                <h3>Entrar em exemplo.com?</h3>
+                <p class="origem">https://contas.<b>exemplo.com</b>/entrar</p>
+              </div>
+              <dl class="dados">
+                <div><dt>Conta</dt><dd>ana@exemplo.com</dd></div>
+                <div><dt>Computador</dt><dd>Notebook de casa · Chrome</dd></div>
+                <div><dt>Expira em</dt><dd class="mono" data-expira="92">1:32</dd></div>
+              </dl>
+              <span class="pill good" style="justify-self:start"><svg class="ic" aria-hidden="true"><use href="#link"/></svg>Computador vinculado</span>
+            </div>
+            <div class="rodape par">
+              <button class="btn secundario" type="button">Recusar</button>
+              <button class="btn primario" type="button">Preencher e entrar</button>
+            </div>
+          </div>
+        </div>
+        <div class="legenda"><span>Vinculado</span><span class="mono">#44</span></div>
+      </div>
+
+      <!-- avulso -->
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button><span class="titulo">Pedido de login avulso</span></div>
+            <div class="corpo">
+              <div class="pedido-topo">
+                <h3>Entrar em exemplo.com?</h3>
+                <p class="origem">https://contas.<b>exemplo.com</b>/entrar</p>
+              </div>
+              <div class="codigo-caixa">
+                <span class="ct">Código conferido</span>
+                <span class="codigo">482 913</span>
+              </div>
+              <dl class="dados">
+                <div><dt>Conta</dt><dd>ana@exemplo.com</dd></div>
+                <div><dt>Computador</dt><dd>Sem vínculo · Chrome no Windows</dd></div>
+                <div><dt>Expira em</dt><dd class="mono" data-expira="74">1:14</dd></div>
+              </dl>
+            </div>
+            <div class="rodape par">
+              <button class="btn secundario" type="button">Recusar</button>
+              <button class="btn primario" type="button">Preencher e entrar</button>
+            </div>
+          </div>
+        </div>
+        <div class="legenda"><span>Avulso com código</span><span class="mono">#42</span></div>
+      </div>
+
+      <!-- suspeito -->
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button><span class="titulo">Pedido de login</span></div>
+            <div class="corpo">
+              <div class="pedido-topo">
+                <h3>Este endereço parece falso</h3>
+                <p class="origem suspeita">https://contas.<b>exarnple.com</b>/entrar</p>
+              </div>
+              <div class="banner crit" role="alert">
+                <svg class="ic" aria-hidden="true"><use href="#warning-octagon"/></svg>
+                <div><strong>Endereço suspeito</strong><p>"exarnple.com" usa "rn" no lugar de "m" para imitar exemplo.com. A sua senha de exemplo.com não será enviada para este site.</p></div>
+              </div>
+              <dl class="dados">
+                <div><dt>Parece</dt><dd>exemplo.com</dd></div>
+                <div><dt>Na verdade</dt><dd class="mono">exarnple.com</dd></div>
+                <div><dt>Computador</dt><dd>Notebook de casa · Chrome</dd></div>
+              </dl>
+            </div>
+            <div class="rodape">
+              <button class="btn primario bloco" type="button"><svg class="ic" aria-hidden="true"><use href="#x"/></svg>Recusar</button>
+            </div>
+          </div>
+        </div>
+        <div class="legenda"><span>Domínio suspeito</span><span class="mono">#40</span></div>
+      </div>
+
+      <!-- nova credencial pelo navegador -->
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button><span class="titulo">Nova credencial</span></div>
+            <div class="corpo">
+              <div class="campo">
+                <span class="rotulo" id="nc-site-r">Site</span>
+                <div class="origem-travada" role="group" aria-labelledby="nc-site-r">
+                  <p class="origem">https://contas.<b>exemplo.com</b></p>
+                  <svg class="ic sm" aria-hidden="true"><use href="#lock"/></svg>
+                </div>
+                <span class="dica">Veio do navegador. Não dá para editar.</span>
+              </div>
+              <div class="campo">
+                <label for="nc-nome">Nome</label>
+                <input class="entrada" id="nc-nome" value="exemplo.com" />
+              </div>
+              <div class="campo">
+                <label for="nc-user">Usuário ou e-mail</label>
+                <input class="entrada" id="nc-user" value="ana@exemplo.com" autocomplete="off" />
+              </div>
+              <div class="campo">
+                <label for="nc-senha">Senha</label>
+                <div class="senha-linha">
+                  <input class="entrada" id="nc-senha" type="password" value="pomar-azul-ficticio" autocomplete="off" />
+                  <button class="btn secundario" type="button"><svg class="ic" aria-hidden="true"><use href="#arrows-clockwise"/></svg>Gerar</button>
+                </div>
+                <span class="dica">A senha fica só no celular. O navegador não recebe nada.</span>
+              </div>
+            </div>
+            <div class="rodape"><button class="btn primario bloco" type="button">Salvar</button></div>
+          </div>
+        </div>
+        <div class="legenda"><span>Nova credencial pelo navegador</span><span class="mono">ADR-032 · #46</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== TELAS DO APP ===================== -->
+  <section class="grupo" id="telas" aria-labelledby="h-telas">
+    <h2 class="grupo-t" id="h-telas">Telas do app</h2>
+    <div class="vitrine">
+      <!-- desbloqueio -->
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="centro">
+              <span class="orb" data-variant="idle" data-size="lg"></span>
+              <h3>Cofre bloqueado</h3>
+              <p>Use a biometria do celular para abrir as suas credenciais.</p>
+            </div>
+            <div class="rodape" style="border-top:0">
+              <button class="btn primario bloco lg" type="button"><svg class="ic" aria-hidden="true"><use href="#fingerprint"/></svg>Desbloquear</button>
+              <button class="link-btn" type="button">Usar senha mestra</button>
+            </div>
+          </div>
+        </div>
+        <div class="legenda"><span>Desbloqueio</span><span class="mono">#23</span></div>
+      </div>
+
+      <!-- lista -->
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra" style="justify-content:space-between;padding-left:var(--space-4)">
+              <span class="titulo" style="font-size:22px;font-weight:400;letter-spacing:-.02em">Credenciais</span>
+              <button class="icone-btn" type="button" aria-label="Ler QR-Code"><svg class="ic" aria-hidden="true"><use href="#qr-code"/></svg></button>
+            </div>
+            <div class="corpo">
+              <div class="campo">
+                <label class="sr" for="busca">Buscar credencial</label>
+                <div class="entrada-ic"><svg class="ic" aria-hidden="true"><use href="#magnifying-glass"/></svg><input class="entrada" id="busca" type="search" placeholder="Buscar por site ou conta" /></div>
+              </div>
+              <div class="lista">
+                <div class="item">
+                  <span class="av"><svg class="ic" aria-hidden="true"><use href="#globe"/></svg></span>
+                  <div style="min-width:0"><div class="nome">exemplo.com</div><div class="sub">ana@exemplo.com</div><div class="sub segredo" data-segredo="pomar-azul-ficticio">••••••••••</div></div>
+                  <button class="icone-btn" type="button" aria-label="Mostrar senha de exemplo.com" aria-pressed="false" data-revelar><svg class="ic" aria-hidden="true"><use href="#eye"/></svg></button>
+                </div>
+                <div class="item">
+                  <span class="av"><svg class="ic" aria-hidden="true"><use href="#globe"/></svg></span>
+                  <div style="min-width:0"><div class="nome">loja.exemplo.net</div><div class="sub">ana.souza</div></div>
+                  <button class="icone-btn" type="button" aria-label="Copiar senha de loja.exemplo.net"><svg class="ic" aria-hidden="true"><use href="#copy"/></svg></button>
+                </div>
+                <div class="item">
+                  <span class="av"><svg class="ic" aria-hidden="true"><use href="#key"/></svg></span>
+                  <div style="min-width:0"><div class="nome">Banco Exemplo</div><div class="sub">Agência 0001 · conta fictícia</div></div>
+                  <button class="icone-btn" type="button" aria-label="Copiar senha de Banco Exemplo"><svg class="ic" aria-hidden="true"><use href="#copy"/></svg></button>
+                </div>
+                <div class="item">
+                  <span class="av"><svg class="ic" aria-hidden="true"><use href="#globe"/></svg></span>
+                  <div style="min-width:0"><div class="nome">correio.exemplo.org</div><div class="sub">ana@exemplo.org</div></div>
+                  <button class="icone-btn" type="button" aria-label="Copiar senha de correio.exemplo.org"><svg class="ic" aria-hidden="true"><use href="#copy"/></svg></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="legenda"><span>Lista de credenciais</span><span class="mono">#36</span></div>
+      </div>
+
+      <!-- vazio -->
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra" style="padding-left:var(--space-4)"><span class="titulo" style="font-size:22px;font-weight:400;letter-spacing:-.02em">Credenciais</span></div>
+            <div class="centro">
+              <img class="foto-vazio" data-foto="vazio-cofre" data-foto-so-escuro alt="" hidden />
+              <span class="orb" data-variant="idle" data-size="md"></span>
+              <h3>Nenhuma credencial ainda</h3>
+              <p>Adicione a primeira para entrar nos sites pelo celular.</p>
+              <button class="btn primario" type="button"><svg class="ic" aria-hidden="true"><use href="#key"/></svg>Adicionar credencial</button>
+            </div>
+          </div>
+        </div>
+        <div class="legenda"><span>Estado vazio</span><span class="mono">#36</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== AUTENTICADOR (ADR-034) ===================== -->
+  <section class="grupo" id="autenticador" aria-labelledby="h-autenticador">
+    <h2 class="grupo-t" id="h-autenticador">Autenticador</h2>
+    <div class="vitrine">
+      <!-- credencial sem autenticador -->
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button><span class="titulo">Credencial</span></div>
+            <div class="corpo">
+              <div class="pedido-topo">
+                <h3>exemplo.com</h3>
+                <p class="origem">https://contas.<b>exemplo.com</b></p>
+              </div>
+              <dl class="dados">
+                <div><dt>Usuário</dt><dd>maria@exemplo.com</dd></div>
+                <div><dt>Senha</dt><dd class="mono">••••••••••</dd></div>
+              </dl>
+              <h4 class="secao-t">Autenticador</h4>
+              <div class="cartao-vazio">
+                <p>Guarde a chave do autenticador deste site. O Cofre gera o código de 6 dígitos quando o site pedir.</p>
+                <button class="btn secundario bloco" type="button"><svg class="ic" aria-hidden="true"><use href="#qr-code"/></svg>Adicionar autenticador</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="legenda"><span>Credencial sem autenticador</span><span class="mono">ADR-034</span></div>
+      </div>
+
+      <!-- credencial com código ativo -->
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button><span class="titulo">Credencial</span></div>
+            <div class="corpo">
+              <div class="pedido-topo">
+                <h3>exemplo.com</h3>
+                <p class="origem">https://contas.<b>exemplo.com</b></p>
+              </div>
+              <dl class="dados">
+                <div><dt>Usuário</dt><dd>maria@exemplo.com</dd></div>
+                <div><dt>Senha</dt><dd class="mono">••••••••••</dd></div>
+              </dl>
+              <h4 class="secao-t">Autenticador</h4>
+              <div class="codigo-caixa codigo-totp">
+                <span class="ct">Exemplo · maria@exemplo.com</span>
+                <span class="codigo" aria-live="off">123 456</span>
+                <div class="contagem" data-contagem="30" data-acabando="5" data-codigos="123 456|804 271|395 610">
+                  <div class="linha"><span>Novo código em</span><span class="tempo" aria-live="off">30 s</span></div>
+                  <div class="trilho" aria-hidden="true"><i></i></div>
+                </div>
+                <div class="acoes">
+                  <button class="btn secundario sm" type="button"><svg class="ic" aria-hidden="true"><use href="#copy"/></svg>Copiar</button>
+                  <button class="btn fantasma sm" type="button">Remover</button>
+                </div>
+              </div>
+              <p class="nota">A chave fica só neste celular e não aparece de novo.</p>
+            </div>
+          </div>
+        </div>
+        <div class="legenda"><span>Credencial com código ativo</span><span class="mono">ADR-034</span></div>
+      </div>
+
+      <!-- adicionar: escolher como -->
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button><span class="titulo">Adicionar autenticador</span></div>
+            <div class="corpo">
+              <div class="pedido-topo">
+                <h3>Como o site mostra a chave?</h3>
+                <p class="origem">exemplo.com · maria@exemplo.com</p>
+              </div>
+              <div class="lista">
+                <button class="item item-escolha" type="button">
+                  <span class="av"><svg class="ic" aria-hidden="true"><use href="#qr-code"/></svg></span>
+                  <span class="item-txt"><span class="nome">Ler QR-Code</span><span class="sub">Na tela de 2 etapas do site</span></span>
+                  <svg class="ic seta" aria-hidden="true"><use href="#arrow-left"/></svg>
+                </button>
+                <button class="item item-escolha" type="button">
+                  <span class="av"><svg class="ic" aria-hidden="true"><use href="#key"/></svg></span>
+                  <span class="item-txt"><span class="nome">Colar a chave</span><span class="sub">Quando o site não mostra QR-Code</span></span>
+                  <svg class="ic seta" aria-hidden="true"><use href="#arrow-left"/></svg>
+                </button>
+              </div>
+              <p class="nota">Depois de salvar, a chave fica só neste celular e não aparece de novo.</p>
+            </div>
+          </div>
+        </div>
+        <div class="legenda"><span>Adicionar: QR ou chave</span><span class="mono">ADR-034</span></div>
+      </div>
+
+      <!-- adicionar: ler QR otpauth -->
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button><span class="titulo">Ler QR do autenticador</span></div>
+            <div class="corpo">
+              <div class="camera" data-camera>
+                <span class="ilustrativo rotulo-ilustrativo">Ilustrativo</span>
+                <div class="notebook" aria-hidden="true">
+                  <div class="nb-tela"><div class="nb-popup"><span class="linha"></span><div data-qr="34"></div></div></div>
+                  <div class="nb-base"></div>
+                </div>
+                <div class="mira" aria-hidden="true"><span class="a"></span><span class="b"></span><span class="c"></span><span class="d"></span></div>
+                <div class="procurando"><span class="orb" data-variant="searching" data-size="sm" data-label="Procurando QR-Code"></span>Procurando QR-Code</div>
+              </div>
+              <p class="nota">Aponte para o QR-Code que o site mostra ao ativar a verificação em 2 etapas.</p>
+            </div>
+            <div class="rodape"><button class="btn fantasma bloco" type="button"><svg class="ic" aria-hidden="true"><use href="#key"/></svg>Colar a chave</button></div>
+          </div>
+        </div>
+        <div class="legenda"><span>Adicionar: ler QR-Code</span><span class="mono">ADR-034</span></div>
+      </div>
+
+      <!-- adicionar: QR lido, conferir -->
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button><span class="titulo">Confira e salve</span></div>
+            <div class="corpo">
+              <div class="pedido-topo">
+                <span class="pill good" style="justify-self:start"><svg class="ic" aria-hidden="true"><use href="#check"/></svg>QR-Code lido</span>
+                <h3>Salvar o autenticador?</h3>
+              </div>
+              <dl class="dados">
+                <div><dt>Emissor</dt><dd>Exemplo</dd></div>
+                <div><dt>Conta</dt><dd>maria@exemplo.com</dd></div>
+                <div><dt>Código</dt><dd>6 dígitos, novo a cada 30&nbsp;s</dd></div>
+                <div><dt>Salvar em</dt><dd>exemplo.com · maria@exemplo.com</dd></div>
+              </dl>
+              <p class="nota">A chave veio no QR-Code e não aparece na tela. Depois de salvar, o Cofre só mostra o código.</p>
+            </div>
+            <div class="rodape par">
+              <button class="btn secundario" type="button">Cancelar</button>
+              <button class="btn primario" type="button">Salvar</button>
+            </div>
+          </div>
+        </div>
+        <div class="legenda"><span>Adicionar: QR-Code lido</span><span class="mono">ADR-034</span></div>
+      </div>
+
+      <!-- adicionar: colar a chave -->
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button><span class="titulo">Colar a chave</span></div>
+            <div class="corpo">
+              <div class="campo">
+                <label for="ta-chave">Chave</label>
+                <input class="entrada mono" id="ta-chave" value="JBSWY3DPEHPK3PXP" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+                <span class="dica">Depois de salvar, a chave não aparece de novo.</span>
+              </div>
+              <div class="campo">
+                <label for="ta-emissor">Emissor</label>
+                <input class="entrada" id="ta-emissor" value="Exemplo" />
+                <span class="dica">O nome do site ou serviço.</span>
+              </div>
+              <div class="campo">
+                <label for="ta-conta">Conta</label>
+                <input class="entrada" id="ta-conta" value="maria@exemplo.com" autocomplete="off" />
+              </div>
+              <div class="campo">
+                <span class="rotulo" id="ta-cred-r">Salvar em</span>
+                <div class="origem-travada" role="group" aria-labelledby="ta-cred-r">
+                  <p class="origem"><b>exemplo.com</b> · maria@exemplo.com</p>
+                  <svg class="ic sm" aria-hidden="true"><use href="#lock"/></svg>
+                </div>
+              </div>
+            </div>
+            <div class="rodape"><button class="btn primario bloco" type="button">Salvar</button></div>
+          </div>
+        </div>
+        <div class="legenda"><span>Adicionar: colar a chave</span><span class="mono">ADR-034</span></div>
+      </div>
+
+      <!-- código acabando -->
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button><span class="titulo">Credencial</span></div>
+            <div class="corpo">
+              <div class="pedido-topo">
+                <h3>exemplo.com</h3>
+                <p class="origem">https://contas.<b>exemplo.com</b></p>
+              </div>
+              <h4 class="secao-t">Autenticador</h4>
+              <div class="codigo-caixa codigo-totp">
+                <span class="ct">Exemplo · maria@exemplo.com</span>
+                <span class="codigo" aria-live="off">395 610</span>
+                <div class="contagem" data-contagem="30" data-resta="4" data-acabando="5" data-codigos="395 610|123 456|804 271">
+                  <div class="linha"><span>Novo código em</span><span class="tempo" aria-live="off">4 s</span></div>
+                  <div class="trilho" aria-hidden="true"><i></i></div>
+                </div>
+                <div class="acoes">
+                  <button class="btn secundario sm" type="button"><svg class="ic" aria-hidden="true"><use href="#copy"/></svg>Copiar</button>
+                  <button class="btn fantasma sm" type="button">Remover</button>
+                </div>
+              </div>
+              <p class="nota">Se o código trocar antes de você colar, copie o novo.</p>
+            </div>
+          </div>
+        </div>
+        <div class="legenda"><span>Código perto de trocar</span><span class="mono">ADR-034</span></div>
+      </div>
+
+      <!-- código copiado -->
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button><span class="titulo">Credencial</span></div>
+            <div class="corpo">
+              <div class="pedido-topo">
+                <h3>exemplo.com</h3>
+                <p class="origem">https://contas.<b>exemplo.com</b></p>
+              </div>
+              <h4 class="secao-t">Autenticador</h4>
+              <div class="codigo-caixa codigo-totp">
+                <span class="ct">Exemplo · maria@exemplo.com</span>
+                <span class="codigo">123 456</span>
+                <div class="acoes">
+                  <button class="btn secundario sm" type="button"><svg class="ic" aria-hidden="true"><use href="#check"/></svg>Copiado</button>
+                  <button class="btn fantasma sm" type="button">Remover</button>
+                </div>
+              </div>
+              <p class="nota">Cole no site antes de o código trocar.</p>
+            </div>
+            <div class="toast na-tela" role="status"><svg class="ic" aria-hidden="true"><use href="#check"/></svg><span>Código copiado</span></div>
+          </div>
+        </div>
+        <div class="legenda"><span>Código copiado</span><span class="mono">ADR-034</span></div>
+      </div>
+
+      <!-- remover: confirmação -->
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button><span class="titulo">Credencial</span></div>
+            <div class="corpo" aria-hidden="true">
+              <div class="pedido-topo">
+                <h3>exemplo.com</h3>
+                <p class="origem">https://contas.<b>exemplo.com</b></p>
+              </div>
+              <h4 class="secao-t">Autenticador</h4>
+              <div class="codigo-caixa codigo-totp">
+                <span class="ct">Exemplo · maria@exemplo.com</span>
+                <span class="codigo">123 456</span>
+              </div>
+            </div>
+            <div class="veu" aria-hidden="true"></div>
+            <div class="folha-fixa" role="dialog" aria-labelledby="rm-totp-t">
+              <div class="alca" aria-hidden="true"></div>
+              <h3 id="rm-totp-t">Remover o autenticador?</h3>
+              <p>O Cofre para de gerar o código de <span class="mono">exemplo.com</span>. A chave é apagada e não dá para recuperar.</p>
+              <div class="banner warn" role="note">
+                <svg class="ic" aria-hidden="true"><use href="#warning"/></svg>
+                <div><strong>Desative antes no site</strong><p>Se a verificação em 2 etapas continuar ligada, você pode perder o acesso à conta.</p></div>
+              </div>
+              <button class="btn perigo bloco" type="button">Remover autenticador</button>
+              <button class="btn fantasma bloco" type="button">Cancelar</button>
+            </div>
+          </div>
+        </div>
+        <div class="legenda"><span>Remover com confirmação</span><span class="mono">ADR-034</span></div>
+      </div>
+
+      <!-- erro: QR de login no fluxo do autenticador -->
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button><span class="titulo">Ler QR do autenticador</span></div>
+            <div class="centro">
+              <span class="estado-ic warn"><svg class="ic lg" aria-hidden="true"><use href="#qr-code"/></svg></span>
+              <h3>Este QR-Code é de login</h3>
+              <p>Ele serve para entrar num site pelo Cofre, não para o autenticador. Leia o QR-Code que o site mostra ao ativar a verificação em 2 etapas.</p>
+              <button class="btn primario" type="button"><svg class="ic" aria-hidden="true"><use href="#camera"/></svg>Ler de novo</button>
+              <button class="btn fantasma" type="button"><svg class="ic" aria-hidden="true"><use href="#key"/></svg>Colar a chave</button>
+            </div>
+          </div>
+        </div>
+        <div class="legenda"><span>Erro: QR-Code de login</span><span class="mono">ADR-034</span></div>
+      </div>
+
+      <!-- erro: QR inválido -->
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button><span class="titulo">Ler QR do autenticador</span></div>
+            <div class="centro">
+              <span class="estado-ic crit"><svg class="ic lg" aria-hidden="true"><use href="#warning-octagon"/></svg></span>
+              <h3>QR-Code inválido</h3>
+              <p>Ele não traz uma chave de autenticador que dê para usar. Nada foi salvo.</p>
+              <button class="btn primario" type="button"><svg class="ic" aria-hidden="true"><use href="#camera"/></svg>Ler de novo</button>
+              <button class="btn fantasma" type="button"><svg class="ic" aria-hidden="true"><use href="#key"/></svg>Colar a chave</button>
+            </div>
+          </div>
+        </div>
+        <div class="legenda"><span>Erro: QR-Code inválido</span><span class="mono">ADR-034</span></div>
+      </div>
+
+      <!-- erro: chave inválida -->
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button><span class="titulo">Colar a chave</span></div>
+            <div class="corpo">
+              <div class="campo erro">
+                <label for="te-chave">Chave</label>
+                <input class="entrada" id="te-chave" value="JBSWY3DPEHPK3P01" aria-invalid="true" aria-describedby="te-chave-erro" autocomplete="off" spellcheck="false" />
+                <span class="msg-erro" id="te-chave-erro"><svg class="ic sm" aria-hidden="true"><use href="#warning"/></svg>Chave inválida. Use só letras de A a Z e números de 2 a 7, sem cortar o fim.</span>
+              </div>
+              <div class="campo">
+                <label for="te-emissor">Emissor</label>
+                <input class="entrada" id="te-emissor" value="Exemplo" />
+              </div>
+              <div class="campo">
+                <label for="te-conta">Conta</label>
+                <input class="entrada" id="te-conta" value="maria@exemplo.com" autocomplete="off" />
+              </div>
+            </div>
+            <div class="rodape"><button class="btn primario bloco" type="button" disabled>Salvar</button></div>
+          </div>
+        </div>
+        <div class="legenda"><span>Erro: chave inválida</span><span class="mono">ADR-034</span></div>
+      </div>
+
+      <!-- erro: não suportado -->
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button><span class="titulo">Ler QR do autenticador</span></div>
+            <div class="centro">
+              <span class="estado-ic warn"><svg class="ic lg" aria-hidden="true"><use href="#info"/></svg></span>
+              <h3>Formato não suportado</h3>
+              <p>Este QR-Code usa contador (HOTP). O Cofre gera só códigos por tempo (TOTP): 6 ou 8 dígitos, com SHA-1, SHA-256 ou SHA-512, a cada 30&nbsp;s.</p>
+              <p>Veja se o site oferece outro app autenticador ou outra forma de verificação.</p>
+              <button class="btn secundario" type="button">Entendi</button>
+            </div>
+          </div>
+        </div>
+        <div class="legenda"><span>Erro: formato não suportado</span><span class="mono">ADR-034</span></div>
+      </div>
+
+      <!-- leitor geral: QR otpauth reconhecido -->
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button><span class="titulo">Ler QR-Code</span></div>
+            <div class="corpo" aria-hidden="true">
+              <div class="camera">
+                <span class="ilustrativo rotulo-ilustrativo">Ilustrativo</span>
+                <div class="notebook">
+                  <div class="nb-tela"><div class="nb-popup"><span class="linha"></span><div data-qr="34"></div></div></div>
+                  <div class="nb-base"></div>
+                </div>
+                <div class="mira"><span class="a"></span><span class="b"></span><span class="c"></span><span class="d"></span></div>
+              </div>
+            </div>
+            <div class="veu" aria-hidden="true"></div>
+            <div class="folha-fixa" role="dialog" aria-labelledby="lg-totp-t">
+              <div class="alca" aria-hidden="true"></div>
+              <span class="pill info" style="justify-self:start"><svg class="ic" aria-hidden="true"><use href="#key"/></svg>Autenticador</span>
+              <h3 id="lg-totp-t">QR-Code de verificação em 2 etapas</h3>
+              <p>Não é um login. Ele traz a chave do autenticador de <b>Exemplo</b> para <span class="mono">maria@exemplo.com</span>.</p>
+              <button class="btn primario bloco" type="button">Adicionar autenticador</button>
+              <button class="btn fantasma bloco" type="button">Cancelar</button>
+            </div>
+          </div>
+        </div>
+        <div class="legenda"><span>Leitor: QR de autenticador</span><span class="mono">ADR-034</span></div>
+      </div>
+
+      <!-- leitor geral: salvar em qual credencial -->
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button><span class="titulo">Ler QR-Code</span></div>
+            <div class="corpo" aria-hidden="true">
+              <div class="camera">
+                <span class="ilustrativo rotulo-ilustrativo">Ilustrativo</span>
+                <div class="notebook">
+                  <div class="nb-tela"><div class="nb-popup"><span class="linha"></span><div data-qr="34"></div></div></div>
+                  <div class="nb-base"></div>
+                </div>
+                <div class="mira"><span class="a"></span><span class="b"></span><span class="c"></span><span class="d"></span></div>
+              </div>
+            </div>
+            <div class="veu" aria-hidden="true"></div>
+            <div class="folha-fixa" role="dialog" aria-labelledby="lg-salvar-t">
+              <div class="alca" aria-hidden="true"></div>
+              <h3 id="lg-salvar-t">Salvar em qual credencial?</h3>
+              <p>Emissor <b>Exemplo</b>, conta <span class="mono">maria@exemplo.com</span>. Depois você confere e salva.</p>
+              <div class="lista">
+                <button class="item item-escolha" type="button">
+                  <span class="av"><svg class="ic" aria-hidden="true"><use href="#globe"/></svg></span>
+                  <span class="item-txt"><span class="nome">exemplo.com</span><span class="sub">maria@exemplo.com · mesma conta</span></span>
+                  <svg class="ic seta" aria-hidden="true"><use href="#arrow-left"/></svg>
+                </button>
+                <button class="item item-escolha" type="button">
+                  <span class="av"><svg class="ic" aria-hidden="true"><use href="#globe"/></svg></span>
+                  <span class="item-txt"><span class="nome">exemplo.com</span><span class="sub">suporte@exemplo.com</span></span>
+                  <svg class="ic seta" aria-hidden="true"><use href="#arrow-left"/></svg>
+                </button>
+                <button class="item item-escolha" type="button">
+                  <span class="av"><svg class="ic" aria-hidden="true"><use href="#key"/></svg></span>
+                  <span class="item-txt"><span class="nome">Nova credencial</span><span class="sub">Só com o autenticador, sem senha</span></span>
+                  <svg class="ic seta" aria-hidden="true"><use href="#arrow-left"/></svg>
+                </button>
+              </div>
+              <button class="btn fantasma bloco" type="button">Cancelar</button>
+            </div>
+          </div>
+        </div>
+        <div class="legenda"><span>Leitor: escolher credencial</span><span class="mono">ADR-034</span></div>
+      </div>
+
+      <!-- leitor geral: QR desconhecido -->
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button><span class="titulo">Ler QR-Code</span></div>
+            <div class="corpo" aria-hidden="true">
+              <div class="camera">
+                <span class="ilustrativo rotulo-ilustrativo">Ilustrativo</span>
+                <div class="notebook">
+                  <div class="nb-tela"><div class="nb-popup"><span class="linha"></span><div data-qr="57"></div></div></div>
+                  <div class="nb-base"></div>
+                </div>
+                <div class="mira"><span class="a"></span><span class="b"></span><span class="c"></span><span class="d"></span></div>
+              </div>
+            </div>
+            <div class="veu" aria-hidden="true"></div>
+            <div class="folha-fixa" role="dialog" aria-labelledby="lg-desc-t">
+              <div class="alca" aria-hidden="true"></div>
+              <h3 id="lg-desc-t">QR-Code não reconhecido</h3>
+              <p>Não é de login do Cofre nem de autenticador. Nada foi aberto.</p>
+              <div class="banner warn" role="note">
+                <svg class="ic" aria-hidden="true"><use href="#warning"/></svg>
+                <div><strong>Cuidado com QR-Codes desconhecidos</strong><p>Leia só se foi você quem abriu a página de login e sabe em qual site está entrando. Um QR-Code desconhecido pode levar a um site falso.</p></div>
+              </div>
+              <button class="btn secundario bloco" type="button">Ler outro</button>
+            </div>
+          </div>
+        </div>
+        <div class="legenda"><span>Leitor: QR desconhecido</span><span class="mono">#42 · a confirmar</span></div>
+      </div>
+
+      <!-- pedido de código no celular -->
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button><span class="titulo">Pedido de código</span></div>
+            <div class="corpo">
+              <div class="pedido-topo">
+                <span class="pill info" style="justify-self:start"><svg class="ic" aria-hidden="true"><use href="#key"/></svg>2º pedido · código</span>
+                <h3>Enviar código para exemplo.com?</h3>
+                <p class="origem">https://contas.<b>exemplo.com</b>/verificar</p>
+              </div>
+              <dl class="dados">
+                <div><dt>Conta</dt><dd>maria@exemplo.com</dd></div>
+                <div><dt>Computador</dt><dd>Notebook de casa · Chrome</dd></div>
+                <div><dt>Expira em</dt><dd class="mono" data-expira="92">1:32</dd></div>
+              </dl>
+              <p class="nota">Pedido separado da senha. O navegador recebe só o código de 6 dígitos, nunca a chave.</p>
+            </div>
+            <div class="rodape par">
+              <button class="btn secundario" type="button">Recusar</button>
+              <button class="btn primario" type="button"><svg class="ic" aria-hidden="true"><use href="#fingerprint"/></svg>Enviar código</button>
+            </div>
+          </div>
+        </div>
+        <div class="legenda"><span>Pedido de código</span><span class="mono">ADR-034</span></div>
+      </div>
+
+      <!-- biometria para enviar o código -->
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button><span class="titulo">Pedido de código</span></div>
+            <div class="corpo" aria-hidden="true">
+              <div class="pedido-topo">
+                <span class="pill info" style="justify-self:start"><svg class="ic" aria-hidden="true"><use href="#key"/></svg>2º pedido · código</span>
+                <h3>Enviar código para exemplo.com?</h3>
+                <p class="origem">https://contas.<b>exemplo.com</b>/verificar</p>
+              </div>
+              <dl class="dados">
+                <div><dt>Conta</dt><dd>maria@exemplo.com</dd></div>
+                <div><dt>Computador</dt><dd>Notebook de casa · Chrome</dd></div>
+                <div><dt>Expira em</dt><dd class="mono" data-expira="92">1:32</dd></div>
+              </dl>
+              <p class="nota">Pedido separado da senha. O navegador recebe só o código de 6 dígitos, nunca a chave.</p>
+            </div>
+            <div class="veu" aria-hidden="true"></div>
+            <div class="folha-fixa" role="dialog" aria-labelledby="cod-bio-t">
+              <div class="alca" aria-hidden="true"></div>
+              <div class="centro" style="padding:var(--space-4) 0">
+                <span class="estado-ic"><svg class="ic lg" aria-hidden="true"><use href="#fingerprint"/></svg></span>
+                <h3 id="cod-bio-t">Confirme com a biometria</h3>
+                <p>Para enviar o código de 6 dígitos de <b>exemplo.com</b> para <span class="mono">maria@exemplo.com</span>.</p>
+              </div>
+              <button class="btn fantasma bloco" type="button">Cancelar</button>
+            </div>
+          </div>
+        </div>
+        <div class="legenda"><span>Código: biometria</span><span class="mono">ADR-034</span></div>
+      </div>
+
+      <!-- código enviado -->
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="centro">
+              <span class="estado-ic good"><svg class="ic lg" aria-hidden="true"><use href="#check"/></svg></span>
+              <h3>Código enviado</h3>
+              <p>O computador preenche o código em <b>exemplo.com</b>. Pode voltar para o navegador.</p>
+            </div>
+            <div class="rodape" style="border-top:0">
+              <button class="btn secundario bloco" type="button">Fechar</button>
+            </div>
+          </div>
+        </div>
+        <div class="legenda"><span>Código enviado</span><span class="mono">ADR-034</span></div>
+      </div>
+
+      <!-- popup código: aguardando -->
+      <div class="peca">
+        <div class="popup">
+          <div class="pp-topo"><span class="tile sm" aria-hidden="true">C</span><span class="nome">Cofre</span><span class="site">exemplo.com</span><button class="icone-btn" type="button" aria-label="Configurações"><svg class="ic" aria-hidden="true"><use href="#gear"/></svg></button></div>
+          <div class="pp-corpo">
+            <span class="orb" data-variant="working" data-size="md" data-label="Aguardando o celular"></span>
+            <h3>Confirme o código no celular</h3>
+            <p>O site pede o código de 2 etapas. Toque em "Enviar código" no <b>Celular de Maria</b>.</p>
+          </div>
+          <div class="pp-acoes"><button class="btn secundario bloco" type="button">Cancelar</button></div>
+        </div>
+        <div class="legenda"><span>Código: aguardando</span><span class="mono">ADR-034</span></div>
+      </div>
+
+      <!-- popup código: preenchido -->
+      <div class="peca">
+        <div class="popup">
+          <div class="pp-topo"><span class="tile sm" aria-hidden="true">C</span><span class="nome">Cofre</span><span class="site">exemplo.com</span><button class="icone-btn" type="button" aria-label="Configurações"><svg class="ic" aria-hidden="true"><use href="#gear"/></svg></button></div>
+          <div class="pp-corpo">
+            <span class="estado-ic good"><svg class="ic lg" aria-hidden="true"><use href="#check"/></svg></span>
+            <h3>Código preenchido</h3>
+            <p>O código de 6 dígitos foi colocado no campo de <b>exemplo.com</b>. Confira e continue no site.</p>
+          </div>
+          <div class="pp-acoes"><button class="btn secundario bloco" type="button">Fechar</button></div>
+        </div>
+        <div class="legenda"><span>Código preenchido</span><span class="mono">ADR-034</span></div>
+      </div>
+
+      <!-- popup código: recusado -->
+      <div class="peca">
+        <div class="popup">
+          <div class="pp-topo"><span class="tile sm" aria-hidden="true">C</span><span class="nome">Cofre</span><span class="site">exemplo.com</span><button class="icone-btn" type="button" aria-label="Configurações"><svg class="ic" aria-hidden="true"><use href="#gear"/></svg></button></div>
+          <div class="pp-corpo">
+            <span class="estado-ic crit"><svg class="ic lg" aria-hidden="true"><use href="#x"/></svg></span>
+            <h3>Código recusado no celular</h3>
+            <p>Você recusou o código no celular. Nada foi preenchido.</p>
+          </div>
+          <div class="pp-acoes par"><button class="btn secundario" type="button">Fechar</button><button class="btn primario" type="button">Tentar de novo</button></div>
+        </div>
+        <div class="legenda"><span>Código recusado</span><span class="mono">ADR-034</span></div>
+      </div>
+
+      <!-- popup código: expirado -->
+      <div class="peca">
+        <div class="popup">
+          <div class="pp-topo"><span class="tile sm" aria-hidden="true">C</span><span class="nome">Cofre</span><span class="site">exemplo.com</span><button class="icone-btn" type="button" aria-label="Configurações"><svg class="ic" aria-hidden="true"><use href="#gear"/></svg></button></div>
+          <div class="pp-corpo">
+            <span class="estado-ic warn"><svg class="ic lg" aria-hidden="true"><use href="#clock"/></svg></span>
+            <h3>O pedido expirou</h3>
+            <p>O celular não respondeu a tempo. Peça de novo e confirme no celular.</p>
+          </div>
+          <div class="pp-acoes"><button class="btn primario bloco" type="button"><svg class="ic" aria-hidden="true"><use href="#arrows-clockwise"/></svg>Pedir de novo</button></div>
+        </div>
+        <div class="legenda"><span>Código expirado</span><span class="mono">ADR-034</span></div>
+      </div>
+
+      <!-- popup código: sem-campo -->
+      <div class="peca">
+        <div class="popup">
+          <div class="pp-topo"><span class="tile sm" aria-hidden="true">C</span><span class="nome">Cofre</span><span class="site">exemplo.com</span><button class="icone-btn" type="button" aria-label="Configurações"><svg class="ic" aria-hidden="true"><use href="#gear"/></svg></button></div>
+          <div class="pp-corpo">
+            <span class="estado-ic warn"><svg class="ic lg" aria-hidden="true"><use href="#magnifying-glass"/></svg></span>
+            <h3>Campo do código não encontrado</h3>
+            <p>Não achamos onde digitar o código nesta página. Abra a tela de 2 etapas do site e tente de novo.</p>
+          </div>
+          <div class="pp-acoes par"><button class="btn secundario" type="button">Fechar</button><button class="btn primario" type="button">Tentar de novo</button></div>
+        </div>
+        <div class="legenda"><span>Código: sem campo</span><span class="mono">ADR-034</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== AUTENTICADOR · VARIANTE B (ADR-034) ===================== -->
+  <section class="grupo" id="autenticador-b" aria-labelledby="h-autenticador-b">
+    <h2 class="grupo-t" id="h-autenticador-b">Autenticador · variante B</h2>
+    <div class="vitrine">
+
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra" style="justify-content:space-between;padding-left:var(--space-4)">
+              <span class="titulo" style="font-size:22px;font-weight:400;letter-spacing:-.02em">Credenciais</span>
+              <button class="icone-btn" type="button" aria-label="Ler QR-Code"><svg class="ic" aria-hidden="true"><use href="#qr-code"/></svg></button>
+            </div>
+            <div class="corpo">
+              <div class="campo">
+                <label class="sr" for="busca-b1">Buscar credencial</label>
+                <div class="entrada-ic"><svg class="ic" aria-hidden="true"><use href="#magnifying-glass"/></svg><input class="entrada" id="busca-b1" type="search" placeholder="Buscar por site ou conta" /></div>
+              </div>
+              <div class="lista">
+                <div class="item linha-totp">
+                  <span class="av"><svg class="ic" aria-hidden="true"><use href="#globe"/></svg></span>
+                  <div style="min-width:0"><div class="nome">Exemplo</div><button class="codigo" type="button" aria-label="Copiar código de Exemplo">123 456</button><div class="sub">maria@exemplo.com</div></div>
+                  <div class="contagem anel" data-contagem="30" data-resta="18" data-acabando="5" data-codigos="123 456|804 271|395 610" aria-hidden="true"><span class="tempo">18</span></div>
+                </div>
+                <div class="item linha-totp">
+                  <span class="av"><svg class="ic" aria-hidden="true"><use href="#globe"/></svg></span>
+                  <div style="min-width:0"><div class="nome">Loja Exemplo</div><button class="codigo" type="button" aria-label="Copiar código de Loja Exemplo">271 908</button><div class="sub">maria@exemplo.com</div></div>
+                  <div class="contagem anel" data-contagem="30" data-resta="18" data-acabando="5" data-codigos="271 908|640 135|918 402" aria-hidden="true"><span class="tempo">18</span></div>
+                </div>
+                <div class="item">
+                  <span class="av"><svg class="ic" aria-hidden="true"><use href="#key"/></svg></span>
+                  <div style="min-width:0"><div class="nome">Banco Exemplo</div><div class="sub">conta fictícia</div><div class="sub sem-totp">Sem autenticador</div></div>
+                  <span></span>
+                </div>
+                <div class="item linha-totp">
+                  <span class="av"><svg class="ic" aria-hidden="true"><use href="#globe"/></svg></span>
+                  <div style="min-width:0"><div class="nome">Correio Exemplo</div><button class="codigo" type="button" aria-label="Copiar código de Correio Exemplo">552 019</button><div class="sub">maria@exemplo.org</div></div>
+                  <div class="contagem anel" data-contagem="30" data-resta="18" data-acabando="5" data-codigos="552 019|306 774|781 263" aria-hidden="true"><span class="tempo">18</span></div>
+                </div>
+                <div class="item">
+                  <span class="av"><svg class="ic" aria-hidden="true"><use href="#globe"/></svg></span>
+                  <div style="min-width:0"><div class="nome">nuvem.exemplo.net</div><div class="sub">maria</div><div class="sub sem-totp">Sem autenticador</div></div>
+                  <span></span>
+                </div>
+              </div>
+              <p class="nota">Toque no código para copiar. A chave nunca aparece.</p>
+            </div>
+          </div>
+        </div>
+        <div class="legenda"><span>Lista com códigos</span><span class="mono">ADR-034</span></div>
+      </div>
+
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra" style="justify-content:space-between;padding-left:var(--space-4)">
+              <span class="titulo" style="font-size:22px;font-weight:400;letter-spacing:-.02em">Credenciais</span>
+              <button class="icone-btn" type="button" aria-label="Ler QR-Code"><svg class="ic" aria-hidden="true"><use href="#qr-code"/></svg></button>
+            </div>
+            <div class="corpo">
+              <div class="campo">
+                <label class="sr" for="busca-b2">Buscar credencial</label>
+                <div class="entrada-ic"><svg class="ic" aria-hidden="true"><use href="#magnifying-glass"/></svg><input class="entrada" id="busca-b2" type="search" placeholder="Buscar por site ou conta" /></div>
+              </div>
+              <div class="lista">
+                <div class="item linha-totp">
+                  <span class="av"><svg class="ic" aria-hidden="true"><use href="#globe"/></svg></span>
+                  <div style="min-width:0"><div class="nome">Exemplo</div><button class="codigo copiado" type="button" aria-label="Copiar código de Exemplo">123 456</button><div class="sub"><span class="copiado-tag"><svg class="ic" aria-hidden="true"><use href="#check"/></svg>Copiado</span></div></div>
+                  <div class="contagem anel" data-contagem="30" data-resta="18" data-acabando="5" data-codigos="123 456|804 271|395 610" aria-hidden="true"><span class="tempo">18</span></div>
+                </div>
+                <div class="item linha-totp">
+                  <span class="av"><svg class="ic" aria-hidden="true"><use href="#globe"/></svg></span>
+                  <div style="min-width:0"><div class="nome">Loja Exemplo</div><button class="codigo" type="button" aria-label="Copiar código de Loja Exemplo">271 908</button><div class="sub">maria@exemplo.com</div></div>
+                  <div class="contagem anel" data-contagem="30" data-resta="18" data-acabando="5" data-codigos="271 908|640 135|918 402" aria-hidden="true"><span class="tempo">18</span></div>
+                </div>
+                <div class="item">
+                  <span class="av"><svg class="ic" aria-hidden="true"><use href="#key"/></svg></span>
+                  <div style="min-width:0"><div class="nome">Banco Exemplo</div><div class="sub">conta fictícia</div><div class="sub sem-totp">Sem autenticador</div></div>
+                  <span></span>
+                </div>
+                <div class="item linha-totp">
+                  <span class="av"><svg class="ic" aria-hidden="true"><use href="#globe"/></svg></span>
+                  <div style="min-width:0"><div class="nome">Correio Exemplo</div><button class="codigo" type="button" aria-label="Copiar código de Correio Exemplo">552 019</button><div class="sub">maria@exemplo.org</div></div>
+                  <div class="contagem anel" data-contagem="30" data-resta="18" data-acabando="5" data-codigos="552 019|306 774|781 263" aria-hidden="true"><span class="tempo">18</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="toast na-tela" role="status"><svg class="ic" aria-hidden="true"><use href="#check"/></svg><span>Código copiado</span></div>
+          </div>
+        </div>
+        <div class="legenda"><span>Código copiado</span><span class="mono">ADR-034</span></div>
+      </div>
+
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra" style="justify-content:space-between;padding-left:var(--space-4)">
+              <span class="titulo" style="font-size:22px;font-weight:400;letter-spacing:-.02em">Credenciais</span>
+              <button class="icone-btn" type="button" aria-label="Ler QR-Code"><svg class="ic" aria-hidden="true"><use href="#qr-code"/></svg></button>
+            </div>
+            <div class="corpo">
+              <div class="campo">
+                <label class="sr" for="busca-b3">Buscar credencial</label>
+                <div class="entrada-ic"><svg class="ic" aria-hidden="true"><use href="#magnifying-glass"/></svg><input class="entrada" id="busca-b3" type="search" placeholder="Buscar por site ou conta" /></div>
+              </div>
+              <div class="lista">
+                <div class="item linha-totp">
+                  <span class="av"><svg class="ic" aria-hidden="true"><use href="#globe"/></svg></span>
+                  <div style="min-width:0"><div class="nome">Exemplo</div><button class="codigo" type="button" aria-label="Copiar código de Exemplo">123 456</button><div class="sub">maria@exemplo.com</div></div>
+                  <div class="contagem anel" data-contagem="30" data-resta="18" data-acabando="5" data-codigos="123 456|804 271|395 610" aria-hidden="true"><span class="tempo">18</span></div>
+                </div>
+                <div class="deslize">
+                  <div class="deslize-acoes">
+                    <button type="button">Editar</button>
+                    <button class="remover" type="button">Remover</button>
+                  </div>
+                  <div class="item linha-totp">
+                    <span class="av"><svg class="ic" aria-hidden="true"><use href="#globe"/></svg></span>
+                    <div style="min-width:0"><div class="nome">Loja Exemplo</div><button class="codigo" type="button" aria-label="Copiar código de Loja Exemplo">271 908</button><div class="sub">maria@exemplo.com</div></div>
+                    <div class="contagem anel" data-contagem="30" data-resta="18" data-acabando="5" data-codigos="271 908|640 135|918 402" aria-hidden="true"><span class="tempo">18</span></div>
+                  </div>
+                </div>
+                <div class="item">
+                  <span class="av"><svg class="ic" aria-hidden="true"><use href="#key"/></svg></span>
+                  <div style="min-width:0"><div class="nome">Banco Exemplo</div><div class="sub">conta fictícia</div><div class="sub sem-totp">Sem autenticador</div></div>
+                  <span></span>
+                </div>
+                <div class="item linha-totp">
+                  <span class="av"><svg class="ic" aria-hidden="true"><use href="#globe"/></svg></span>
+                  <div style="min-width:0"><div class="nome">Correio Exemplo</div><button class="codigo" type="button" aria-label="Copiar código de Correio Exemplo">552 019</button><div class="sub">maria@exemplo.org</div></div>
+                  <div class="contagem anel" data-contagem="30" data-resta="18" data-acabando="5" data-codigos="552 019|306 774|781 263" aria-hidden="true"><span class="tempo">18</span></div>
+                </div>
+                <div class="item">
+                  <span class="av"><svg class="ic" aria-hidden="true"><use href="#globe"/></svg></span>
+                  <div style="min-width:0"><div class="nome">nuvem.exemplo.net</div><div class="sub">maria</div><div class="sub sem-totp">Sem autenticador</div></div>
+                  <span></span>
+                </div>
+              </div>
+              <p class="nota">Arraste a linha para a esquerda para editar ou remover.</p>
+            </div>
+          </div>
+        </div>
+        <div class="legenda"><span>Linha arrastada</span><span class="mono">ADR-034</span></div>
+      </div>
+
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra">
+              <button class="voltar" type="button"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button>
+              <span class="titulo">Editar</span>
+            </div>
+            <div class="corpo">
+              <div class="campo">
+                <label for="ed-nome">Nome</label>
+                <input class="entrada" id="ed-nome" value="Loja Exemplo" />
+              </div>
+              <div class="campo">
+                <label for="ed-emissor">Emissor</label>
+                <input class="entrada" id="ed-emissor" value="loja.exemplo.com" />
+              </div>
+              <div class="campo">
+                <label for="ed-conta">Conta</label>
+                <input class="entrada" id="ed-conta" value="maria@exemplo.com" autocomplete="off" />
+              </div>
+              <div class="campo">
+                <span class="rotulo" id="ed-chave-r">Chave do autenticador</span>
+                <div class="chave-guardada" role="group" aria-labelledby="ed-chave-r">
+                  <svg class="ic" aria-hidden="true"><use href="#lock"/></svg>
+                  <p>Guardada só neste celular. Não dá para ver.</p>
+                  <button class="btn secundario sm" type="button">Trocar chave</button>
+                </div>
+                <span class="dica">Para trocar, leia o QR-Code novo do site ou digite a chave nova.</span>
+              </div>
+            </div>
+            <div class="rodape"><button class="btn primario bloco" type="button">Salvar</button></div>
+          </div>
+        </div>
+        <div class="legenda"><span>Editar autenticador</span><span class="mono">ADR-034</span></div>
+      </div>
+
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button><span class="titulo">Importar</span></div>
+            <div class="corpo">
+              <h3 style="margin:0">Importar do Google Authenticator</h3>
+              <p class="nota" style="margin:0">Traga várias contas de uma vez pelo QR-Code de exportação.</p>
+              <h4 class="secao-t">No Google Authenticator</h4>
+              <ol class="passos-lista">
+                <li>Abra o menu e toque em <b>Transferir contas</b>.</li>
+                <li>Toque em <b>Exportar contas</b> e escolha as contas.</li>
+                <li>Leia aqui o QR-Code que aparecer. Se vierem vários, leia todos.</li>
+              </ol>
+              <div class="banner warn" role="note">
+                <svg class="ic" aria-hidden="true"><use href="#warning"/></svg>
+                <div><strong>Esse QR-Code tem as chaves de todas as contas</strong><p>Mostre só para este celular. Não tire print dele.</p></div>
+              </div>
+            </div>
+            <div class="rodape"><button class="btn primario bloco" type="button"><svg class="ic" aria-hidden="true"><use href="#camera"/></svg>Ler QR de exportação</button></div>
+          </div>
+        </div>
+        <div class="legenda"><span>Importar: como exportar</span><span class="mono">ADR-034</span></div>
+      </div>
+
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button><span class="titulo">Ler QR de exportação</span></div>
+            <div class="corpo" aria-hidden="true">
+              <div class="camera">
+                <span class="ilustrativo rotulo-ilustrativo">Ilustrativo</span>
+                <div class="notebook">
+                  <div class="nb-tela"><div class="nb-popup"><span class="linha"></span><div data-qr="34"></div></div></div>
+                  <div class="nb-base"></div>
+                </div>
+                <div class="mira"><span class="a"></span><span class="b"></span><span class="c"></span><span class="d"></span></div>
+              </div>
+            </div>
+            <div class="veu" aria-hidden="true"></div>
+            <div class="folha-fixa" role="dialog" aria-labelledby="imp-lote-t">
+              <div class="alca" aria-hidden="true"></div>
+              <span class="pill info" style="justify-self:start"><svg class="ic" aria-hidden="true"><use href="#qr-code"/></svg>QR 1 de 2 lido</span>
+              <h3 id="imp-lote-t">Falta 1 QR-Code</h3>
+              <p>3 contas encontradas até agora. No Google Authenticator, avance para o próximo QR-Code e aponte a câmera.</p>
+              <div class="contagem" aria-hidden="true"><div class="trilho"><i style="transform:scaleX(.5)"></i></div></div>
+              <button class="btn fantasma bloco" type="button">Cancelar</button>
+            </div>
+          </div>
+        </div>
+        <div class="legenda"><span>Importar: lote 1 de 2</span><span class="mono">ADR-034</span></div>
+      </div>
+
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button><span class="titulo">Contas encontradas</span></div>
+            <div class="corpo">
+              <p class="nota" style="margin:0">6 contas em 2 QR-Codes. Nenhuma chave aparece aqui.</p>
+              <div class="lista">
+                <label class="item" for="imp-0">
+                  <input class="marcar" type="checkbox" id="imp-0" checked />
+                  <span style="min-width:0"><span class="nome" style="display:block">Exemplo</span><span class="sub" style="display:block">maria@exemplo.com</span><span class="sub" style="display:block">Junta com a credencial exemplo.com</span></span>
+                  <span></span>
+                </label>
+                <label class="item" for="imp-1">
+                  <input class="marcar" type="checkbox" id="imp-1" checked />
+                  <span style="min-width:0"><span class="nome" style="display:block">Loja Exemplo</span><span class="sub" style="display:block">maria@exemplo.com</span><span class="sub" style="display:block">Junta com a credencial loja.exemplo.com</span></span>
+                  <span></span>
+                </label>
+                <label class="item" for="imp-2">
+                  <input class="marcar" type="checkbox" id="imp-2" checked />
+                  <span style="min-width:0"><span class="nome" style="display:block">Correio Exemplo</span><span class="sub" style="display:block">maria@exemplo.org</span><span class="sub" style="display:block">Vira credencial nova</span></span>
+                  <span></span>
+                </label>
+                <label class="item" for="imp-3">
+                  <input class="marcar" type="checkbox" id="imp-3" checked />
+                  <span style="min-width:0"><span class="nome" style="display:block">Fórum Exemplo</span><span class="sub" style="display:block">maria</span><span class="sub" style="display:block">Vira credencial nova</span></span>
+                  <span></span>
+                </label>
+                <label class="item desligado" for="imp-4">
+                  <input class="marcar" type="checkbox" id="imp-4" disabled />
+                  <span style="min-width:0"><span class="nome" style="display:block">Rede Exemplo</span><span class="sub" style="display:block">maria@exemplo.com</span><span class="sub" style="display:block">Não suportada: algoritmo MD5</span></span>
+                  <span></span>
+                </label>
+                <label class="item desligado" for="imp-5">
+                  <input class="marcar" type="checkbox" id="imp-5" disabled />
+                  <span style="min-width:0"><span class="nome" style="display:block">Clube Exemplo</span><span class="sub" style="display:block">maria</span><span class="sub" style="display:block">Não suportada: contador (HOTP)</span></span>
+                  <span></span>
+                </label>
+              </div>
+              <p class="nota">O Cofre lê códigos de 6 ou 8 dígitos, com SHA-1, SHA-256 ou SHA-512, a cada 30&nbsp;s. Contas HOTP ou MD5 ficam desmarcadas.</p>
+            </div>
+            <div class="rodape"><button class="btn primario bloco" type="button">Importar 4 contas</button></div>
+          </div>
+        </div>
+        <div class="legenda"><span>Importar: contas encontradas</span><span class="mono">ADR-034</span></div>
+      </div>
+
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button><span class="titulo">Contas encontradas</span></div>
+            <div class="corpo" aria-hidden="true">
+              <p class="nota" style="margin:0">6 contas em 2 QR-Codes. Nenhuma chave aparece aqui.</p>
+              <div class="lista">
+                <label class="item" for="imp-c-0">
+                  <input class="marcar" type="checkbox" id="imp-c-0" checked tabindex="-1" />
+                  <span style="min-width:0"><span class="nome" style="display:block">Exemplo</span><span class="sub" style="display:block">maria@exemplo.com</span><span class="sub" style="display:block">Junta com a credencial exemplo.com</span></span>
+                  <span></span>
+                </label>
+                <label class="item" for="imp-c-1">
+                  <input class="marcar" type="checkbox" id="imp-c-1" checked tabindex="-1" />
+                  <span style="min-width:0"><span class="nome" style="display:block">Loja Exemplo</span><span class="sub" style="display:block">maria@exemplo.com</span><span class="sub" style="display:block">Junta com a credencial loja.exemplo.com</span></span>
+                  <span></span>
+                </label>
+                <label class="item" for="imp-c-2">
+                  <input class="marcar" type="checkbox" id="imp-c-2" checked tabindex="-1" />
+                  <span style="min-width:0"><span class="nome" style="display:block">Correio Exemplo</span><span class="sub" style="display:block">maria@exemplo.org</span><span class="sub" style="display:block">Vira credencial nova</span></span>
+                  <span></span>
+                </label>
+                <label class="item" for="imp-c-3">
+                  <input class="marcar" type="checkbox" id="imp-c-3" checked tabindex="-1" />
+                  <span style="min-width:0"><span class="nome" style="display:block">Fórum Exemplo</span><span class="sub" style="display:block">maria</span><span class="sub" style="display:block">Vira credencial nova</span></span>
+                  <span></span>
+                </label>
+                <label class="item desligado" for="imp-c-4">
+                  <input class="marcar" type="checkbox" id="imp-c-4" disabled tabindex="-1" />
+                  <span style="min-width:0"><span class="nome" style="display:block">Rede Exemplo</span><span class="sub" style="display:block">maria@exemplo.com</span><span class="sub" style="display:block">Não suportada: algoritmo MD5</span></span>
+                  <span></span>
+                </label>
+                <label class="item desligado" for="imp-c-5">
+                  <input class="marcar" type="checkbox" id="imp-c-5" disabled tabindex="-1" />
+                  <span style="min-width:0"><span class="nome" style="display:block">Clube Exemplo</span><span class="sub" style="display:block">maria</span><span class="sub" style="display:block">Não suportada: contador (HOTP)</span></span>
+                  <span></span>
+                </label>
+              </div>
+              <p class="nota">O Cofre lê códigos de 6 ou 8 dígitos, com SHA-1, SHA-256 ou SHA-512, a cada 30&nbsp;s. Contas HOTP ou MD5 ficam desmarcadas.</p>
+            </div>
+            <div class="veu" aria-hidden="true"></div>
+            <div class="folha-fixa" role="dialog" aria-labelledby="imp-conf-t">
+              <div class="alca" aria-hidden="true"></div>
+              <h3 id="imp-conf-t">Importar 4 contas?</h3>
+              <dl class="dados">
+                <div><dt>Juntam</dt><dd>2</dd></div>
+                <div><dt>Novas</dt><dd>2</dd></div>
+                <div><dt>De fora</dt><dd>2</dd></div>
+              </dl>
+              <p>As chaves ficam só neste celular e não aparecem de novo.</p>
+              <button class="btn primario bloco" type="button">Importar</button>
+              <button class="btn fantasma bloco" type="button">Cancelar</button>
+            </div>
+          </div>
+        </div>
+        <div class="legenda"><span>Importar: confirmação</span><span class="mono">ADR-034</span></div>
+      </div>
+
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button><span class="titulo">Importar</span></div>
+            <div class="centro">
+              <span class="estado-ic good"><svg class="ic lg" aria-hidden="true"><use href="#check"/></svg></span>
+              <h3>4 contas importadas</h3>
+              <p>2 entraram em credenciais que você já tinha e 2 viraram credenciais novas. 2 ficaram de fora.</p>
+              <div class="banner warn" role="note">
+                <svg class="ic" aria-hidden="true"><use href="#warning"/></svg>
+                <div><strong>Apague o QR-Code de exportação</strong><p>Ele tem as chaves de todas as contas. Se tirou print, apague agora.</p></div>
+              </div>
+            </div>
+            <div class="rodape"><button class="btn primario bloco" type="button">Ver credenciais</button></div>
+          </div>
+        </div>
+        <div class="legenda"><span>Importar: resultado</span><span class="mono">ADR-034</span></div>
+      </div>
+    </div>
+  </section>
+
+  </div>
+
+  <!-- ===================== FUNDAMENTOS ===================== -->
+  <section class="secao" id="fundamentos" aria-labelledby="h-fundamentos">
+    <header>
+      <h2 id="h-fundamentos">Fundamentos</h2>
+      <p>Valores lidos ao vivo de <span class="mono">tokens.css</span>. Troque o tema no topo para ver os dois conjuntos.</p>
+    </header>
+
+    <div class="g-2">
+      <div class="card span-2">
+        <div class="card-top"><h3 class="ct">Cores</h3><span class="mono">tokens.css</span></div>
+        <div class="amostras" id="amostras"></div>
+      </div>
+
+      <div class="card span-2">
+        <div class="card-top"><h3 class="ct">Tipografia</h3><span class="mono">Geist · Geist Mono</span></div>
+        <div class="tipos">
+          <div><span class="mono">Display 300 / 64</span><span style="font:300 clamp(36px,6vw,64px)/1.04 var(--font-sans);letter-spacing:-.035em">Entre pelo celular</span></div>
+          <div><span class="mono">Título 300 / 40</span><span style="font:300 40px/1.1 var(--font-sans);letter-spacing:-.03em">Confirmação no celular</span></div>
+          <div><span class="mono">Tela 400 / 24</span><span style="font:400 24px/1.2 var(--font-sans);letter-spacing:-.02em">Entrar em exemplo.com?</span></div>
+          <div><span class="mono">Subtítulo 500 / 18</span><span style="font:500 18px/1.3 var(--font-sans)">Confirme no celular</span></div>
+          <div><span class="mono">Corpo 400 / 15</span><span>O celular mostra para onde o login vai antes de enviar qualquer coisa.</span></div>
+          <div><span class="mono">Apoio 400 / 13</span><span style="font-size:13px" class="t2">Cada QR-Code vale 2 minutos.</span></div>
+          <div><span class="mono">Rótulo mono 500 / 11</span><span class="ct">Código de confirmação</span></div>
+          <div><span class="mono">Dado mono 400 / 14</span><span class="origem">https://contas.<b>exemplo.com</b>/entrar</span></div>
+        </div>
+        <p class="nota">Mono só para dados: endereços, códigos, tempo e rótulos de card.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-top"><h3 class="ct">Espaçamento</h3><span class="mono">múltiplos de 4</span></div>
+        <div class="escala" id="escala"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-top"><h3 class="ct">Raios</h3><span class="mono">6 a 22 · pill</span></div>
+        <div class="raios" id="raios"></div>
+        <p class="nota">Campo e botão pequeno 8, botão e popup 12, card 18, folha 22, pill nos status.</p>
+      </div>
+
+      <div class="card span-2">
+        <div class="card-top"><h3 class="ct">Thinking orbs</h3><span class="mono">único indicador de espera</span></div>
+        <div class="orbes">
+          <div><span class="orb" data-variant="searching" data-size="md"></span><span class="mono">searching</span><p>Procurando QR-Code</p></div>
+          <div><span class="orb" data-variant="working" data-size="md"></span><span class="mono">working</span><p>Aguardando, entrando</p></div>
+          <div><span class="orb" data-variant="lighthouse" data-size="md"></span><span class="mono">lighthouse</span><p>Chamando atenção</p></div>
+          <div><span class="orb" data-variant="reasoning" data-size="md"></span><span class="mono">reasoning</span><p>Verificando</p></div>
+          <div><span class="orb" data-variant="gyro" data-size="md"></span><span class="mono">gyro</span><p>Sincronizando</p></div>
+          <div><span class="orb" data-variant="background" data-size="md"></span><span class="mono">background</span><p>Espera passiva</p></div>
+          <div><span class="orb" data-variant="idle" data-size="md"></span><span class="mono">idle</span><p>Parado, marca</p></div>
+        </div>
+        <div class="btn-linha t2" style="font-size:13px">
+          <span class="orb" data-variant="working" data-size="sm"></span><span class="mono">sm 16</span>
+          <span class="orb" data-variant="working" data-size="md"></span><span class="mono">md 40</span>
+          <span class="orb" data-variant="working" data-size="lg"></span><span class="mono">lg 112</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== COMPONENTES ===================== -->
+  <section class="secao" id="componentes" aria-labelledby="h-componentes">
+    <header>
+      <h2 id="h-componentes">Componentes</h2>
+      <p>Cada componente com os seus estados. Use Tab para ver o foco.</p>
+    </header>
+
+    <div class="g-2">
+      <div class="card span-2">
+        <div class="card-top"><h3 class="ct">Botões</h3><span class="mono">44 · 48 · 56</span></div>
+        <div class="btn-linha">
+          <button class="btn primario" type="button">Preencher e entrar</button>
+          <button class="btn secundario" type="button">Recusar</button>
+          <button class="btn fantasma" type="button">Cancelar</button>
+          <button class="btn perigo" type="button">Desvincular</button>
+        </div>
+        <div class="btn-linha">
+          <button class="btn primario sm" type="button">Pequeno</button>
+          <button class="btn primario" type="button">Médio</button>
+          <button class="btn primario lg" type="button">Grande</button>
+        </div>
+        <div class="btn-linha">
+          <button class="btn primario" type="button" id="btn-carregar"><span>Entrar</span></button>
+          <button class="btn primario" type="button" aria-disabled="true" disabled><span class="orb" data-variant="working" data-size="sm"></span>Entrando</button>
+          <button class="btn secundario" type="button" disabled>Desabilitado</button>
+        </div>
+        <p class="nota">Carregando usa o orbe sm na cor do texto do botão, nunca um spinner. Desabilitado fica com opacidade 0,55. Foco: anel de 2 px com 2 px de folga. Toque no primeiro botão "Entrar" para ver a transição.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-top"><h3 class="ct">Campos</h3><span class="mono">h 44</span></div>
+        <div class="campo">
+          <label for="c-nome">Nome do computador</label>
+          <input class="entrada" id="c-nome" value="Notebook de casa" />
+          <span class="dica">Aparece no celular em cada pedido de login.</span>
+        </div>
+        <div class="campo erro">
+          <label for="c-site">Endereço do site</label>
+          <input class="entrada" id="c-site" value="exemplo" aria-invalid="true" aria-describedby="c-site-erro" />
+          <span class="msg-erro" id="c-site-erro"><svg class="ic sm" aria-hidden="true"><use href="#warning"/></svg>Inclua o domínio completo, como exemplo.com.</span>
+        </div>
+        <div class="campo">
+          <label for="c-off">Conta</label>
+          <input class="entrada" id="c-off" value="ana@exemplo.com" disabled />
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-top"><h3 class="ct">Status</h3><span class="mono">ícone + palavra</span></div>
+        <div class="btn-linha">
+          <span class="pill good"><svg class="ic" aria-hidden="true"><use href="#check"/></svg>Vinculado</span>
+          <span class="pill info"><svg class="ic" aria-hidden="true"><use href="#link-break"/></svg>Avulso</span>
+          <span class="pill warn"><svg class="ic" aria-hidden="true"><use href="#clock"/></svg>Expira em 0:20</span>
+          <span class="pill crit"><svg class="ic" aria-hidden="true"><use href="#x"/></svg>Recusado</span>
+          <span class="pill"><svg class="ic" aria-hidden="true"><use href="#lock"/></svg>Bloqueado</span>
+        </div>
+        <div class="card-top" style="margin-top:var(--space-2)"><h3 class="ct">Passos</h3><span class="mono">2 de 3</span></div>
+        <ol class="passos">
+          <li class="feito"><span><svg class="ic" aria-hidden="true"><use href="#check"/></svg> Ler QR-Code</span></li>
+          <li class="atual" aria-current="step"><span>Confirmar no celular</span></li>
+          <li><span>Entrar</span></li>
+        </ol>
+        <div class="card-top" style="margin-top:var(--space-2)"><h3 class="ct">Alternador</h3><span class="mono">issue #43</span></div>
+        <label class="alternar">
+          <span class="txt"><b>Entrar automaticamente</b><span>Envia o formulário depois de preencher.</span></span>
+          <input class="chave" type="checkbox" role="switch" checked />
+        </label>
+      </div>
+
+      <div class="card span-2">
+        <div class="card-top"><h3 class="ct">Avisos</h3><span class="mono">info · warn · crit · good</span></div>
+        <div class="g-2">
+          <div class="banner" role="note"><svg class="ic" aria-hidden="true"><use href="#info"/></svg><div><strong>Login único</strong><p>Este computador continua sem vínculo depois deste login.</p></div></div>
+          <div class="banner warn" role="note"><svg class="ic" aria-hidden="true"><use href="#warning"/></svg><div><strong>Cuidado com QR-Codes desconhecidos</strong><p>Leia só se foi você quem abriu a página de login.</p></div></div>
+          <div class="banner crit" role="note"><svg class="ic" aria-hidden="true"><use href="#warning-octagon"/></svg><div><strong>Endereço suspeito</strong><p>"exarnple.com" imita exemplo.com.</p></div></div>
+          <div class="banner good" role="note"><svg class="ic" aria-hidden="true"><use href="#shield-check"/></svg><div><strong>Backup em dia</strong><p>Última cópia cifrada feita hoje às 08:12.</p></div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-top"><h3 class="ct">Folha inferior</h3><span class="mono">Esc fecha</span></div>
+        <p class="nota">Ações secundárias no celular. Foco vai para a folha e volta ao botão quando ela fecha.</p>
+        <button class="btn secundario" type="button" id="abrir-folha" style="justify-self:start">Abrir folha</button>
+      </div>
+
+      <div class="card">
+        <div class="card-top"><h3 class="ct">Toast</h3><span class="mono">4 s</span></div>
+        <p class="nota">Confirmação passageira, anunciada para leitor de tela. Erros ficam no lugar do problema, não em toast.</p>
+        <button class="btn secundario" type="button" id="abrir-toast" style="justify-self:start"><svg class="ic" aria-hidden="true"><use href="#copy"/></svg>Copiar usuário</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="fim">Preview estático de <span class="mono">packages/design-system</span>. Dados fictícios. QR-Codes ilustrativos e não decodificáveis.</footer>
+
+<dialog class="folha" id="folha" aria-labelledby="folha-titulo">
+  <div class="alca" aria-hidden="true"></div>
+  <h3 id="folha-titulo">exemplo.com</h3>
+  <p>ana@exemplo.com</p>
+  <div style="display:grid;gap:var(--space-2)">
+    <button class="btn secundario bloco" type="button"><svg class="ic" aria-hidden="true"><use href="#copy"/></svg>Copiar usuário</button>
+    <button class="btn secundario bloco" type="button"><svg class="ic" aria-hidden="true"><use href="#eye"/></svg>Mostrar senha</button>
+    <button class="btn fantasma bloco" type="button" data-fechar>Fechar</button>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"><svg class="ic" aria-hidden="true"><use href="#check"/></svg><span>Usuário copiado</span></div>
+
+<script src="orb.js"></script>
+<script src="preview.js"></script>
+</body>
+</html>
