@@ -51,6 +51,7 @@
       <a href="#extensao">Extensão</a>
       <a href="#confirmacao">Confirmação</a>
       <a href="#telas">Telas do app</a>
+      <a href="#autenticador">Autenticador</a>
       <a href="#fundamentos">Fundamentos</a>
       <a href="#componentes">Componentes</a>
     </nav>
@@ -698,6 +699,73 @@
           </div>
         </div>
         <div class="legenda"><span>Estado vazio</span><span class="mono">#36</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== AUTENTICADOR (ADR-034) ===================== -->
+  <section class="grupo" id="autenticador" aria-labelledby="h-autenticador">
+    <h2 class="grupo-t" id="h-autenticador">Autenticador</h2>
+    <div class="vitrine">
+      <!-- credencial sem autenticador -->
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button><span class="titulo">Credencial</span></div>
+            <div class="corpo">
+              <div class="pedido-topo">
+                <h3>exemplo.com</h3>
+                <p class="origem">https://contas.<b>exemplo.com</b></p>
+              </div>
+              <dl class="dados">
+                <div><dt>Usuário</dt><dd>maria@exemplo.com</dd></div>
+                <div><dt>Senha</dt><dd class="mono">••••••••••</dd></div>
+              </dl>
+              <h4 class="secao-t">Autenticador</h4>
+              <div class="cartao-vazio">
+                <p>Guarde a chave do autenticador deste site. O Cofre gera o código de 6 dígitos quando o site pedir.</p>
+                <button class="btn secundario bloco" type="button"><svg class="ic" aria-hidden="true"><use href="#qr-code"/></svg>Adicionar autenticador</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="legenda"><span>Credencial sem autenticador</span><span class="mono">ADR-034</span></div>
+      </div>
+
+      <!-- credencial com código ativo -->
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button><span class="titulo">Credencial</span></div>
+            <div class="corpo">
+              <div class="pedido-topo">
+                <h3>exemplo.com</h3>
+                <p class="origem">https://contas.<b>exemplo.com</b></p>
+              </div>
+              <dl class="dados">
+                <div><dt>Usuário</dt><dd>maria@exemplo.com</dd></div>
+                <div><dt>Senha</dt><dd class="mono">••••••••••</dd></div>
+              </dl>
+              <h4 class="secao-t">Autenticador</h4>
+              <div class="codigo-caixa codigo-totp">
+                <span class="ct">Exemplo · maria@exemplo.com</span>
+                <span class="codigo" aria-live="off">123 456</span>
+                <div class="contagem" data-contagem="30" data-acabando="5" data-codigos="123 456|804 271|395 610">
+                  <div class="linha"><span>Novo código em</span><span class="tempo" aria-live="off">30 s</span></div>
+                  <div class="trilho" aria-hidden="true"><i></i></div>
+                </div>
+                <div class="acoes">
+                  <button class="btn secundario sm" type="button"><svg class="ic" aria-hidden="true"><use href="#copy"/></svg>Copiar</button>
+                  <button class="btn fantasma sm" type="button">Remover</button>
+                </div>
+              </div>
+              <p class="nota">A chave fica só neste celular e não aparece de novo.</p>
+            </div>
+          </div>
+        </div>
+        <div class="legenda"><span>Credencial com código ativo</span><span class="mono">ADR-034</span></div>
       </div>
     </div>
   </section>

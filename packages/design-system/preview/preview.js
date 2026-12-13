@@ -118,14 +118,19 @@
   document.querySelectorAll("[data-contagem]").forEach(function (box) {
     var total = Number(box.dataset.contagem), resta = total;
     var tempo = box.querySelector(".tempo"), barra = box.querySelector(".trilho i");
+    var limite = Number(box.dataset.acabando || 20);
+    // autenticador: a cada ciclo entra o próximo código fictício da lista
+    var codigos = box.dataset.codigos ? box.dataset.codigos.split("|") : null, vez = 0;
+    var alvo = codigos && box.closest(".codigo-totp").querySelector(".codigo");
     function pintar() {
-      tempo.textContent = formatar(resta);
+      tempo.textContent = box.dataset.codigos ? resta + " s" : formatar(resta);
       barra.style.transform = "scaleX(" + resta / total + ")";
-      box.classList.toggle("acabando", resta <= 20);
+      box.classList.toggle("acabando", resta <= limite);
     }
     pintar();
     setInterval(function () {
       resta = resta > 0 ? resta - 1 : total;
+      if (codigos && resta === total) alvo.textContent = codigos[++vez % codigos.length];
       pintar();
     }, 1000);
   });
