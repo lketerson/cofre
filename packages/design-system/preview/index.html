@@ -1165,6 +1165,86 @@
         </div>
         <div class="legenda"><span>Leitor: QR desconhecido</span><span class="mono">#42</span></div>
       </div>
+
+      <!-- pedido de código no celular -->
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button><span class="titulo">Pedido de código</span></div>
+            <div class="corpo">
+              <div class="pedido-topo">
+                <span class="pill info" style="justify-self:start"><svg class="ic" aria-hidden="true"><use href="#key"/></svg>2º pedido · código</span>
+                <h3>Enviar código para exemplo.com?</h3>
+                <p class="origem">https://contas.<b>exemplo.com</b>/verificar</p>
+              </div>
+              <dl class="dados">
+                <div><dt>Conta</dt><dd>maria@exemplo.com</dd></div>
+                <div><dt>Computador</dt><dd>Notebook de casa · Chrome</dd></div>
+                <div><dt>Expira em</dt><dd class="mono" data-expira="92">1:32</dd></div>
+              </dl>
+              <p class="nota">A senha já foi. Este é um pedido separado: o navegador recebe só o código de 6 dígitos, nunca a chave.</p>
+            </div>
+            <div class="rodape par">
+              <button class="btn secundario" type="button">Recusar</button>
+              <button class="btn primario" type="button"><svg class="ic" aria-hidden="true"><use href="#fingerprint"/></svg>Enviar código</button>
+            </div>
+          </div>
+        </div>
+        <div class="legenda"><span>Pedido de código</span><span class="mono">ADR-034</span></div>
+      </div>
+
+      <!-- biometria para enviar o código -->
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button><span class="titulo">Pedido de código</span></div>
+            <div class="corpo" aria-hidden="true">
+              <div class="pedido-topo">
+                <span class="pill info" style="justify-self:start"><svg class="ic" aria-hidden="true"><use href="#key"/></svg>2º pedido · código</span>
+                <h3>Enviar código para exemplo.com?</h3>
+                <p class="origem">https://contas.<b>exemplo.com</b>/verificar</p>
+              </div>
+              <dl class="dados">
+                <div><dt>Conta</dt><dd>maria@exemplo.com</dd></div>
+                <div><dt>Computador</dt><dd>Notebook de casa · Chrome</dd></div>
+                <div><dt>Expira em</dt><dd class="mono" data-expira="92">1:32</dd></div>
+              </dl>
+              <p class="nota">A senha já foi. Este é um pedido separado: o navegador recebe só o código de 6 dígitos, nunca a chave.</p>
+            </div>
+            <div class="veu" aria-hidden="true"></div>
+            <div class="folha-fixa" role="dialog" aria-labelledby="cod-bio-t">
+              <div class="alca" aria-hidden="true"></div>
+              <div class="centro" style="padding:var(--space-4) 0">
+                <span class="estado-ic"><svg class="ic lg" aria-hidden="true"><use href="#fingerprint"/></svg></span>
+                <h3 id="cod-bio-t">Confirme com a biometria</h3>
+                <p>Para enviar o código de 6 dígitos de <b>exemplo.com</b> para <span class="mono">maria@exemplo.com</span>.</p>
+              </div>
+              <button class="btn fantasma bloco" type="button">Cancelar</button>
+            </div>
+          </div>
+        </div>
+        <div class="legenda"><span>Código: biometria</span><span class="mono">ADR-034</span></div>
+      </div>
+
+      <!-- código enviado -->
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="centro">
+              <span class="estado-ic good"><svg class="ic lg" aria-hidden="true"><use href="#check"/></svg></span>
+              <h3>Código enviado</h3>
+              <p>O computador preenche o código em <b>exemplo.com</b>. Pode voltar para o navegador.</p>
+            </div>
+            <div class="rodape" style="border-top:0">
+              <button class="btn secundario bloco" type="button">Fechar</button>
+            </div>
+          </div>
+        </div>
+        <div class="legenda"><span>Código enviado</span><span class="mono">ADR-034</span></div>
+      </div>
     </div>
   </section>
 
