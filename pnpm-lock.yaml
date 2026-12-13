@@ -281,6 +281,10 @@ importers:
       react:
         specifier: 19.1.0
         version: 19.1.0
+    devDependencies:
+      '@types/react':
+        specifier: ^19.0.0
+        version: 19.3.3
 
   packages/emails:
     dependencies:
