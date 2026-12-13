@@ -767,6 +767,123 @@
         </div>
         <div class="legenda"><span>Credencial com código ativo</span><span class="mono">ADR-034</span></div>
       </div>
+
+      <!-- adicionar: escolher como -->
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button><span class="titulo">Adicionar autenticador</span></div>
+            <div class="corpo">
+              <div class="pedido-topo">
+                <h3>Como o site mostra a chave?</h3>
+                <p class="origem">exemplo.com · maria@exemplo.com</p>
+              </div>
+              <div class="lista">
+                <button class="item item-escolha" type="button">
+                  <span class="av"><svg class="ic" aria-hidden="true"><use href="#qr-code"/></svg></span>
+                  <span class="item-txt"><span class="nome">Ler QR-Code</span><span class="sub">Na tela de 2 etapas do site</span></span>
+                  <svg class="ic seta" aria-hidden="true"><use href="#arrow-left"/></svg>
+                </button>
+                <button class="item item-escolha" type="button">
+                  <span class="av"><svg class="ic" aria-hidden="true"><use href="#key"/></svg></span>
+                  <span class="item-txt"><span class="nome">Colar a chave</span><span class="sub">Quando o site não mostra QR-Code</span></span>
+                  <svg class="ic seta" aria-hidden="true"><use href="#arrow-left"/></svg>
+                </button>
+              </div>
+              <p class="nota">Depois de salvar, a chave fica só neste celular e não aparece de novo.</p>
+            </div>
+          </div>
+        </div>
+        <div class="legenda"><span>Adicionar: QR ou chave</span><span class="mono">ADR-034</span></div>
+      </div>
+
+      <!-- adicionar: ler QR otpauth -->
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button><span class="titulo">Ler QR do autenticador</span></div>
+            <div class="corpo">
+              <div class="camera" data-camera>
+                <span class="ilustrativo rotulo-ilustrativo">Ilustrativo</span>
+                <div class="notebook" aria-hidden="true">
+                  <div class="nb-tela"><div class="nb-popup"><span class="linha"></span><div data-qr="34"></div></div></div>
+                  <div class="nb-base"></div>
+                </div>
+                <div class="mira" aria-hidden="true"><span class="a"></span><span class="b"></span><span class="c"></span><span class="d"></span></div>
+                <div class="procurando"><span class="orb" data-variant="searching" data-size="sm" data-label="Procurando QR-Code"></span>Procurando QR-Code</div>
+              </div>
+              <p class="nota">Aponte para o QR-Code que o site mostra ao ativar a verificação em 2 etapas.</p>
+            </div>
+            <div class="rodape"><button class="btn fantasma bloco" type="button"><svg class="ic" aria-hidden="true"><use href="#key"/></svg>Colar a chave</button></div>
+          </div>
+        </div>
+        <div class="legenda"><span>Adicionar: ler QR-Code</span><span class="mono">ADR-034</span></div>
+      </div>
+
+      <!-- adicionar: QR lido, conferir -->
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button><span class="titulo">Confira e salve</span></div>
+            <div class="corpo">
+              <div class="pedido-topo">
+                <span class="pill good" style="justify-self:start"><svg class="ic" aria-hidden="true"><use href="#check"/></svg>QR-Code lido</span>
+                <h3>Salvar o autenticador?</h3>
+              </div>
+              <dl class="dados">
+                <div><dt>Emissor</dt><dd>Exemplo</dd></div>
+                <div><dt>Conta</dt><dd>maria@exemplo.com</dd></div>
+                <div><dt>Código</dt><dd>6 dígitos, novo a cada 30 s</dd></div>
+                <div><dt>Salvar em</dt><dd>exemplo.com · maria@exemplo.com</dd></div>
+              </dl>
+              <p class="nota">A chave veio no QR-Code e não aparece na tela. Depois de salvar, o Cofre só mostra o código.</p>
+            </div>
+            <div class="rodape par">
+              <button class="btn secundario" type="button">Cancelar</button>
+              <button class="btn primario" type="button">Salvar</button>
+            </div>
+          </div>
+        </div>
+        <div class="legenda"><span>Adicionar: QR-Code lido</span><span class="mono">ADR-034</span></div>
+      </div>
+
+      <!-- adicionar: colar a chave -->
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button><span class="titulo">Colar a chave</span></div>
+            <div class="corpo">
+              <div class="campo">
+                <label for="ta-chave">Chave</label>
+                <input class="entrada mono" id="ta-chave" value="JBSWY3DPEHPK3PXP" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+                <span class="dica">Depois de salvar, a chave não aparece de novo.</span>
+              </div>
+              <div class="campo">
+                <label for="ta-emissor">Emissor</label>
+                <input class="entrada" id="ta-emissor" value="Exemplo" />
+                <span class="dica">O nome do site ou serviço.</span>
+              </div>
+              <div class="campo">
+                <label for="ta-conta">Conta</label>
+                <input class="entrada" id="ta-conta" value="maria@exemplo.com" autocomplete="off" />
+              </div>
+              <div class="campo">
+                <span class="rotulo" id="ta-cred-r">Salvar em</span>
+                <div class="origem-travada" role="group" aria-labelledby="ta-cred-r">
+                  <p class="origem"><b>exemplo.com</b> · maria@exemplo.com</p>
+                  <svg class="ic sm" aria-hidden="true"><use href="#lock"/></svg>
+                </div>
+              </div>
+            </div>
+            <div class="rodape"><button class="btn primario bloco" type="button">Salvar</button></div>
+          </div>
+        </div>
+        <div class="legenda"><span>Adicionar: colar a chave</span><span class="mono">ADR-034</span></div>
+      </div>
     </div>
   </section>
 
