@@ -1058,6 +1058,113 @@
         </div>
         <div class="legenda"><span>Erro: algoritmo ou dígitos não suportados</span><span class="mono">ADR-034 · a confirmar</span></div>
       </div>
+
+      <!-- leitor geral: QR otpauth reconhecido -->
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button><span class="titulo">Ler QR-Code</span></div>
+            <div class="corpo" aria-hidden="true">
+              <div class="camera">
+                <span class="ilustrativo rotulo-ilustrativo">Ilustrativo</span>
+                <div class="notebook">
+                  <div class="nb-tela"><div class="nb-popup"><span class="linha"></span><div data-qr="34"></div></div></div>
+                  <div class="nb-base"></div>
+                </div>
+                <div class="mira"><span class="a"></span><span class="b"></span><span class="c"></span><span class="d"></span></div>
+              </div>
+            </div>
+            <div class="veu" aria-hidden="true"></div>
+            <div class="folha-fixa" role="dialog" aria-labelledby="lg-totp-t">
+              <div class="alca" aria-hidden="true"></div>
+              <span class="pill info" style="justify-self:start"><svg class="ic" aria-hidden="true"><use href="#key"/></svg>Autenticador</span>
+              <h3 id="lg-totp-t">QR-Code de verificação em 2 etapas</h3>
+              <p>Não é um login. Ele traz a chave do autenticador de <b>Exemplo</b> para <span class="mono">maria@exemplo.com</span>.</p>
+              <button class="btn primario bloco" type="button">Adicionar autenticador</button>
+              <button class="btn fantasma bloco" type="button">Cancelar</button>
+            </div>
+          </div>
+        </div>
+        <div class="legenda"><span>Leitor: QR de autenticador</span><span class="mono">ADR-034</span></div>
+      </div>
+
+      <!-- leitor geral: salvar em qual credencial -->
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button><span class="titulo">Ler QR-Code</span></div>
+            <div class="corpo" aria-hidden="true">
+              <div class="camera">
+                <span class="ilustrativo rotulo-ilustrativo">Ilustrativo</span>
+                <div class="notebook">
+                  <div class="nb-tela"><div class="nb-popup"><span class="linha"></span><div data-qr="34"></div></div></div>
+                  <div class="nb-base"></div>
+                </div>
+                <div class="mira"><span class="a"></span><span class="b"></span><span class="c"></span><span class="d"></span></div>
+              </div>
+            </div>
+            <div class="veu" aria-hidden="true"></div>
+            <div class="folha-fixa" role="dialog" aria-labelledby="lg-salvar-t">
+              <div class="alca" aria-hidden="true"></div>
+              <h3 id="lg-salvar-t">Salvar em qual credencial?</h3>
+              <p>Emissor <b>Exemplo</b>, conta <span class="mono">maria@exemplo.com</span>. Depois você confere e salva.</p>
+              <div class="lista">
+                <button class="item item-escolha" type="button">
+                  <span class="av"><svg class="ic" aria-hidden="true"><use href="#globe"/></svg></span>
+                  <span class="item-txt"><span class="nome">exemplo.com</span><span class="sub">maria@exemplo.com · mesma conta</span></span>
+                  <svg class="ic seta" aria-hidden="true"><use href="#arrow-left"/></svg>
+                </button>
+                <button class="item item-escolha" type="button">
+                  <span class="av"><svg class="ic" aria-hidden="true"><use href="#globe"/></svg></span>
+                  <span class="item-txt"><span class="nome">exemplo.com</span><span class="sub">suporte@exemplo.com</span></span>
+                  <svg class="ic seta" aria-hidden="true"><use href="#arrow-left"/></svg>
+                </button>
+                <button class="item item-escolha" type="button">
+                  <span class="av"><svg class="ic" aria-hidden="true"><use href="#key"/></svg></span>
+                  <span class="item-txt"><span class="nome">Nova credencial</span><span class="sub">Só com o autenticador, sem senha</span></span>
+                  <svg class="ic seta" aria-hidden="true"><use href="#arrow-left"/></svg>
+                </button>
+              </div>
+              <button class="btn fantasma bloco" type="button">Cancelar</button>
+            </div>
+          </div>
+        </div>
+        <div class="legenda"><span>Leitor: escolher credencial</span><span class="mono">ADR-034 · a confirmar</span></div>
+      </div>
+
+      <!-- leitor geral: QR desconhecido -->
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button><span class="titulo">Ler QR-Code</span></div>
+            <div class="corpo" aria-hidden="true">
+              <div class="camera">
+                <span class="ilustrativo rotulo-ilustrativo">Ilustrativo</span>
+                <div class="notebook">
+                  <div class="nb-tela"><div class="nb-popup"><span class="linha"></span><div data-qr="57"></div></div></div>
+                  <div class="nb-base"></div>
+                </div>
+                <div class="mira"><span class="a"></span><span class="b"></span><span class="c"></span><span class="d"></span></div>
+              </div>
+            </div>
+            <div class="veu" aria-hidden="true"></div>
+            <div class="folha-fixa" role="dialog" aria-labelledby="lg-desc-t">
+              <div class="alca" aria-hidden="true"></div>
+              <h3 id="lg-desc-t">QR-Code não reconhecido</h3>
+              <p>Não é de login do Cofre nem de autenticador. Nada foi aberto.</p>
+              <div class="banner warn" role="note">
+                <svg class="ic" aria-hidden="true"><use href="#warning"/></svg>
+                <div><strong>Cuidado com QR-Codes desconhecidos</strong><p>Leia só se foi você quem abriu a página de login e sabe em qual site está entrando. Um QR-Code desconhecido pode levar a um site falso.</p></div>
+              </div>
+              <button class="btn secundario bloco" type="button">Ler outro</button>
+            </div>
+          </div>
+        </div>
+        <div class="legenda"><span>Leitor: QR desconhecido</span><span class="mono">#42</span></div>
+      </div>
     </div>
   </section>
 
