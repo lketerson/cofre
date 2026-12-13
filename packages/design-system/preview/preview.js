@@ -121,10 +121,12 @@
     var limite = Number(box.dataset.acabando || 20);
     // autenticador: a cada ciclo entra o próximo código fictício da lista
     var codigos = box.dataset.codigos ? box.dataset.codigos.split("|") : null, vez = 0;
-    var alvo = codigos && box.closest(".codigo-totp").querySelector(".codigo");
+    var alvo = codigos && box.closest(".codigo-totp, .linha-totp").querySelector(".codigo");
+    var anel = box.classList.contains("anel");
     function pintar() {
-      tempo.textContent = box.dataset.codigos ? resta + " s" : formatar(resta);
-      barra.style.transform = "scaleX(" + resta / total + ")";
+      tempo.textContent = anel ? resta : box.dataset.codigos ? resta + " s" : formatar(resta);
+      if (barra) barra.style.transform = "scaleX(" + resta / total + ")";
+      box.style.setProperty("--p", resta / total);
       box.classList.toggle("acabando", resta <= limite);
     }
     pintar();

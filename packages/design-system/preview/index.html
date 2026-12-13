@@ -52,6 +52,7 @@
       <a href="#confirmacao">Confirmação</a>
       <a href="#telas">Telas do app</a>
       <a href="#autenticador">Autenticador</a>
+      <a href="#autenticador-b">Autenticador B</a>
       <a href="#fundamentos">Fundamentos</a>
       <a href="#componentes">Componentes</a>
     </nav>
@@ -1314,6 +1315,102 @@
           <div class="pp-acoes par"><button class="btn secundario" type="button">Fechar</button><button class="btn primario" type="button">Tentar de novo</button></div>
         </div>
         <div class="legenda"><span>Código: sem campo</span><span class="mono">ADR-034</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== AUTENTICADOR · VARIANTE B (ADR-034) ===================== -->
+  <section class="grupo" id="autenticador-b" aria-labelledby="h-autenticador-b">
+    <h2 class="grupo-t" id="h-autenticador-b">Autenticador · variante B</h2>
+    <div class="vitrine">
+
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra" style="justify-content:space-between;padding-left:var(--space-4)">
+              <span class="titulo" style="font-size:22px;font-weight:400;letter-spacing:-.02em">Credenciais</span>
+              <button class="icone-btn" type="button" aria-label="Ler QR-Code"><svg class="ic" aria-hidden="true"><use href="#qr-code"/></svg></button>
+            </div>
+            <div class="corpo">
+              <div class="campo">
+                <label class="sr" for="busca-b1">Buscar credencial</label>
+                <div class="entrada-ic"><svg class="ic" aria-hidden="true"><use href="#magnifying-glass"/></svg><input class="entrada" id="busca-b1" type="search" placeholder="Buscar por site ou conta" /></div>
+              </div>
+              <div class="lista">
+                <div class="item linha-totp">
+                  <span class="av"><svg class="ic" aria-hidden="true"><use href="#globe"/></svg></span>
+                  <div style="min-width:0"><div class="nome">Exemplo</div><button class="codigo" type="button" aria-label="Copiar código de Exemplo">123 456</button><div class="sub">maria@exemplo.com</div></div>
+                  <div class="contagem anel" data-contagem="30" data-resta="18" data-acabando="5" data-codigos="123 456|804 271|395 610" aria-hidden="true"><span class="tempo">18</span></div>
+                </div>
+                <div class="item linha-totp">
+                  <span class="av"><svg class="ic" aria-hidden="true"><use href="#globe"/></svg></span>
+                  <div style="min-width:0"><div class="nome">Loja Exemplo</div><button class="codigo" type="button" aria-label="Copiar código de Loja Exemplo">271 908</button><div class="sub">maria@exemplo.com</div></div>
+                  <div class="contagem anel" data-contagem="30" data-resta="18" data-acabando="5" data-codigos="271 908|640 135|918 402" aria-hidden="true"><span class="tempo">18</span></div>
+                </div>
+                <div class="item">
+                  <span class="av"><svg class="ic" aria-hidden="true"><use href="#key"/></svg></span>
+                  <div style="min-width:0"><div class="nome">Banco Exemplo</div><div class="sub">conta fictícia</div><div class="sub sem-totp">Sem autenticador</div></div>
+                  <span></span>
+                </div>
+                <div class="item linha-totp">
+                  <span class="av"><svg class="ic" aria-hidden="true"><use href="#globe"/></svg></span>
+                  <div style="min-width:0"><div class="nome">Correio Exemplo</div><button class="codigo" type="button" aria-label="Copiar código de Correio Exemplo">552 019</button><div class="sub">maria@exemplo.org</div></div>
+                  <div class="contagem anel" data-contagem="30" data-resta="18" data-acabando="5" data-codigos="552 019|306 774|781 263" aria-hidden="true"><span class="tempo">18</span></div>
+                </div>
+                <div class="item">
+                  <span class="av"><svg class="ic" aria-hidden="true"><use href="#globe"/></svg></span>
+                  <div style="min-width:0"><div class="nome">nuvem.exemplo.net</div><div class="sub">maria</div><div class="sub sem-totp">Sem autenticador</div></div>
+                  <span></span>
+                </div>
+              </div>
+              <p class="nota">Toque no código para copiar. A chave nunca aparece.</p>
+            </div>
+          </div>
+        </div>
+        <div class="legenda"><span>Lista com códigos</span><span class="mono">ADR-034</span></div>
+      </div>
+
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra" style="justify-content:space-between;padding-left:var(--space-4)">
+              <span class="titulo" style="font-size:22px;font-weight:400;letter-spacing:-.02em">Credenciais</span>
+              <button class="icone-btn" type="button" aria-label="Ler QR-Code"><svg class="ic" aria-hidden="true"><use href="#qr-code"/></svg></button>
+            </div>
+            <div class="corpo">
+              <div class="campo">
+                <label class="sr" for="busca-b2">Buscar credencial</label>
+                <div class="entrada-ic"><svg class="ic" aria-hidden="true"><use href="#magnifying-glass"/></svg><input class="entrada" id="busca-b2" type="search" placeholder="Buscar por site ou conta" /></div>
+              </div>
+              <div class="lista">
+                <div class="item linha-totp">
+                  <span class="av"><svg class="ic" aria-hidden="true"><use href="#globe"/></svg></span>
+                  <div style="min-width:0"><div class="nome">Exemplo</div><button class="codigo copiado" type="button" aria-label="Copiar código de Exemplo">123 456</button><div class="sub"><span class="copiado-tag"><svg class="ic" aria-hidden="true"><use href="#check"/></svg>Copiado</span></div></div>
+                  <div class="contagem anel" data-contagem="30" data-resta="18" data-acabando="5" data-codigos="123 456|804 271|395 610" aria-hidden="true"><span class="tempo">18</span></div>
+                </div>
+                <div class="item linha-totp">
+                  <span class="av"><svg class="ic" aria-hidden="true"><use href="#globe"/></svg></span>
+                  <div style="min-width:0"><div class="nome">Loja Exemplo</div><button class="codigo" type="button" aria-label="Copiar código de Loja Exemplo">271 908</button><div class="sub">maria@exemplo.com</div></div>
+                  <div class="contagem anel" data-contagem="30" data-resta="18" data-acabando="5" data-codigos="271 908|640 135|918 402" aria-hidden="true"><span class="tempo">18</span></div>
+                </div>
+                <div class="item">
+                  <span class="av"><svg class="ic" aria-hidden="true"><use href="#key"/></svg></span>
+                  <div style="min-width:0"><div class="nome">Banco Exemplo</div><div class="sub">conta fictícia</div><div class="sub sem-totp">Sem autenticador</div></div>
+                  <span></span>
+                </div>
+                <div class="item linha-totp">
+                  <span class="av"><svg class="ic" aria-hidden="true"><use href="#globe"/></svg></span>
+                  <div style="min-width:0"><div class="nome">Correio Exemplo</div><button class="codigo" type="button" aria-label="Copiar código de Correio Exemplo">552 019</button><div class="sub">maria@exemplo.org</div></div>
+                  <div class="contagem anel" data-contagem="30" data-resta="18" data-acabando="5" data-codigos="552 019|306 774|781 263" aria-hidden="true"><span class="tempo">18</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="toast na-tela" role="status"><svg class="ic" aria-hidden="true"><use href="#check"/></svg><span>Código copiado</span></div>
+          </div>
+        </div>
+        <div class="legenda"><span>Código copiado</span><span class="mono">ADR-034</span></div>
       </div>
     </div>
   </section>
