@@ -1689,8 +1689,8 @@ section[id] { scroll-margin-top: 64px; }
   color: var(--text);
 }
 .deslize-acoes button.remover {
-  background: var(--crit);
-  color: var(--bg);
+  background: color-mix(in srgb, var(--crit) 16%, var(--surface));
+  color: var(--crit);
 }
 /* chave guardada: só dá para trocar, nunca ver */
 .chave-guardada {
