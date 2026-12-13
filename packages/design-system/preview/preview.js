@@ -175,7 +175,7 @@
       b.setAttribute("aria-pressed", String(ver));
       b.setAttribute("aria-label", (ver ? "Esconder" : "Mostrar") + " senha de exemplo.com");
       alvo.textContent = ver ? alvo.dataset.segredo : mascara;
-      uso.setAttribute("href", "icons.svg#" + (ver ? "eye-slash" : "eye"));
+      uso.setAttribute("href", "#" + (ver ? "eye-slash" : "eye"));
     });
   });
 
