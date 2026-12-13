@@ -1723,7 +1723,7 @@ section[id] { scroll-margin-top: 64px; }
 .item.desligado .sub {
   color: var(--text-3);
 }
-.passos {
+.passos-lista {
   margin: 0;
   padding-left: 1.3em;
   display: grid;
@@ -1731,7 +1731,7 @@ section[id] { scroll-margin-top: 64px; }
   font-size: 14px;
   color: var(--text-2);
 }
-.passos b {
+.passos-lista b {
   color: var(--text);
   font-weight: 500;
 }

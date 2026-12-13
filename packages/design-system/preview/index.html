@@ -1502,6 +1502,186 @@
         </div>
         <div class="legenda"><span>Editar autenticador</span><span class="mono">ADR-034</span></div>
       </div>
+
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button><span class="titulo">Importar</span></div>
+            <div class="corpo">
+              <h3 style="margin:0">Importar do Google Authenticator</h3>
+              <p class="nota" style="margin:0">Traga várias contas de uma vez pelo QR-Code de exportação.</p>
+              <h4 class="secao-t">No Google Authenticator</h4>
+              <ol class="passos-lista">
+                <li>Abra o menu e toque em <b>Transferir contas</b>.</li>
+                <li>Toque em <b>Exportar contas</b> e escolha as contas.</li>
+                <li>Leia aqui o QR-Code que aparecer. Se vierem vários, leia todos.</li>
+              </ol>
+              <div class="banner warn" role="note">
+                <svg class="ic" aria-hidden="true"><use href="#warning"/></svg>
+                <div><strong>Esse QR-Code tem as chaves de todas as contas</strong><p>Mostre só para este celular. Não tire print dele.</p></div>
+              </div>
+            </div>
+            <div class="rodape"><button class="btn primario bloco" type="button"><svg class="ic" aria-hidden="true"><use href="#camera"/></svg>Ler QR de exportação</button></div>
+          </div>
+        </div>
+        <div class="legenda"><span>Importar: como exportar</span><span class="mono">ADR-034</span></div>
+      </div>
+
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button><span class="titulo">Ler QR de exportação</span></div>
+            <div class="corpo" aria-hidden="true">
+              <div class="camera">
+                <span class="ilustrativo rotulo-ilustrativo">Ilustrativo</span>
+                <div class="notebook">
+                  <div class="nb-tela"><div class="nb-popup"><span class="linha"></span><div data-qr="34"></div></div></div>
+                  <div class="nb-base"></div>
+                </div>
+                <div class="mira"><span class="a"></span><span class="b"></span><span class="c"></span><span class="d"></span></div>
+              </div>
+            </div>
+            <div class="veu" aria-hidden="true"></div>
+            <div class="folha-fixa" role="dialog" aria-labelledby="imp-lote-t">
+              <div class="alca" aria-hidden="true"></div>
+              <span class="pill info" style="justify-self:start"><svg class="ic" aria-hidden="true"><use href="#qr-code"/></svg>QR 1 de 2 lido</span>
+              <h3 id="imp-lote-t">Falta 1 QR-Code</h3>
+              <p>3 contas encontradas até agora. No Google Authenticator, avance para o próximo QR-Code e aponte a câmera.</p>
+              <div class="contagem" aria-hidden="true"><div class="trilho"><i style="transform:scaleX(.5)"></i></div></div>
+              <button class="btn fantasma bloco" type="button">Parar e revisar as 3 contas</button>
+            </div>
+          </div>
+        </div>
+        <div class="legenda"><span>Importar: lote 1 de 2</span><span class="mono">ADR-034</span></div>
+      </div>
+
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button><span class="titulo">Contas encontradas</span></div>
+            <div class="corpo">
+              <p class="nota" style="margin:0">6 contas em 2 QR-Codes. Nenhuma chave aparece aqui.</p>
+              <div class="lista">
+                <label class="item" for="imp-0">
+                  <input class="marcar" type="checkbox" id="imp-0" checked />
+                  <span style="min-width:0"><span class="nome" style="display:block">Exemplo</span><span class="sub" style="display:block">maria@exemplo.com</span><span class="sub" style="display:block">Junta com a credencial exemplo.com</span></span>
+                  <span></span>
+                </label>
+                <label class="item" for="imp-1">
+                  <input class="marcar" type="checkbox" id="imp-1" checked />
+                  <span style="min-width:0"><span class="nome" style="display:block">Loja Exemplo</span><span class="sub" style="display:block">maria@exemplo.com</span><span class="sub" style="display:block">Junta com a credencial loja.exemplo.com</span></span>
+                  <span></span>
+                </label>
+                <label class="item" for="imp-2">
+                  <input class="marcar" type="checkbox" id="imp-2" checked />
+                  <span style="min-width:0"><span class="nome" style="display:block">Correio Exemplo</span><span class="sub" style="display:block">maria@exemplo.org</span><span class="sub" style="display:block">Vira credencial nova</span></span>
+                  <span></span>
+                </label>
+                <label class="item" for="imp-3">
+                  <input class="marcar" type="checkbox" id="imp-3" checked />
+                  <span style="min-width:0"><span class="nome" style="display:block">Fórum Exemplo</span><span class="sub" style="display:block">maria</span><span class="sub" style="display:block">Vira credencial nova</span></span>
+                  <span></span>
+                </label>
+                <label class="item desligado" for="imp-4">
+                  <input class="marcar" type="checkbox" id="imp-4" disabled />
+                  <span style="min-width:0"><span class="nome" style="display:block">Rede Exemplo</span><span class="sub" style="display:block">maria@exemplo.com</span><span class="sub" style="display:block">Não suportada: 8 dígitos</span></span>
+                  <span></span>
+                </label>
+                <label class="item desligado" for="imp-5">
+                  <input class="marcar" type="checkbox" id="imp-5" disabled />
+                  <span style="min-width:0"><span class="nome" style="display:block">Clube Exemplo</span><span class="sub" style="display:block">maria</span><span class="sub" style="display:block">Não suportada: contador (HOTP)</span></span>
+                  <span></span>
+                </label>
+              </div>
+              <p class="nota">Contas com formato fora do que o Cofre lê hoje ficam desmarcadas.</p>
+            </div>
+            <div class="rodape"><button class="btn primario bloco" type="button">Importar 4 contas</button></div>
+          </div>
+        </div>
+        <div class="legenda"><span>Importar: contas encontradas</span><span class="mono">ADR-034 · a confirmar</span></div>
+      </div>
+
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button><span class="titulo">Contas encontradas</span></div>
+            <div class="corpo" aria-hidden="true">
+              <p class="nota" style="margin:0">6 contas em 2 QR-Codes. Nenhuma chave aparece aqui.</p>
+              <div class="lista">
+                <label class="item" for="imp-c-0">
+                  <input class="marcar" type="checkbox" id="imp-c-0" checked tabindex="-1" />
+                  <span style="min-width:0"><span class="nome" style="display:block">Exemplo</span><span class="sub" style="display:block">maria@exemplo.com</span><span class="sub" style="display:block">Junta com a credencial exemplo.com</span></span>
+                  <span></span>
+                </label>
+                <label class="item" for="imp-c-1">
+                  <input class="marcar" type="checkbox" id="imp-c-1" checked tabindex="-1" />
+                  <span style="min-width:0"><span class="nome" style="display:block">Loja Exemplo</span><span class="sub" style="display:block">maria@exemplo.com</span><span class="sub" style="display:block">Junta com a credencial loja.exemplo.com</span></span>
+                  <span></span>
+                </label>
+                <label class="item" for="imp-c-2">
+                  <input class="marcar" type="checkbox" id="imp-c-2" checked tabindex="-1" />
+                  <span style="min-width:0"><span class="nome" style="display:block">Correio Exemplo</span><span class="sub" style="display:block">maria@exemplo.org</span><span class="sub" style="display:block">Vira credencial nova</span></span>
+                  <span></span>
+                </label>
+                <label class="item" for="imp-c-3">
+                  <input class="marcar" type="checkbox" id="imp-c-3" checked tabindex="-1" />
+                  <span style="min-width:0"><span class="nome" style="display:block">Fórum Exemplo</span><span class="sub" style="display:block">maria</span><span class="sub" style="display:block">Vira credencial nova</span></span>
+                  <span></span>
+                </label>
+                <label class="item desligado" for="imp-c-4">
+                  <input class="marcar" type="checkbox" id="imp-c-4" disabled tabindex="-1" />
+                  <span style="min-width:0"><span class="nome" style="display:block">Rede Exemplo</span><span class="sub" style="display:block">maria@exemplo.com</span><span class="sub" style="display:block">Não suportada: 8 dígitos</span></span>
+                  <span></span>
+                </label>
+                <label class="item desligado" for="imp-c-5">
+                  <input class="marcar" type="checkbox" id="imp-c-5" disabled tabindex="-1" />
+                  <span style="min-width:0"><span class="nome" style="display:block">Clube Exemplo</span><span class="sub" style="display:block">maria</span><span class="sub" style="display:block">Não suportada: contador (HOTP)</span></span>
+                  <span></span>
+                </label>
+              </div>
+              <p class="nota">Contas com formato fora do que o Cofre lê hoje ficam desmarcadas.</p>
+            </div>
+            <div class="veu" aria-hidden="true"></div>
+            <div class="folha-fixa" role="dialog" aria-labelledby="imp-conf-t">
+              <div class="alca" aria-hidden="true"></div>
+              <h3 id="imp-conf-t">Importar 4 contas?</h3>
+              <dl class="dados">
+                <div><dt>Juntam</dt><dd>2</dd></div>
+                <div><dt>Novas</dt><dd>2</dd></div>
+                <div><dt>De fora</dt><dd>2</dd></div>
+              </dl>
+              <p>As chaves ficam só neste celular e não aparecem de novo.</p>
+              <button class="btn primario bloco" type="button"><svg class="ic" aria-hidden="true"><use href="#fingerprint"/></svg>Importar com biometria</button>
+              <button class="btn fantasma bloco" type="button">Cancelar</button>
+            </div>
+          </div>
+        </div>
+        <div class="legenda"><span>Importar: confirmação</span><span class="mono">ADR-034</span></div>
+      </div>
+
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button><span class="titulo">Importar</span></div>
+            <div class="centro">
+              <span class="estado-ic good"><svg class="ic lg" aria-hidden="true"><use href="#check"/></svg></span>
+              <h3>4 contas importadas</h3>
+              <p>2 entraram em credenciais que você já tinha e 2 viraram credenciais novas. 2 ficaram de fora.</p>
+              <div class="banner warn" role="note">
+                <svg class="ic" aria-hidden="true"><use href="#warning"/></svg>
+                <div><strong>Apague o QR-Code de exportação</strong><p>Ele tem as chaves de todas as contas. Se tirou print, apague agora.</p></div>
+              </div>
+            </div>
+            <div class="rodape"><button class="btn primario bloco" type="button">Ver credenciais</button></div>
+          </div>
+        </div>
+        <div class="legenda"><span>Importar: resultado</span><span class="mono">ADR-034</span></div>
+      </div>
     </div>
   </section>
 
