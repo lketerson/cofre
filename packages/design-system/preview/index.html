@@ -884,6 +884,99 @@
         </div>
         <div class="legenda"><span>Adicionar: colar a chave</span><span class="mono">ADR-034</span></div>
       </div>
+
+      <!-- código acabando -->
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button><span class="titulo">Credencial</span></div>
+            <div class="corpo">
+              <div class="pedido-topo">
+                <h3>exemplo.com</h3>
+                <p class="origem">https://contas.<b>exemplo.com</b></p>
+              </div>
+              <h4 class="secao-t">Autenticador</h4>
+              <div class="codigo-caixa codigo-totp">
+                <span class="ct">Exemplo · maria@exemplo.com</span>
+                <span class="codigo" aria-live="off">395 610</span>
+                <div class="contagem" data-contagem="30" data-resta="4" data-acabando="5" data-codigos="395 610|123 456|804 271">
+                  <div class="linha"><span>Novo código em</span><span class="tempo" aria-live="off">4 s</span></div>
+                  <div class="trilho" aria-hidden="true"><i></i></div>
+                </div>
+                <div class="acoes">
+                  <button class="btn secundario sm" type="button"><svg class="ic" aria-hidden="true"><use href="#copy"/></svg>Copiar</button>
+                  <button class="btn fantasma sm" type="button">Remover</button>
+                </div>
+              </div>
+              <p class="nota">Se o código trocar antes de você colar, copie o novo.</p>
+            </div>
+          </div>
+        </div>
+        <div class="legenda"><span>Código perto de trocar</span><span class="mono">ADR-034</span></div>
+      </div>
+
+      <!-- código copiado -->
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button><span class="titulo">Credencial</span></div>
+            <div class="corpo">
+              <div class="pedido-topo">
+                <h3>exemplo.com</h3>
+                <p class="origem">https://contas.<b>exemplo.com</b></p>
+              </div>
+              <h4 class="secao-t">Autenticador</h4>
+              <div class="codigo-caixa codigo-totp">
+                <span class="ct">Exemplo · maria@exemplo.com</span>
+                <span class="codigo">123 456</span>
+                <div class="acoes">
+                  <button class="btn secundario sm" type="button"><svg class="ic" aria-hidden="true"><use href="#check"/></svg>Copiado</button>
+                  <button class="btn fantasma sm" type="button">Remover</button>
+                </div>
+              </div>
+              <p class="nota">Cole no site antes de o código trocar.</p>
+            </div>
+            <div class="toast na-tela" role="status"><svg class="ic" aria-hidden="true"><use href="#check"/></svg><span>Código copiado</span></div>
+          </div>
+        </div>
+        <div class="legenda"><span>Código copiado</span><span class="mono">ADR-034</span></div>
+      </div>
+
+      <!-- remover: confirmação -->
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button><span class="titulo">Credencial</span></div>
+            <div class="corpo" aria-hidden="true">
+              <div class="pedido-topo">
+                <h3>exemplo.com</h3>
+                <p class="origem">https://contas.<b>exemplo.com</b></p>
+              </div>
+              <h4 class="secao-t">Autenticador</h4>
+              <div class="codigo-caixa codigo-totp">
+                <span class="ct">Exemplo · maria@exemplo.com</span>
+                <span class="codigo">123 456</span>
+              </div>
+            </div>
+            <div class="veu" aria-hidden="true"></div>
+            <div class="folha-fixa" role="dialog" aria-labelledby="rm-totp-t">
+              <div class="alca" aria-hidden="true"></div>
+              <h3 id="rm-totp-t">Remover o autenticador?</h3>
+              <p>O Cofre para de gerar o código de <span class="mono">exemplo.com</span>. A chave é apagada e não dá para recuperar.</p>
+              <div class="banner warn" role="note">
+                <svg class="ic" aria-hidden="true"><use href="#warning"/></svg>
+                <div><strong>Desative antes no site</strong><p>Se a verificação em 2 etapas continuar ligada, você pode perder o acesso à conta.</p></div>
+              </div>
+              <button class="btn perigo bloco" type="button">Remover autenticador</button>
+              <button class="btn fantasma bloco" type="button">Cancelar</button>
+            </div>
+          </div>
+        </div>
+        <div class="legenda"><span>Remover com confirmação</span><span class="mono">ADR-034</span></div>
+      </div>
     </div>
   </section>
 

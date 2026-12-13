@@ -116,7 +116,7 @@
     return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
   }
   document.querySelectorAll("[data-contagem]").forEach(function (box) {
-    var total = Number(box.dataset.contagem), resta = total;
+    var total = Number(box.dataset.contagem), resta = Number(box.dataset.resta || total);
     var tempo = box.querySelector(".tempo"), barra = box.querySelector(".trilho i");
     var limite = Number(box.dataset.acabando || 20);
     // autenticador: a cada ciclo entra o próximo código fictício da lista

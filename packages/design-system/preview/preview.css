@@ -1583,3 +1583,11 @@ section[id] { scroll-margin-top: 64px; }
   gap: var(--space-2);
   justify-content: center;
 }
+/* toast parado dentro do celular, para mostrar o estado */
+.tela .toast.na-tela {
+  position: absolute;
+  bottom: var(--space-6);
+  opacity: 1;
+  transform: translate(-50%, 0);
+  white-space: nowrap;
+}
