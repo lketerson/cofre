@@ -1245,6 +1245,76 @@
         </div>
         <div class="legenda"><span>Código enviado</span><span class="mono">ADR-034</span></div>
       </div>
+
+      <!-- popup código: aguardando -->
+      <div class="peca">
+        <div class="popup">
+          <div class="pp-topo"><span class="tile sm" aria-hidden="true">C</span><span class="nome">Cofre</span><span class="site">exemplo.com</span><button class="icone-btn" type="button" aria-label="Configurações"><svg class="ic" aria-hidden="true"><use href="#gear"/></svg></button></div>
+          <div class="pp-corpo">
+            <span class="orb" data-variant="working" data-size="md" data-label="Aguardando o celular"></span>
+            <h3>Confirme o código no celular</h3>
+            <p>A senha já foi preenchida. Agora o site pede o código de 2 etapas. Toque em "Enviar código" no <b>Celular de Maria</b>.</p>
+          </div>
+          <div class="pp-acoes"><button class="btn secundario bloco" type="button">Cancelar</button></div>
+        </div>
+        <div class="legenda"><span>Código: aguardando</span><span class="mono">ADR-034</span></div>
+      </div>
+
+      <!-- popup código: preenchido -->
+      <div class="peca">
+        <div class="popup">
+          <div class="pp-topo"><span class="tile sm" aria-hidden="true">C</span><span class="nome">Cofre</span><span class="site">exemplo.com</span><button class="icone-btn" type="button" aria-label="Configurações"><svg class="ic" aria-hidden="true"><use href="#gear"/></svg></button></div>
+          <div class="pp-corpo">
+            <span class="estado-ic good"><svg class="ic lg" aria-hidden="true"><use href="#check"/></svg></span>
+            <h3>Código preenchido</h3>
+            <p>O código de 6 dígitos foi colocado no campo de <b>exemplo.com</b>. Confira e continue no site.</p>
+          </div>
+          <div class="pp-acoes"><button class="btn secundario bloco" type="button">Fechar</button></div>
+        </div>
+        <div class="legenda"><span>Código preenchido</span><span class="mono">ADR-034</span></div>
+      </div>
+
+      <!-- popup código: recusado -->
+      <div class="peca">
+        <div class="popup">
+          <div class="pp-topo"><span class="tile sm" aria-hidden="true">C</span><span class="nome">Cofre</span><span class="site">exemplo.com</span><button class="icone-btn" type="button" aria-label="Configurações"><svg class="ic" aria-hidden="true"><use href="#gear"/></svg></button></div>
+          <div class="pp-corpo">
+            <span class="estado-ic crit"><svg class="ic lg" aria-hidden="true"><use href="#x"/></svg></span>
+            <h3>Código recusado no celular</h3>
+            <p>Nenhum código foi enviado. Se não foi você quem pediu, troque a senha de <b>exemplo.com</b>.</p>
+          </div>
+          <div class="pp-acoes par"><button class="btn secundario" type="button">Fechar</button><button class="btn primario" type="button">Tentar de novo</button></div>
+        </div>
+        <div class="legenda"><span>Código recusado</span><span class="mono">ADR-034</span></div>
+      </div>
+
+      <!-- popup código: expirado -->
+      <div class="peca">
+        <div class="popup">
+          <div class="pp-topo"><span class="tile sm" aria-hidden="true">C</span><span class="nome">Cofre</span><span class="site">exemplo.com</span><button class="icone-btn" type="button" aria-label="Configurações"><svg class="ic" aria-hidden="true"><use href="#gear"/></svg></button></div>
+          <div class="pp-corpo">
+            <span class="estado-ic warn"><svg class="ic lg" aria-hidden="true"><use href="#clock"/></svg></span>
+            <h3>O pedido expirou</h3>
+            <p>O celular não respondeu a tempo. Peça de novo e confirme no celular.</p>
+          </div>
+          <div class="pp-acoes"><button class="btn primario bloco" type="button"><svg class="ic" aria-hidden="true"><use href="#arrows-clockwise"/></svg>Pedir de novo</button></div>
+        </div>
+        <div class="legenda"><span>Código expirado</span><span class="mono">ADR-034</span></div>
+      </div>
+
+      <!-- popup código: sem-campo -->
+      <div class="peca">
+        <div class="popup">
+          <div class="pp-topo"><span class="tile sm" aria-hidden="true">C</span><span class="nome">Cofre</span><span class="site">exemplo.com</span><button class="icone-btn" type="button" aria-label="Configurações"><svg class="ic" aria-hidden="true"><use href="#gear"/></svg></button></div>
+          <div class="pp-corpo">
+            <span class="estado-ic warn"><svg class="ic lg" aria-hidden="true"><use href="#magnifying-glass"/></svg></span>
+            <h3>Campo do código não encontrado</h3>
+            <p>Não achamos onde digitar o código nesta página. Abra a tela de 2 etapas do site e tente de novo.</p>
+          </div>
+          <div class="pp-acoes par"><button class="btn secundario" type="button">Fechar</button><button class="btn primario" type="button">Tentar de novo</button></div>
+        </div>
+        <div class="legenda"><span>Código: sem campo</span><span class="mono">ADR-034</span></div>
+      </div>
     </div>
   </section>
 
