@@ -836,7 +836,7 @@
               <dl class="dados">
                 <div><dt>Emissor</dt><dd>Exemplo</dd></div>
                 <div><dt>Conta</dt><dd>maria@exemplo.com</dd></div>
-                <div><dt>Código</dt><dd>6 dígitos, novo a cada 30 s</dd></div>
+                <div><dt>Código</dt><dd>6 dígitos, novo a cada 30&nbsp;s</dd></div>
                 <div><dt>Salvar em</dt><dd>exemplo.com · maria@exemplo.com</dd></div>
               </dl>
               <p class="nota">A chave veio no QR-Code e não aparece na tela. Depois de salvar, o Cofre só mostra o código.</p>
@@ -976,6 +976,87 @@
           </div>
         </div>
         <div class="legenda"><span>Remover com confirmação</span><span class="mono">ADR-034</span></div>
+      </div>
+
+      <!-- erro: QR de login no fluxo do autenticador -->
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button><span class="titulo">Ler QR do autenticador</span></div>
+            <div class="centro">
+              <span class="estado-ic warn"><svg class="ic lg" aria-hidden="true"><use href="#qr-code"/></svg></span>
+              <h3>Este QR-Code é de login</h3>
+              <p>Ele serve para entrar num site pelo Cofre, não para o autenticador. Leia o QR-Code que o site mostra ao ativar a verificação em 2 etapas.</p>
+              <button class="btn primario" type="button"><svg class="ic" aria-hidden="true"><use href="#camera"/></svg>Ler de novo</button>
+              <button class="btn fantasma" type="button"><svg class="ic" aria-hidden="true"><use href="#key"/></svg>Colar a chave</button>
+            </div>
+          </div>
+        </div>
+        <div class="legenda"><span>Erro: QR-Code de login</span><span class="mono">ADR-034</span></div>
+      </div>
+
+      <!-- erro: QR inválido -->
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button><span class="titulo">Ler QR do autenticador</span></div>
+            <div class="centro">
+              <span class="estado-ic crit"><svg class="ic lg" aria-hidden="true"><use href="#warning-octagon"/></svg></span>
+              <h3>QR-Code inválido</h3>
+              <p>Ele não traz uma chave de autenticador que dê para usar. Nada foi salvo.</p>
+              <button class="btn primario" type="button"><svg class="ic" aria-hidden="true"><use href="#camera"/></svg>Ler de novo</button>
+              <button class="btn fantasma" type="button"><svg class="ic" aria-hidden="true"><use href="#key"/></svg>Colar a chave</button>
+            </div>
+          </div>
+        </div>
+        <div class="legenda"><span>Erro: QR-Code inválido</span><span class="mono">ADR-034</span></div>
+      </div>
+
+      <!-- erro: chave inválida -->
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button><span class="titulo">Colar a chave</span></div>
+            <div class="corpo">
+              <div class="campo erro">
+                <label for="te-chave">Chave</label>
+                <input class="entrada" id="te-chave" value="JBSWY3DPEHPK3P01" aria-invalid="true" aria-describedby="te-chave-erro" autocomplete="off" spellcheck="false" />
+                <span class="msg-erro" id="te-chave-erro"><svg class="ic sm" aria-hidden="true"><use href="#warning"/></svg>Chave inválida. Use só letras de A a Z e números de 2 a 7, sem cortar o fim.</span>
+              </div>
+              <div class="campo">
+                <label for="te-emissor">Emissor</label>
+                <input class="entrada" id="te-emissor" value="Exemplo" />
+              </div>
+              <div class="campo">
+                <label for="te-conta">Conta</label>
+                <input class="entrada" id="te-conta" value="maria@exemplo.com" autocomplete="off" />
+              </div>
+            </div>
+            <div class="rodape"><button class="btn primario bloco" type="button" disabled>Salvar</button></div>
+          </div>
+        </div>
+        <div class="legenda"><span>Erro: chave inválida</span><span class="mono">ADR-034</span></div>
+      </div>
+
+      <!-- erro: não suportado -->
+      <div class="peca">
+        <div class="phone">
+          <div class="tela">
+            <div class="status"><span>9:41</span></div>
+            <div class="barra"><button class="voltar" type="button"><svg class="ic" aria-hidden="true"><use href="#arrow-left"/></svg>Voltar</button><span class="titulo">Ler QR do autenticador</span></div>
+            <div class="centro">
+              <span class="estado-ic warn"><svg class="ic lg" aria-hidden="true"><use href="#info"/></svg></span>
+              <h3>Formato não suportado</h3>
+              <p>Este site pede código de 8 dígitos com SHA-512. Por enquanto o Cofre gera códigos de 6 dígitos, com SHA-1, a cada 30&nbsp;s.</p>
+              <p>Veja se o site oferece outro app autenticador ou outra forma de verificação.</p>
+              <button class="btn secundario" type="button">Entendi</button>
+            </div>
+          </div>
+        </div>
+        <div class="legenda"><span>Erro: algoritmo ou dígitos não suportados</span><span class="mono">ADR-034 · a confirmar</span></div>
       </div>
     </div>
   </section>
