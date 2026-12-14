@@ -8,9 +8,11 @@ import {
   ErroProtocolo,
   infoAdicionar,
   infoLogin,
+  infoLoginAvulso,
   infoPareamento,
   lerAddRequest,
   lerAddResponse,
+  lerLoginAvulsoRequest,
   lerLoginRequest,
   lerLoginResponse,
   lerPairingRequest,
@@ -20,12 +22,14 @@ import {
   mensagemAssinadaAdicionar,
   montarAddRequest,
   montarAddResponse,
+  montarLoginAvulsoRequest,
   montarLoginRequest,
   montarLoginResponse,
   montarPairingRequest,
   montarPairingResponse,
   qrAdicionar,
   qrLogin,
+  qrLoginAvulso,
   qrPareamento,
   requestHash,
 } from "../src";
@@ -61,6 +65,10 @@ const ENTRADA = {
   sessionIdAdicionar: "sessao-adicionar-ficticia-0001",
   writerTokenAdicionar: "token-escrita-adicionar-ficticio",
   expiraEmAdicionar: 1_800_000_120_000,
+  chavePublicaEfemeraAvulso: "f6".repeat(32),
+  sessionIdAvulso: "sessao-avulso-ficticia-0001",
+  writerTokenAvulso: "token-escrita-avulso-ficticio",
+  expiraEmAvulso: 1_800_000_120_000,
 };
 const AGORA = 1_800_000_000_000;
 const RELAYS = ["relay-dev"];
@@ -128,9 +136,25 @@ async function gerar() {
     requestHash: codificarBase64Url(hashA),
     origin: e.origem,
   });
+  const reqV = montarLoginAvulsoRequest({
+    sessionId: e.sessionIdAvulso,
+    relayId: e.relayId,
+    extensionPublicKey: b64(e.chavePublicaEfemeraAvulso),
+    writerToken: e.writerTokenAvulso,
+    origin: e.origem,
+    requestedFields: e.camposPedidos,
+    expiresAt: e.expiraEmAvulso,
+  });
+  const hashV = await requestHash(reqV);
+  const respV = montarLoginResponse({
+    sessionId: e.sessionIdAvulso,
+    requestHash: codificarBase64Url(hashV),
+    origin: e.origem,
+    fields: e.camposRespondidos,
+  });
   return {
     descricao:
-      "Vetores do fio v1 de pareamento, login (ADR-028) e adicionar site (ADR-032). Tudo fictício, semente Ed25519 fixa de teste. Hex salvo onde indicado. Regenerar: GERAR_VETORES=1 pnpm --filter @cofre/protocol test.",
+      "Vetores do fio v1 de pareamento, login (ADR-028), adicionar site (ADR-032) e login avulso (ADR-030). Tudo fictício, semente Ed25519 fixa de teste. Hex salvo onde indicado. Regenerar: GERAR_VETORES=1 pnpm --filter @cofre/protocol test.",
     entrada: e,
     identidade: { chavePublica: hex(publica) },
     lp_exemplo: { texto: "abc", hex: hex(lp("abc")) },
@@ -159,6 +183,13 @@ async function gerar() {
       requestHash: hex(hashA),
       info: hex(infoAdicionar(e.sessionIdAdicionar, e.origem, hashA)),
       response: txt(respA),
+    },
+    loginAvulso: {
+      request: txt(reqV),
+      qr: qrLoginAvulso(reqV),
+      requestHash: hex(hashV),
+      info: hex(infoLoginAvulso(e.sessionIdAvulso, e.origem, hashV)),
+      response: txt(respV),
     },
   };
 }
@@ -446,6 +477,99 @@ describe("adicionar site (ADR-032)", () => {
   it("nem o request nem a resposta carregam segredo", () => {
     for (const t of [vetores.adicionar.request, vetores.adicionar.response]) {
       expect(t).not.toMatch(/password|senha|fields|username/i);
+    }
+  });
+});
+
+describe("login avulso (ADR-030)", () => {
+  const ctx = { agoraMs: AGORA, relaysPermitidos: RELAYS, origemAba: ENTRADA.origem };
+  const assinado = () => ({
+    agoraMs: AGORA,
+    relaysPermitidos: RELAYS,
+    identidades: new Map([[b64(ENTRADA.deviceId), codificarBase64Url(bytes(vetores.identidade.chavePublica))]]),
+  });
+
+  it("aceita o QR do vetor e confere hash, info e resposta", async () => {
+    const { request, hash } = await lerLoginAvulsoRequest(vetores.loginAvulso.qr, ctx);
+    expect(hex(hash)).toBe(vetores.loginAvulso.requestHash);
+    expect(hex(infoLoginAvulso(request.sessionId, request.origin, hash))).toBe(vetores.loginAvulso.info);
+    const resp = lerLoginResponse(enc(vetores.loginAvulso.response), {
+      sessionId: request.sessionId,
+      hash,
+      origin: request.origin,
+      requestedFields: request.requestedFields,
+    });
+    expect(resp.fields.password).toBe("senha-ficticia-nao-real");
+  });
+
+  it("info avulso difere da de login assinado e da de adicionar", () => {
+    const h = new Uint8Array(32);
+    const o = "https://exemplo.test";
+    expect(hex(infoLoginAvulso("s", o, h))).not.toBe(hex(infoLogin("s", o, h)));
+    expect(hex(infoLoginAvulso("s", o, h))).not.toBe(hex(infoAdicionar("s", o, h)));
+  });
+
+  it("o leitor assinado nunca aceita o QR avulso", async () => {
+    await expect(lerLoginRequest(vetores.loginAvulso.qr, assinado())).rejects.toMatchObject({ causa: "formato" });
+    await expect(lerAddRequest(vetores.loginAvulso.qr, assinado())).rejects.toMatchObject({ causa: "formato" });
+    // avulso com uma assinatura válida colada: o tipo não é login_request
+    const { privada } = await identidade();
+    const req = enc(vetores.loginAvulso.request);
+    await expect(lerLoginRequest(qrLogin(req, await assinarLoginRequest(privada, req)), assinado())).rejects.toThrow(
+      ErroProtocolo,
+    );
+  });
+
+  it("login assinado sem a assinatura não passa como avulso", async () => {
+    const [req] = vetores.login.qr.split(".") as [string];
+    await expect(lerLoginAvulsoRequest(req, ctx)).rejects.toMatchObject({ causa: "tipo" });
+    await expect(lerLoginAvulsoRequest(vetores.login.qr, ctx)).rejects.toMatchObject({ causa: "formato" });
+    await expect(lerLoginAvulsoRequest(vetores.adicionar.qr, ctx)).rejects.toMatchObject({ causa: "formato" });
+    await expect(lerLoginAvulsoRequest(vetores.pareamento.qr, ctx)).rejects.toMatchObject({ causa: "tipo" });
+    // tirar o deviceId do assinado também não serve: o tipo continua login_request
+    const semDevice = JSON.parse(vetores.login.request);
+    delete semDevice.deviceId;
+    await expect(lerLoginAvulsoRequest(qrLoginAvulso(enc(JSON.stringify(semDevice))), ctx)).rejects.toMatchObject({
+      causa: "tipo",
+    });
+  });
+
+  it("recusa campo extra (deviceId), expirado, relay fora da allowlist, origem diferente e não canônica", async () => {
+    const base = JSON.parse(vetores.loginAvulso.request);
+    const q = (o: object) => qrLoginAvulso(enc(JSON.stringify(o)));
+    await expect(lerLoginAvulsoRequest(q({ ...base, deviceId: b64(ENTRADA.deviceId) }), ctx)).rejects.toMatchObject({
+      causa: "campos",
+    });
+    await expect(
+      lerLoginAvulsoRequest(vetores.loginAvulso.qr, { ...ctx, agoraMs: ENTRADA.expiraEmAvulso }),
+    ).rejects.toMatchObject({ causa: "expirado" });
+    await expect(
+      lerLoginAvulsoRequest(vetores.loginAvulso.qr, { ...ctx, relaysPermitidos: ["outro"] }),
+    ).rejects.toMatchObject({ causa: "relay" });
+    await expect(
+      lerLoginAvulsoRequest(vetores.loginAvulso.qr, { ...ctx, origemAba: "https://mal.test" }),
+    ).rejects.toMatchObject({ causa: "origem" });
+    await expect(lerLoginAvulsoRequest(q({ ...base, origin: "http://exemplo.test" }), ctx)).rejects.toMatchObject({
+      causa: "origem",
+    });
+    await expect(lerLoginAvulsoRequest(q({ ...base, requestedFields: [] }), ctx)).rejects.toMatchObject({
+      causa: "campo",
+    });
+  });
+
+  it("fuzz: qualquer entrada só gera ErroProtocolo", async () => {
+    let semente = 7;
+    const rnd = () => (semente = (semente * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+    const alfabeto = 'AZaz09-_.{}":,';
+    for (let i = 0; i < 300; i++) {
+      const lixo = Array.from(
+        { length: Math.floor(rnd() * 80) },
+        () => alfabeto[Math.floor(rnd() * alfabeto.length)],
+      ).join("");
+      await lerLoginAvulsoRequest(lixo, ctx).then(
+        () => expect.unreachable(),
+        (e) => expect(e).toBeInstanceOf(ErroProtocolo),
+      );
     }
   });
 });

@@ -14,6 +14,7 @@ const DOMINIO_LOGIN = "cofre/login/v1";
 const DOMINIO_ASSINATURA = "cofre/login/v1/assinatura";
 const DOMINIO_ADICIONAR = "cofre/adicionar/v1";
 const DOMINIO_ASSINATURA_ADICIONAR = "cofre/adicionar/v1/assinatura";
+const DOMINIO_LOGIN_AVULSO = "cofre/login-avulso/v1";
 
 /** Request/response malformado, de outra versão, fora do prazo ou com assinatura inválida. Sem payload na mensagem. */
 export class ErroProtocolo extends Error {
@@ -53,6 +54,18 @@ export interface LoginRequest {
   requestedFields: string[];
   expiresAt: number;
   deviceId: string;
+}
+/** Login avulso (ADR-030): computador sem pareamento, sem deviceId nem assinatura. */
+export interface LoginAvulsoRequest {
+  version: 1;
+  type: "login_avulso_request";
+  sessionId: string;
+  relayId: string;
+  extensionPublicKey: string;
+  writerToken: string;
+  origin: string;
+  requestedFields: string[];
+  expiresAt: number;
 }
 export interface AddRequest {
   version: 1;
@@ -111,6 +124,10 @@ export const infoPareamento = (sessionId: string, hash: Uint8Array): Uint8Array 
 
 export const infoLogin = (sessionId: string, origin: string, hash: Uint8Array): Uint8Array =>
   concat(enc.encode(DOMINIO_LOGIN), lp(sessionId), lp(origin), hash);
+
+/** Domínio próprio: a resposta selada para um login avulso não abre como login assinado, nem o contrário. */
+export const infoLoginAvulso = (sessionId: string, origin: string, hash: Uint8Array): Uint8Array =>
+  concat(enc.encode(DOMINIO_LOGIN_AVULSO), lp(sessionId), lp(origin), hash);
 
 export const infoAdicionar = (sessionId: string, origin: string, hash: Uint8Array): Uint8Array =>
   concat(enc.encode(DOMINIO_ADICIONAR), lp(sessionId), lp(origin), hash);
@@ -173,6 +190,11 @@ const prazo = (v: unknown, agoraMs: number): number => {
   if (v <= agoraMs) throw new ErroProtocolo("expirado");
   if (v > agoraMs + PRAZO_MAXIMO_MS) throw new ErroProtocolo("campo");
   return v;
+};
+
+const camposPedidos = (v: unknown): string[] => {
+  if (!Array.isArray(v) || v.length === 0 || v.length > 8) throw new ErroProtocolo("campo");
+  return v.map((c) => texto(c, 32));
 };
 
 // --- pairing_request ---
@@ -336,9 +358,6 @@ async function lerAssinado(qr: string, ctx: ContextoAssinado, chaves: string[], 
  */
 export async function lerLoginRequest(qr: string, ctx: ContextoAssinado) {
   const { r, bytes, deviceId } = await lerAssinado(qr, ctx, CHAVES_LOGIN, "login_request", DOMINIO_ASSINATURA);
-  if (!Array.isArray(r.requestedFields) || r.requestedFields.length === 0 || r.requestedFields.length > 8) {
-    throw new ErroProtocolo("campo");
-  }
   const request: LoginRequest = {
     version: 1,
     type: "login_request",
@@ -347,9 +366,57 @@ export async function lerLoginRequest(qr: string, ctx: ContextoAssinado) {
     extensionPublicKey: binario(r.extensionPublicKey, 32),
     writerToken: texto(r.writerToken),
     origin: origemCanonica(texto(r.origin, 253)),
-    requestedFields: r.requestedFields.map((c) => texto(c, 32)),
+    requestedFields: camposPedidos(r.requestedFields),
     expiresAt: prazo(r.expiresAt, ctx.agoraMs),
     deviceId,
+  };
+  if (!ctx.relaysPermitidos.includes(request.relayId)) throw new ErroProtocolo("relay");
+  if (ctx.origemAba !== undefined && !mesmaOrigem(request.origin, ctx.origemAba)) throw new ErroProtocolo("origem");
+  return { request, bytes, hash: await requestHash(bytes) };
+}
+
+// --- login_avulso_request (sem assinatura, ADR-030) ---
+
+const CHAVES_LOGIN_AVULSO = CHAVES_LOGIN.slice(0, -1);
+
+export function montarLoginAvulsoRequest(d: Omit<LoginAvulsoRequest, "version" | "type">): Uint8Array {
+  return ordem({
+    version: VERSAO,
+    type: "login_avulso_request",
+    sessionId: d.sessionId,
+    relayId: d.relayId,
+    extensionPublicKey: d.extensionPublicKey,
+    writerToken: d.writerToken,
+    origin: d.origin,
+    requestedFields: d.requestedFields,
+    expiresAt: d.expiresAt,
+  });
+}
+
+/** QR avulso = base64url(request), sem ".assinatura". */
+export const qrLoginAvulso = (request: Uint8Array): string => codificarBase64Url(request);
+
+/**
+ * Lado do celular. Não autentica o computador: quem chama mostra a tela reforçada e pede biometria.
+ * Um QR assinado (com ".") nunca passa por aqui, e um request assinado sem a assinatura tem outro `type`.
+ */
+export async function lerLoginAvulsoRequest(
+  qr: string,
+  ctx: { agoraMs: number; relaysPermitidos: readonly string[]; origemAba?: string },
+) {
+  if (qr.includes(".")) throw new ErroProtocolo("formato");
+  const bytes = decodeQr(qr);
+  const r = lerJson(bytes, CHAVES_LOGIN_AVULSO, "login_avulso_request");
+  const request: LoginAvulsoRequest = {
+    version: 1,
+    type: "login_avulso_request",
+    sessionId: texto(r.sessionId),
+    relayId: texto(r.relayId),
+    extensionPublicKey: binario(r.extensionPublicKey, 32),
+    writerToken: texto(r.writerToken),
+    origin: origemCanonica(texto(r.origin, 253)),
+    requestedFields: camposPedidos(r.requestedFields),
+    expiresAt: prazo(r.expiresAt, ctx.agoraMs),
   };
   if (!ctx.relaysPermitidos.includes(request.relayId)) throw new ErroProtocolo("relay");
   if (ctx.origemAba !== undefined && !mesmaOrigem(request.origin, ctx.origemAba)) throw new ErroProtocolo("origem");
