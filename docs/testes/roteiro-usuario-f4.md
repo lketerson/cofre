@@ -70,6 +70,24 @@ passo manual possível. Quando a tela entrar, o teste será:
 | E4 (negativo) | Interromper no meio (fechar o app de destino) | O destino não fica com cofre parcial (importação transacional) |
 | E5 | Medir o tempo da transferência de 100 credenciais fictícias | Registrar para o benchmark do gate F3 |
 
+## F. Login avulso, sem parear (ADR-030, issue #42)
+
+Use um perfil do Chrome **sem** pareamento (ou desfaça o pareamento) e uma credencial fictícia para
+`https://the-internet.herokuapp.com`.
+
+| # | Passo | Esperado |
+|---|-------|----------|
+| F1 | Abra `https://the-internet.herokuapp.com/login` e o popup | Aparece **Entrar sem parear** (também aparece num computador pareado) |
+| F2 | Clique em **Entrar sem parear** | QR com "Login avulso: só preenche, e nada fica salvo neste computador." |
+| F3 | No app, **Ler QR** e leia o QR | O app não segue no fluxo normal: oferece **Login avulso** |
+| F4 | Toque em **Login avulso** | Tela reforçada: "computador não pareado", o site, a conta e o usuário; sem código |
+| F5 | **Confirmar com biometria** | Pede biometria; a página é preenchida e **não** é enviada, mesmo com o envio automático ligado |
+| F6 | Feche e abra o popup; repita F2 sem ler e confira o armazenamento da extensão (DevTools → Application) | Nada do login avulso ficou salvo |
+| F7 | Leia o mesmo QR de F2 de novo | Recusado (uso único) |
+| F8 (negativo) | Repita F2–F4 e toque em **Recusar** | O popup mostra "Pedido recusado" na hora |
+| F9 (negativo) | Leia no app um QR qualquer que não seja do Cofre | "Este QR-Code não é do Cofre." e a câmera fecha |
+| F10 | Exporte um backup e importe em outro aparelho (quando a tela existir) | O histórico (site e data) dos logins avulsos vem junto |
+
 ## O que reportar
 
 Para cada linha: OK ou o que aconteceu de diferente (print da tela sem dados reais). Anote o modelo do
