@@ -17,15 +17,15 @@ Abrir http://localhost:4173/preview/
 
 ## Arquivos
 
-| Arquivo       | O quê                                                            |
-| ------------- | ---------------------------------------------------------------- |
-| `index.html`  | todas as telas e componentes                                     |
-| `preview.css` | estilos do preview (só usa variáveis de `tokens.css`)            |
-| `preview.js`  | tema, modo do leitor, QR ilustrativo, contagens, amostras, demos |
-| `orb.js`      | orbes animados (único indicador de carregamento)                 |
-| `icons.svg`   | sprite Phosphor                                                  |
-| `fonts/`      | Geist e Geist Mono (OFL)                                         |
-| `img/`        | fotos opcionais (prompts em `img/PROMPTS.md`)                    |
+| Arquivo       | O quê                                                                  |
+| ------------- | ---------------------------------------------------------------------- |
+| `index.html`  | todas as telas e componentes; o sprite Phosphor fica no início do body |
+| `preview.css` | estilos do preview (só usa variáveis de `tokens.css`)                  |
+| `preview.js`  | tema, modo do leitor, QR ilustrativo, contagens, amostras, demos       |
+| `orb.js`      | orbes animados (único indicador de carregamento)                       |
+| `fonts.css`   | Geist e Geist Mono (OFL) em data URI, para abrir como arquivo          |
+| `fonts/`      | licença da Geist (OFL)                                                 |
+| `img/`        | fotos opcionais (prompts em `img/PROMPTS.md`)                          |
 
 ## Imagens opcionais
 

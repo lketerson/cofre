@@ -141,17 +141,25 @@
   }
   document.querySelectorAll("[data-contagem]").forEach(function (box) {
     var total = Number(box.dataset.contagem),
-      resta = total;
+      resta = Number(box.dataset.resta || total);
     var tempo = box.querySelector(".tempo"),
       barra = box.querySelector(".trilho i");
+    var limite = Number(box.dataset.acabando || 20);
+    // autenticador: a cada ciclo entra o próximo código fictício da lista
+    var codigos = box.dataset.codigos ? box.dataset.codigos.split("|") : null,
+      vez = 0;
+    var alvo = codigos && box.closest(".codigo-totp, .linha-totp").querySelector(".codigo");
+    var anel = box.classList.contains("anel");
     function pintar() {
-      tempo.textContent = formatar(resta);
-      barra.style.transform = "scaleX(" + resta / total + ")";
-      box.classList.toggle("acabando", resta <= 20);
+      tempo.textContent = anel ? resta : box.dataset.codigos ? resta + " s" : formatar(resta);
+      if (barra) barra.style.transform = "scaleX(" + resta / total + ")";
+      box.style.setProperty("--p", resta / total);
+      box.classList.toggle("acabando", resta <= limite);
     }
     pintar();
     setInterval(function () {
       resta = resta > 0 ? resta - 1 : total;
+      if (codigos && resta === total) alvo.textContent = codigos[++vez % codigos.length];
       pintar();
     }, 1000);
   });
@@ -252,7 +260,7 @@
       b.setAttribute("aria-pressed", String(ver));
       b.setAttribute("aria-label", (ver ? "Esconder" : "Mostrar") + " senha de exemplo.com");
       alvo.textContent = ver ? alvo.dataset.segredo : mascara;
-      uso.setAttribute("href", "icons.svg#" + (ver ? "eye-slash" : "eye"));
+      uso.setAttribute("href", "#" + (ver ? "eye-slash" : "eye"));
     });
   });
 
