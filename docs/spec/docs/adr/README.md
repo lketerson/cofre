@@ -36,5 +36,6 @@ Aceito = requisito explícito ou princípio dos artigos; proposto = necessita va
 - [032 — Adicionar ao cofre pelo navegador](032.md) — proposto
 - [033 — Login em duas etapas: a senha vai para a próxima tela da mesma origem](033.md) — aceito
 - [034 — Autenticador (TOTP) e código num segundo pedido](034.md) — aceito
+- [035 — Sincronizar: cofre cifrado no celular e guardado no backend](035.md) — aceito
 
 ADRs anteriores preservam nomes históricos de contratos; ADR-019 prevalece na nomenclatura atual.

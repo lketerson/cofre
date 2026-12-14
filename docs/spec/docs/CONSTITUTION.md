@@ -1,5 +1,5 @@
 # Constituição
-- MUST: cofre local, sem sincronização de credenciais pelo backend; nenhuma senha em texto puro persistida fora do cofre.
+- MUST: cofre local; o backend só guarda o cofre cifrado no celular, quando o usuário liga Sincronizar (ADR-035); nenhuma senha em texto puro persistida fora do cofre.
 - MUST: transferência entre celulares exclusivamente óptica, inclusive handshake e confirmação; sem telemetria ou chamadas de rede nesse fluxo.
 - MUST: uma unidade de comportamento por controller; estados completos e mutuamente exclusivos em Dart puro. Estado visual trivial fica no widget. Pai fornece contexto; filho comunica resultado por callback. Verdades globais têm fonte única.
 - MUST: Domain independente de Flutter, BLoC, Dio, GoRouter, Convex e banco. Dependências por construtor; composição no bootstrap.

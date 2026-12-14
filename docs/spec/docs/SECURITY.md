@@ -3,6 +3,7 @@ Ativos: credenciais, seeds TOTP, chaves mestras/identidade/efêmeras, tokens, me
 
 | Ameaça | Controle | Residual |
 |---|---|---|
+| Vazamento do cofre sincronizado (ADR-035) | cifra no celular, Argon2id, senha de 12+ e lista de senhas conhecidas | teste de senhas fora do ar |
 | Relay lê dados | HPKE + chave via QR autenticado | metadados e disponibilidade |
 | QR falso | pareamento autenticado e confirmação de origem | usuário pode aprovar receptor malicioso |
 | Replay | TTL, requestHash, claim atômico | cliente comprometido |
