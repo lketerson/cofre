@@ -153,7 +153,7 @@ class ComposicaoDev {
           novoAdicionar: novoAdicionar,
           credenciais: repositorio,
           salvar: SalvarCredencialUseCase(repositorio, RelogioSistema(), FonteAleatoriaSegura()),
-        )..iniciar(),
+        ),
         child: PareamentoDevPage(leitor: leitor),
       ),
     };

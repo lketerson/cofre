@@ -43,21 +43,44 @@ final class _Previsao extends StatefulWidget {
   State<_Previsao> createState() => _PrevisaoState();
 }
 
-final class _PrevisaoState extends State<_Previsao> {
+/// Única dona do `start()`: o cubit não liga a câmera, senão as duas chamadas correm e a perdedora
+/// (ou a parada forçada do debug) deixa a câmera desligada. Com controlador próprio, o MobileScanner
+/// não religa ao voltar do segundo plano; o observador abaixo faz isso.
+final class _PrevisaoState extends State<_Previsao> with WidgetsBindingObserver {
+  bool _religando = false;
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     // depois do quadro: a parada forçada do MobileScanner já foi enviada e vem antes desta religação
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!mounted) return;
-      final c = widget.controlador;
-      try {
-        if (c.value.isRunning) await c.stop();
-        await c.start();
-      } on Object {
-        // já ligando por outro caminho, ou falha que o errorBuilder mostra
-      }
-    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _religar());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState estado) {
+    if (estado == AppLifecycleState.resumed) _religar();
+  }
+
+  Future<void> _religar() async {
+    if (!mounted || _religando) return;
+    _religando = true;
+    final c = widget.controlador;
+    try {
+      if (c.value.isStarting) return;
+      if (c.value.isRunning) await c.stop();
+      if (mounted) await c.start();
+    } on Object {
+      // falha que o errorBuilder mostra
+    } finally {
+      _religando = false;
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
   }
 
   @override
