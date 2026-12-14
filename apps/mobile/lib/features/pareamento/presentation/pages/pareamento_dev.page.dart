@@ -90,35 +90,25 @@ class _PareamentoDevPageState extends State<PareamentoDevPage> {
                   borderRadius: BorderRadius.circular(medidas.raioGrande),
                   child: AspectRatio(
                     aspectRatio: 1,
-                    child: e.cameraFalhou
-                        ? DecoratedBox(
-                            decoration: context.decoracaoRebaixada,
-                            child: const EstadoCentral(
-                              key: Key('camera-falhou'),
-                              topo: Icon(IconesCofre.cameraSlash, size: 40),
-                              titulo: 'Câmera indisponível.',
-                              texto: 'Libere a câmera para o Cofre nas configurações do celular.',
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        widget.leitor.construirPrevisao(),
+                        const MiraCamera(),
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: medidas.margem,
+                          child: const Center(
+                            child: Orbe(
+                              tamanho: TamanhoOrbe.pequeno,
+                              variante: VarianteOrbe.procurando,
+                              rotulo: 'Procurando QR-Code',
                             ),
-                          )
-                        : Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              widget.leitor.construirPrevisao(),
-                              const MiraCamera(),
-                              Positioned(
-                                left: 0,
-                                right: 0,
-                                bottom: medidas.margem,
-                                child: const Center(
-                                  child: Orbe(
-                                    tamanho: TamanhoOrbe.pequeno,
-                                    variante: VarianteOrbe.procurando,
-                                    rotulo: 'Procurando QR-Code',
-                                  ),
-                                ),
-                              ),
-                            ],
                           ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 Text('Aponte para o QR-Code no popup da extensão.', style: context.textos.bodyMedium),
