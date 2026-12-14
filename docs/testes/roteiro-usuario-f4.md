@@ -88,6 +88,21 @@ Use um perfil do Chrome **sem** pareamento (ou desfaça o pareamento) e uma cred
 | F9 (negativo) | Leia no app um QR qualquer que não seja do Cofre | "Este QR-Code não é do Cofre." e a câmera fecha |
 | F10 | Exporte um backup e importe em outro aparelho (quando a tela existir) | O histórico (site e data) dos logins avulsos vem junto |
 
+## G. Adicionar ao cofre pelo navegador (ADR-032, issue #46)
+
+Use só dados fictícios (ex.: usuário `teste@exemplo.com`, senha gerada pelo app).
+
+| # | Passo | Esperado |
+|---|-------|----------|
+| G1 | Com a extensão pareada (B), abra `https://the-internet.herokuapp.com/login` e o popup | Botão **Adicionar ao cofre** abaixo de "Entrar com o celular" |
+| G2 | Toque em **Adicionar ao cofre** | O popup mostra o QR |
+| G3 | Leia o QR no app | Tela "Nova credencial" com o site travado ("Veio do navegador. Não dá para editar.") |
+| G4 | Preencha Nome e Usuário, toque em **Gerar senha** e salve com a biometria | O app salva; o popup mostra "Salvo no cofre" |
+| G5 | Repita G2–G3 no mesmo site | O app avisa que já existe 1 conta para o site e que esta será outra |
+| G6 | Confira o armazenamento da extensão (DevTools → Application) | Nenhum usuário ou senha salvo no computador |
+| G7 (negativo) | Gere o QR (G2) e espere mais de 2 minutos antes de ler | O app recusa o QR expirado |
+| G8 (negativo) | Leia o QR de G2 e toque em **Cancelar** sem salvar | Nada é gravado; a sessão expira no popup |
+
 ## O que reportar
 
 Para cada linha: OK ou o que aconteceu de diferente (print da tela sem dados reais). Anote o modelo do
