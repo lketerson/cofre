@@ -55,7 +55,6 @@ final class EstadoPareamentoDev extends Equatable {
     this.origem = '',
     this.camposPedidos = const [],
     this.aviso = '',
-    this.cameraFalhou = false,
     this.contas = const [],
     this.contaEscolhida,
     this.parecido,
@@ -69,7 +68,6 @@ final class EstadoPareamentoDev extends Equatable {
 
   /// Sempre um texto fixo daqui; nunca a mensagem de uma exceção.
   final String aviso;
-  final bool cameraFalhou;
 
   /// Contas que servem à origem; com mais de uma, o usuário escolhe antes de confirmar.
   final List<ContaOpcao> contas;
@@ -85,7 +83,6 @@ final class EstadoPareamentoDev extends Equatable {
     FasePareamentoDev? fase,
     int? tentativasRestantes,
     String? aviso,
-    bool? cameraFalhou,
     String? contaEscolhida,
   }) => EstadoPareamentoDev(
     fase: fase ?? this.fase,
@@ -93,7 +90,6 @@ final class EstadoPareamentoDev extends Equatable {
     origem: origem,
     camposPedidos: camposPedidos,
     aviso: aviso ?? this.aviso,
-    cameraFalhou: cameraFalhou ?? this.cameraFalhou,
     contas: contas,
     contaEscolhida: contaEscolhida ?? this.contaEscolhida,
     parecido: parecido,
@@ -107,7 +103,6 @@ final class EstadoPareamentoDev extends Equatable {
     origem,
     camposPedidos,
     aviso,
-    cameraFalhou,
     contas,
     contaEscolhida,
     parecido,
@@ -147,14 +142,6 @@ class PareamentoDevCubit extends Cubit<EstadoPareamentoDev> {
   LoginCelular? _login;
   AdicionarCelular? _adicionar;
   bool _ocupado = false;
-
-  Future<void> iniciar() async {
-    try {
-      await _leitor.iniciar();
-    } on Object {
-      if (!isClosed) emit(state.copiar(cameraFalhou: true));
-    }
-  }
 
   Future<void> _aoLer(String texto) async {
     if (state.fase != FasePareamentoDev.lendo || _ocupado) return;

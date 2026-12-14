@@ -502,14 +502,6 @@ void main() {
     expect(cubit.state.fase, FasePareamentoDev.lendo);
   });
 
-  test('recomeçar depois de a câmera falhar limpa a falha', () async {
-    leitor.falhasAoIniciar = 1;
-    await cubit.iniciar();
-    expect(cubit.state.cameraFalhou, isTrue);
-    cubit.recomecar();
-    expect(cubit.state.cameraFalhou, isFalse);
-  });
-
   group('adicionar site', () {
     final qrAdicionar = (v['adicionar']! as Map)['qr']! as String;
 
