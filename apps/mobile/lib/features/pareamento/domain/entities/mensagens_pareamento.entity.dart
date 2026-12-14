@@ -22,7 +22,8 @@ final class PedidoPareamento {
   String toString() => 'PedidoPareamento(<redigido>)';
 }
 
-/// `login_request` assinado, já verificado contra a identidade do pareamento.
+/// `login_request` assinado, já verificado contra a identidade do pareamento, ou `login_avulso_request`
+/// (ADR-030, sem assinatura): neste caso [idDispositivo] é `null` e nada autentica o computador.
 final class PedidoLogin {
   const PedidoLogin({
     required this.idSessao,
@@ -42,7 +43,9 @@ final class PedidoLogin {
   final String origem;
   final List<String> camposPedidos;
   final int expiraEmMs;
-  final String idDispositivo;
+  final String? idDispositivo;
+
+  bool get avulso => idDispositivo == null;
 
   @override
   String toString() => 'PedidoLogin(<redigido>)';

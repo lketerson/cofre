@@ -11,6 +11,8 @@ import 'package:cofre/features/backup/domain/services/backup.service.dart';
 import 'package:cofre/features/credenciais/data/repositories/credencial_memoria.repository.dart';
 import 'package:cofre/features/credenciais/domain/entities/credencial.entity.dart';
 import 'package:cofre/features/credenciais/domain/enums/tipo_campo_credencial.enum.dart';
+import 'package:cofre/features/pareamento/domain/entities/registro_login_avulso.entity.dart';
+import 'package:cofre/features/pareamento/domain/services/historico_login_avulso.interface.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../credenciais/apoio.fake.dart';
@@ -81,6 +83,17 @@ Future<String> _segredo(RepositorioCredencialMemoria r, String id, String campo)
   return c.campos.firstWhere((f) => f.id == campo).segredo.usar((b) => utf8.decode(b));
 }
 
+final class _Historico implements HistoricoLoginAvulsoInterface {
+  final registros = <RegistroLoginAvulso>[];
+  @override
+  Future<void> registrar(RegistroLoginAvulso r) async => registros.add(r);
+  @override
+  Future<List<RegistroLoginAvulso>> listar() async => List.of(registros);
+  @override
+  Future<void> importar(List<RegistroLoginAvulso> rs) async =>
+      registros.addAll(rs.where((r) => !registros.contains(r)));
+}
+
 Matcher _falha(MotivoFalhaBackup m) => throwsA(isA<FalhaBackup>().having((f) => f.motivo, 'motivo', m));
 
 void main() {
@@ -88,6 +101,7 @@ void main() {
   late _CriptoEspia cripto;
   late RepositorioCredencialMemoria repo;
   late ServicoBackup servico;
+  late _Historico historico;
 
   setUpAll(() async => sodium = await CriptografiaBackupSodium.criar());
 
@@ -95,10 +109,12 @@ void main() {
     cripto = _CriptoEspia(sodium);
     repo = RepositorioCredencialMemoria();
     // Parâmetros mínimos aceitos na importação, para o teste ser rápido.
+    historico = _Historico();
     servico = ServicoBackup(
       repo,
       cripto,
       FonteFalsa(),
+      historico: historico,
       memKiB: CabecalhoBackup.memKiBMin,
       iteracoes: CabecalhoBackup.iteracoesMin,
     );
@@ -270,7 +286,14 @@ void main() {
     test('cofre vazio: nada sobra', () async {
       final arquivo = await exportar();
       final cheio = _RepositorioSemEspaco()..falharNa = 1;
-      final s = ServicoBackup(cheio, sodium, FonteFalsa(), memKiB: CabecalhoBackup.memKiBMin, iteracoes: 2);
+      final s = ServicoBackup(
+        cheio,
+        sodium,
+        FonteFalsa(),
+        historico: _Historico(),
+        memKiB: CabecalhoBackup.memKiBMin,
+        iteracoes: 2,
+      );
       await expectLater(s.importar(arquivo, _senha), _falha(MotivoFalhaBackup.armazenamento));
       expect(await cheio.listarResumos(), isEmpty);
     });
@@ -283,7 +306,14 @@ void main() {
       cheio
         ..chamadas = 0
         ..falharNa = 1;
-      final s = ServicoBackup(cheio, sodium, FonteFalsa(), memKiB: CabecalhoBackup.memKiBMin, iteracoes: 2);
+      final s = ServicoBackup(
+        cheio,
+        sodium,
+        FonteFalsa(),
+        historico: _Historico(),
+        memKiB: CabecalhoBackup.memKiBMin,
+        iteracoes: 2,
+      );
       await expectLater(
         s.importar(arquivo, _senha, politica: PoliticaConflito.substituir),
         _falha(MotivoFalhaBackup.armazenamento),
@@ -293,8 +323,8 @@ void main() {
     });
   });
 
-  test('conteúdo autenticado mas fora do esquema é recusado sem tocar no cofre', () async {
-    // Arquivo legítimo (cifrado com a senha) cujo JSON viola as regras: nome vazio.
+  /// Arquivo legítimo (cifrado com a senha) com o JSON dado.
+  Future<Uint8List> arquivoDe(Map<String, Object?> conteudo) async {
     final cabecalho = CabecalhoBackup(
       memKiB: CabecalhoBackup.memKiBMin,
       iteracoes: 2,
@@ -308,30 +338,74 @@ void main() {
       memKiB: cabecalho.memKiB,
       iteracoes: 2,
     );
-    final json = jsonEncode({
-      'schemaVersion': 1,
-      'credenciais': [
-        {
-          'id': 'x',
-          'nome': ' ',
-          'origensPermitidas': ['https://a.test'],
-          'criadoEm': '2026-01-01T00:00:00Z',
-          'atualizadoEm': '2026-01-01T00:00:00Z',
-          'campos': <Object>[],
-        },
-      ],
-    });
     final cifrado = sodium.cifrar(
       chave: chave,
       nonce: cabecalho.nonce,
       dadosAssociados: bytesCab,
-      mensagem: Uint8List.fromList(utf8.encode(json)),
+      mensagem: Uint8List.fromList(utf8.encode(jsonEncode(conteudo))),
     );
-    final arquivo = Uint8List.fromList([...bytesCab, ...cifrado]);
+    return Uint8List.fromList([...bytesCab, ...cifrado]);
+  }
+
+  Map<String, Object?> credencialJson(String id) => {
+    'id': id,
+    'nome': 'Conta fictícia',
+    'origensPermitidas': ['https://a.test'],
+    'criadoEm': '2026-01-01T00:00:00Z',
+    'atualizadoEm': '2026-01-01T00:00:00Z',
+    'campos': <Object>[
+      {'id': 's', 'tipo': 'senha', 'rotulo': 'Senha', 'segredo': base64Encode(utf8.encode('segredo-ficticio'))},
+    ],
+  };
+
+  test('conteúdo autenticado mas fora do esquema é recusado sem tocar no cofre', () async {
+    // Nome vazio viola as regras do cadastro.
+    final arquivo = await arquivoDe({
+      'schemaVersion': 1,
+      'credenciais': [
+        {...credencialJson('x'), 'nome': ' '},
+      ],
+    });
     await expectLater(
       servico.importar(arquivo, _senha, politica: PoliticaConflito.substituir),
       _falha(MotivoFalhaBackup.arquivoInvalido),
     );
     expect((await repo.listarResumos()).length, 2);
+  });
+
+  group('histórico de login avulso', () {
+    final registro = RegistroLoginAvulso(origem: 'https://exemplo.test', emUtc: DateTime.utc(2026, 12, 1, 9, 30));
+
+    test('vai no backup (só site e data) e volta na importação, sem duplicar', () async {
+      historico.registros.add(registro);
+      final arquivo = await exportar();
+      historico.registros.clear();
+      await servico.importar(arquivo, _senha, politica: PoliticaConflito.manterExistentes);
+      await servico.importar(arquivo, _senha, politica: PoliticaConflito.manterExistentes);
+      expect(historico.registros, [registro]);
+    });
+
+    test('backup antigo, sem a chave do histórico, importa igual', () async {
+      final arquivo = await arquivoDe({
+        'schemaVersion': 1,
+        'credenciais': [credencialJson('antigo')],
+      });
+      final r = await servico.importar(arquivo, _senha);
+      expect(r.importadas, 1);
+      expect(historico.registros, isEmpty);
+    });
+
+    test('histórico malformado recusa o arquivo sem tocar no cofre', () async {
+      final arquivo = await arquivoDe({
+        'schemaVersion': 1,
+        'credenciais': [credencialJson('novo')],
+        ServicoBackup.chaveHistorico: [
+          {'origem': 'nao-e-origem', 'em': '2026-12-01T09:30:00.000Z'},
+        ],
+      });
+      await expectLater(servico.importar(arquivo, _senha), _falha(MotivoFalhaBackup.arquivoInvalido));
+      expect((await repo.listarResumos()).length, 2);
+      expect(historico.registros, isEmpty);
+    });
   });
 }

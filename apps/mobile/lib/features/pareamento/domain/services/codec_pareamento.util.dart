@@ -19,6 +19,7 @@ final class CodecPareamento {
   static const _dominioPareamento = 'cofre/pareamento/v1';
   static const _dominioCodigo = 'cofre/pareamento/v1/codigo';
   static const _dominioLogin = 'cofre/login/v1';
+  static const _dominioLoginAvulso = 'cofre/login-avulso/v1';
   static const _dominioAssinatura = 'cofre/login/v1/assinatura';
   static const _dominioAdicionar = 'cofre/adicionar/v1';
   static const _dominioAssinaturaAdicionar = 'cofre/adicionar/v1/assinatura';
@@ -44,6 +45,19 @@ final class CodecPareamento {
     'requestedFields',
     'expiresAt',
     'deviceId',
+  ];
+
+  /// Login avulso (ADR-030): as chaves do login assinado sem `deviceId`.
+  static const _chavesPedidoLoginAvulso = [
+    'version',
+    'type',
+    'sessionId',
+    'relayId',
+    'extensionPublicKey',
+    'writerToken',
+    'origin',
+    'requestedFields',
+    'expiresAt',
   ];
   static const _chavesPedidoAdicionar = [
     'version',
@@ -76,6 +90,10 @@ final class CodecPareamento {
 
   Uint8List infoLogin(String idSessao, String origem, Uint8List hash) =>
       _juntar([utf8.encode(_dominioLogin), lp(idSessao), lp(origem), hash]);
+
+  /// Domínio próprio: a resposta selada para um login avulso não abre como login assinado, nem o contrário.
+  Uint8List infoLoginAvulso(String idSessao, String origem, Uint8List hash) =>
+      _juntar([utf8.encode(_dominioLoginAvulso), lp(idSessao), lp(origem), hash]);
 
   Uint8List infoAdicionar(String idSessao, String origem, Uint8List hash) =>
       _juntar([utf8.encode(_dominioAdicionar), lp(idSessao), lp(origem), hash]);
@@ -128,6 +146,26 @@ final class CodecPareamento {
     Map<String, String> identidades,
   ) {
     final (r, bytes) = _lerAssinado(qr, _chavesPedidoLogin, 'login_request', _dominioAssinatura, identidades);
+    return _pedidoLogin(r, bytes, agoraMs, relaysPermitidos, _texto(r['deviceId']));
+  }
+
+  /// QR de login avulso (ADR-030) = base64url(request), sem assinatura e sem `deviceId`. Não autentica o
+  /// computador: quem chama oferece o modo avulso, mostra a tela reforçada e pede biometria.
+  /// QR com "." (assinado) é recusado aqui; o assinado sem a assinatura tem outro `type` e também cai.
+  PedidoLido<PedidoLogin> lerPedidoLoginAvulso(String qr, int agoraMs, Set<String> relaysPermitidos) {
+    if (qr.contains('.')) throw const ExcecaoProtocolo(causaSegura: 'formato');
+    final bytes = _decodificar(qr, tamanhoMaximoPedido);
+    final r = _lerJson(bytes, _chavesPedidoLoginAvulso, 'login_avulso_request');
+    return _pedidoLogin(r, bytes, agoraMs, relaysPermitidos, null);
+  }
+
+  PedidoLido<PedidoLogin> _pedidoLogin(
+    Map<String, Object?> r,
+    Uint8List bytes,
+    int agoraMs,
+    Set<String> relaysPermitidos,
+    String? idDispositivo,
+  ) {
     final campos = r['requestedFields'];
     if (campos is! List || campos.isEmpty || campos.length > 8) throw const ExcecaoProtocolo(causaSegura: 'campo');
     final pedido = PedidoLogin(
@@ -138,7 +176,7 @@ final class CodecPareamento {
       origem: _origem(r['origin']),
       camposPedidos: [for (final c in campos) _texto(c, 32)],
       expiraEmMs: _prazo(r['expiresAt'], agoraMs),
-      idDispositivo: _texto(r['deviceId']),
+      idDispositivo: idDispositivo,
     );
     if (!relaysPermitidos.contains(pedido.idRelay)) throw const ExcecaoProtocolo(causaSegura: 'relay');
     return PedidoLido(pedido: pedido, bytes: bytes, hash: hashPedido(bytes));
@@ -171,10 +209,11 @@ final class CodecPareamento {
     return PedidoLido(pedido: pedido, bytes: bytes, hash: hashPedido(bytes));
   }
 
-  /// Tipo declarado no QR assinado (`login_request`, `add_request`) sem validar nada: só para rotear.
-  static String? tipoDoQrAssinado(String qr) {
+  /// Tipo declarado no QR (o request, antes do "." se assinado) sem validar nada: só para rotear.
+  /// `null` quando não é um QR do Cofre.
+  static String? tipoDoQr(String qr) {
     final partes = qr.split('.');
-    if (partes.length != 2) return null;
+    if (partes.length > 2) return null;
     try {
       final o = jsonDecode(utf8.decode(CodecBase64Url.decodificar(partes[0], tamanhoMaximo: tamanhoMaximoPedido)));
       return o is Map && o['type'] is String ? o['type'] as String : null;

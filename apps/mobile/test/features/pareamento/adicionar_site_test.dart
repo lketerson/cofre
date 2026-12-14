@@ -79,6 +79,9 @@ final class _Relay implements RelayPareamentoInterface {
     token = tokenEscrita;
     if (recusa) throw const ExcecaoProtocolo(causaSegura: 'relay_recusou');
   }
+
+  @override
+  Future<void> cancelar({required String idSessao, required String tokenEscrita}) async {}
 }
 
 final class _Repo implements RepositorioPareamentosInterface {
@@ -134,11 +137,11 @@ void main() {
       expect(utf8.decode(r), add['response']);
     });
 
-    test('tipoDoQrAssinado roteia login, adicionar e o resto', () {
-      expect(CodecPareamento.tipoDoQrAssinado(add['qr']! as String), 'add_request');
-      expect(CodecPareamento.tipoDoQrAssinado(log['qr']! as String), 'login_request');
-      expect(CodecPareamento.tipoDoQrAssinado('sem-ponto'), isNull);
-      expect(CodecPareamento.tipoDoQrAssinado('***.***'), isNull);
+    test('tipoDoQr roteia login, adicionar e o resto', () {
+      expect(CodecPareamento.tipoDoQr(add['qr']! as String), 'add_request');
+      expect(CodecPareamento.tipoDoQr(log['qr']! as String), 'login_request');
+      expect(CodecPareamento.tipoDoQr('sem-ponto'), isNull);
+      expect(CodecPareamento.tipoDoQr('***.***'), isNull);
     });
 
     void recusa(

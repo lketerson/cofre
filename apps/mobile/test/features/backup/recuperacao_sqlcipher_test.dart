@@ -7,6 +7,8 @@ import 'package:cofre/features/backup/domain/entities/cabecalho_backup.entity.da
 import 'package:cofre/features/backup/domain/services/backup.service.dart';
 import 'package:cofre/features/credenciais/data/repositories/credencial_sqlite.repository.dart';
 import 'package:cofre/features/credenciais/domain/entities/credencial.entity.dart';
+import 'package:cofre/features/pareamento/data/historico_login_avulso_sqlite.repository.dart';
+import 'package:cofre/features/pareamento/domain/entities/registro_login_avulso.entity.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../credenciais/apoio.fake.dart';
@@ -30,21 +32,28 @@ void main() {
     addTearDown(() => dir.deleteSync(recursive: true));
     final sodium = await CriptografiaBackupSodium.criar();
 
-    Future<(BancoLocalSqlite, RepositorioCredencialSqlite, ServicoBackup)> abrir(String nome, int semente) async {
+    Future<(BancoLocalSqlite, RepositorioCredencialSqlite, ServicoBackup, HistoricoLoginAvulsoSqlite)> abrir(
+      String nome,
+      int semente,
+    ) async {
       final banco = BancoLocalSqlite.arquivo(caminho: '${dir.path}/$nome', exclusaoBackup: ExclusaoBackupNula());
       await banco.abrir(Uint8List.fromList(List.generate(32, (i) => i + semente)));
       final repo = RepositorioCredencialSqlite(banco);
+      final historico = HistoricoLoginAvulsoSqlite(banco);
       final servico = ServicoBackup(
         repo,
         sodium,
         FonteFalsa(),
+        historico: historico,
         memKiB: CabecalhoBackup.memKiBMin,
         iteracoes: CabecalhoBackup.iteracoesMin,
       );
-      return (banco, repo, servico);
+      return (banco, repo, servico, historico);
     }
 
-    final (antigo, repoAntigo, servicoAntigo) = await abrir('antigo.db', 1);
+    final (antigo, repoAntigo, servicoAntigo, historicoAntigo) = await abrir('antigo.db', 1);
+    final avulso = RegistroLoginAvulso(origem: 'https://exemplo.test', emUtc: DateTime.utc(2026, 12, 1, 9));
+    await historicoAntigo.registrar(avulso);
     final originais = [_cred('1'), _cred('2')];
     for (final c in originais) {
       await repoAntigo.salvar(c);
@@ -53,7 +62,7 @@ void main() {
     await antigo.fechar();
     File('${dir.path}/antigo.db').deleteSync();
 
-    final (novo, repoNovo, servicoNovo) = await abrir('novo.db', 100);
+    final (novo, repoNovo, servicoNovo, historicoNovo) = await abrir('novo.db', 100);
     addTearDown(novo.fechar);
     final r = await servicoNovo.importar(arquivo, _senha);
 
@@ -63,5 +72,6 @@ void main() {
       expect(lida, o);
       expect(lida.campos.single.segredo.usar(String.fromCharCodes), 'segredo-ficticio-${o.id}');
     }
+    expect(await historicoNovo.listar(), [avulso]);
   });
 }

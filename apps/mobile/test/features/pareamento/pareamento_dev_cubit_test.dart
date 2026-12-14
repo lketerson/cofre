@@ -21,7 +21,9 @@ import 'package:cofre/features/credenciais/domain/repositories/credencial.reposi
 import 'package:cofre/features/credenciais/domain/usecases/salvar_credencial.usecase.dart';
 import 'package:cofre/features/pareamento/domain/services/adicionar_celular.service.dart';
 import 'package:cofre/features/pareamento/domain/entities/parceiro_pareado.entity.dart';
+import 'package:cofre/features/pareamento/domain/entities/registro_login_avulso.entity.dart';
 import 'package:cofre/features/pareamento/domain/services/codec_pareamento.util.dart';
+import 'package:cofre/features/pareamento/domain/services/historico_login_avulso.interface.dart';
 import 'package:cofre/features/pareamento/domain/services/login_celular.service.dart';
 import 'package:cofre/features/pareamento/domain/services/pareamento_celular.service.dart';
 import 'package:cofre/features/pareamento/domain/services/relay_pareamento.interface.dart';
@@ -102,6 +104,20 @@ final class _Relay implements RelayPareamentoInterface {
     required String tokenEscrita,
     required EnvelopeSelado envelope,
   }) async => chamadas++;
+
+  final cancelados = <String>[];
+  @override
+  Future<void> cancelar({required String idSessao, required String tokenEscrita}) async => cancelados.add(idSessao);
+}
+
+final class _Historico implements HistoricoLoginAvulsoInterface {
+  final registros = <RegistroLoginAvulso>[];
+  @override
+  Future<void> registrar(RegistroLoginAvulso r) async => registros.add(r);
+  @override
+  Future<List<RegistroLoginAvulso>> listar() async => registros;
+  @override
+  Future<void> importar(List<RegistroLoginAvulso> rs) async => registros.addAll(rs);
 }
 
 final class _Repo implements RepositorioPareamentosInterface {
@@ -169,6 +185,7 @@ void main() {
   final ent = v['entrada']! as Map<String, Object?>;
   final par = v['pareamento']! as Map<String, Object?>;
   final log = v['login']! as Map<String, Object?>;
+  final avu = v['loginAvulso']! as Map<String, Object?>;
   final relays = {ent['relayId']! as String};
   final idDispositivo = CodecBase64Url.codificar(_deHex(ent['deviceId']! as String));
   final chaveIdentidade = CodecBase64Url.codificar(_deHex((v['identidade']! as Map)['chavePublica']! as String));
@@ -181,6 +198,7 @@ void main() {
   late _Relay relay;
   late _Repo repo;
   late _Bio bio;
+  late _Historico historico;
   late _Credenciais credenciais;
   late PareamentoDevCubit cubit;
 
@@ -201,6 +219,7 @@ void main() {
       criptografia: hpke,
       relay: relay,
       repositorio: repo,
+      historico: historico,
       biometria: bio,
       relogio: _Relogio(),
       relaysPermitidos: relays,
@@ -230,6 +249,7 @@ void main() {
     relay = _Relay();
     repo = _Repo();
     bio = _Bio();
+    historico = _Historico();
     cubit = montar();
   });
   tearDown(() => cubit.close());
@@ -258,15 +278,82 @@ void main() {
     expect(repo.gravados, isEmpty);
   });
 
-  test('QR inválido: aviso fixo, volta a ler e o texto não aparece no estado', () async {
+  test('QR que não é do Cofre: aviso, encerra e para a câmera; o texto não aparece no estado', () async {
     await ler('lixo-ficticio');
+    expect(cubit.state.fase, FasePareamentoDev.encerrado);
+    expect(cubit.state.aviso, 'Este QR-Code não é do Cofre.');
+    expect(leitor.parado, isTrue);
+    expect(cubit.state.toString(), isNot(contains('lixo-ficticio')));
+    expect(relay.chamadas, 0);
+  });
+
+  test('QR do Cofre inválido: aviso fixo e volta a ler', () async {
+    await ler(log['qr']! as String); // dispositivo não pareado
     expect(cubit.state.fase, FasePareamentoDev.lendo);
     expect(cubit.state.aviso, isNotEmpty);
-    expect(cubit.state.toString(), isNot(contains('lixo-ficticio')));
     expect(relay.chamadas, 0);
     // Depois do erro, um QR bom ainda funciona (serviço novo por leitura).
     await ler(par['qr']! as String);
     expect(cubit.state.fase, FasePareamentoDev.aguardandoCodigo);
+  });
+
+  group('login avulso', () {
+    test('o fluxo normal recusa e oferece; aceitar mostra conta e usuário; confirmar envia e registra', () async {
+      await ler(avu['qr']! as String);
+      expect(cubit.state.fase, FasePareamentoDev.ofertaAvulso);
+      expect(cubit.state.avulso, isTrue);
+      expect(relay.chamadas, 0);
+      expect(bio.ok, isTrue);
+
+      await cubit.aceitarAvulso();
+      expect(cubit.state.fase, FasePareamentoDev.aguardandoLogin);
+      expect(cubit.state.avulso, isTrue);
+      expect(cubit.state.contas.single.usuario, 'usuario-ficticio');
+      expect(cubit.state.toString(), isNot(contains('senha-ficticia')));
+
+      await cubit.confirmarLogin();
+      expect(cubit.state.fase, FasePareamentoDev.concluido);
+      expect(relay.chamadas, 1);
+      expect(historico.registros.single.origem, 'https://exemplo.test');
+      expect(cubit.state.toString(), isNot(contains('fictici')));
+    });
+
+    test('cancelar na oferta não envia nada e cancela a sessão no relay', () async {
+      await ler(avu['qr']! as String);
+      cubit.recusarLogin();
+      await Future<void>.delayed(Duration.zero);
+      expect(cubit.state.fase, FasePareamentoDev.encerrado);
+      expect(relay.chamadas, 0);
+      expect(relay.cancelados, [ent['sessionIdAvulso']]);
+      expect(historico.registros, isEmpty);
+    });
+
+    test('QR avulso com assinatura anexada não é do Cofre', () async {
+      await ler('${avu['qr']}.${(log['qr']! as String).split('.')[1]}');
+      expect(cubit.state.fase, FasePareamentoDev.encerrado);
+      expect(relay.chamadas, 0);
+    });
+
+    testWidgets('tela reforçada: computador não pareado, site, conta e usuário', (tester) async {
+      await tester.runAsync(() async {
+        await ler(avu['qr']! as String);
+        await cubit.aceitarAvulso();
+      });
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: TemaCofre.escuro(),
+          home: BlocProvider.value(
+            value: cubit,
+            child: PareamentoDevPage(leitor: LeitorQrDev(leitor)),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.byKey(const Key('aviso-avulso')), findsOneWidget);
+      expect(tester.widget<Text>(find.byKey(const Key('texto-origem'))).data, 'https://exemplo.test');
+      expect(tester.widget<Text>(find.byKey(const Key('texto-conta'))).data, 'Exemplo');
+      expect(tester.widget<Text>(find.byKey(const Key('texto-usuario'))).data, 'usuario-ficticio');
+    });
   });
 
   test('leituras durante um fluxo são ignoradas', () async {

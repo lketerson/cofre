@@ -163,10 +163,43 @@ class _PareamentoDevPageState extends State<PareamentoDevPage> {
                   child: const Text('Cancelar'),
                 ),
               ];
+            case FasePareamentoDev.ofertaAvulso:
+              corpo = [
+                Text('Computador não pareado', style: context.textos.headlineSmall),
+                const AvisoBanner(
+                  key: Key('aviso-oferta-avulso'),
+                  icone: IconesCofre.warningCircle,
+                  tom: TomCofre.alerta,
+                  titulo: 'Este QR não vem de um computador pareado.',
+                  texto: 'Só use o login avulso com o computador à sua frente. Vale para um único login.',
+                ),
+                Text(e.origem, key: const Key('texto-origem'), style: context.textoMono),
+              ];
+              rodape = [
+                FilledButton(
+                  key: const Key('botao-aceitar-avulso'),
+                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+                  onPressed: cubit.aceitarAvulso,
+                  child: const Text('Login avulso'),
+                ),
+                TextButton(
+                  key: const Key('botao-recusar-login'),
+                  onPressed: cubit.recusarLogin,
+                  child: const Text('Cancelar'),
+                ),
+              ];
             case FasePareamentoDev.aguardandoLogin:
               final host = Uri.tryParse(e.origem)?.host ?? '';
               final parecido = e.parecido;
               corpo = [
+                if (e.avulso)
+                  const AvisoBanner(
+                    key: Key('aviso-avulso'),
+                    icone: IconesCofre.warningCircle,
+                    tom: TomCofre.critico,
+                    titulo: 'Computador não pareado',
+                    texto: 'Login avulso: confira o site, a conta e o usuário antes de confirmar.',
+                  ),
                 Text(
                   parecido != null
                       ? 'Este endereço parece falso'
@@ -198,6 +231,11 @@ class _PareamentoDevPageState extends State<PareamentoDevPage> {
                     rotulo: 'Conta',
                     valor: Text(e.contas.single.nome, key: const Key('texto-conta')),
                   ),
+                if (e.avulso && e.contas.length == 1)
+                  LinhaDados(
+                    rotulo: 'Usuário',
+                    valor: Text(e.contas.single.usuario, key: const Key('texto-usuario')),
+                  ),
                 if (e.contas.isEmpty && parecido == null)
                   Text(
                     'Nenhuma conta salva para este site.',
@@ -217,6 +255,7 @@ class _PareamentoDevPageState extends State<PareamentoDevPage> {
                             key: Key('conta-${c.id}'),
                             value: c.id,
                             title: Text(c.nome, maxLines: 1, overflow: TextOverflow.ellipsis),
+                            subtitle: e.avulso ? Text(c.usuario, maxLines: 1, overflow: TextOverflow.ellipsis) : null,
                           ),
                       ],
                     ),

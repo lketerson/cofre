@@ -26,6 +26,7 @@ import '../../features/cofre/presentation/pages/credencial_form_dev.page.dart';
 import '../../features/cofre/presentation/pages/desbloqueio.page.dart';
 import '../../features/pareamento/data/relay_pareamento_http.repository.dart';
 import '../../features/pareamento/data/repositorio_pareamentos_sqlite.repository.dart';
+import '../../features/pareamento/data/historico_login_avulso_sqlite.repository.dart';
 import '../../features/pareamento/domain/services/adicionar_celular.service.dart';
 import '../../features/pareamento/domain/services/codec_pareamento.util.dart';
 import '../../features/pareamento/domain/services/login_celular.service.dart';
@@ -73,6 +74,7 @@ class ComposicaoDev {
     final codec = CodecPareamento(Sha256Crypto(), await AssinaturaEd25519Sodium.criar());
     final relay = RelayPareamentoHttp(ClienteHttpDio(urlBase: Uri.parse(ConfiguracaoAmbiente.urlRelay)));
     final pareamentos = RepositorioPareamentosSqlite(banco);
+    final historicoAvulso = HistoricoLoginAvulsoSqlite(banco);
     const criptografia = HpkeNativoAdapter();
     // O QR traz o id lógico do relay (ex.: "relay-dev"), não o host.
     const relays = {'relay-dev'};
@@ -96,6 +98,7 @@ class ComposicaoDev {
         criptografia: criptografia,
         relay: relay,
         repositorio: pareamentos,
+        historico: historicoAvulso,
         biometria: biometria,
         relogio: relogio,
         relaysPermitidos: relays,

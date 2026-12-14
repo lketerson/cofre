@@ -33,9 +33,12 @@ final class LoginOcioso extends EstadoLogin {
 }
 
 final class AguardandoConfirmacaoLogin extends EstadoLogin {
-  const AguardandoConfirmacaoLogin({required this.origem, required this.camposPedidos});
+  const AguardandoConfirmacaoLogin({required this.origem, required this.camposPedidos, this.avulso = false});
   final String origem;
   final List<String> camposPedidos;
+
+  /// Login avulso (ADR-030): computador não pareado, a tela de confirmação é reforçada.
+  final bool avulso;
 }
 
 final class LoginRespondido extends EstadoLogin {

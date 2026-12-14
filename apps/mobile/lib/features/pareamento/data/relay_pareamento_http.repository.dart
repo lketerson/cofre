@@ -34,4 +34,16 @@ final class RelayPareamentoHttp implements RelayPareamentoInterface {
     );
     if (!resposta.dados) throw const ExcecaoProtocolo(causaSegura: 'relay_recusou');
   }
+
+  @override
+  Future<void> cancelar({required String idSessao, required String tokenEscrita}) async {
+    await _http.requisitar<bool>(
+      RequisicaoHttp(
+        metodo: MetodoHttp.post,
+        caminho: '/login/sessions/cancel',
+        corpo: {'sessionId': idSessao, 'token': tokenEscrita, 'papel': 'escritor'},
+      ),
+      decodificar: (d) => d is Map && d['ok'] == true,
+    );
+  }
 }

@@ -21,17 +21,29 @@ import '../../domain/services/codec_pareamento.util.dart';
 import '../../domain/services/login_celular.service.dart';
 import '../../domain/services/pareamento_celular.service.dart';
 
-enum FasePareamentoDev { lendo, aguardandoCodigo, aguardandoLogin, aguardandoAdicionar, concluido, encerrado }
+enum FasePareamentoDev {
+  lendo,
+  aguardandoCodigo,
+  aguardandoLogin,
 
-/// Conta do cofre que casa com a origem: só id e nome, nunca valores de campos.
+  /// QR de login avulso (ADR-030): o fluxo normal recusa e só oferece o avulso, que o usuário escolhe.
+  ofertaAvulso,
+  aguardandoAdicionar,
+  concluido,
+  encerrado,
+}
+
+/// Conta do cofre que casa com a origem: id, nome e, só no login avulso, o usuário (identificador da conta,
+/// exibível como na lista de contas do LOGIN.md). Nunca senha nem outro valor secreto.
 final class ContaOpcao extends Equatable {
-  const ContaOpcao({required this.id, required this.nome});
+  const ContaOpcao({required this.id, required this.nome, this.usuario = ''});
 
   final String id;
   final String nome;
+  final String usuario;
 
   @override
-  List<Object?> get props => [id, nome];
+  List<Object?> get props => [id, nome, usuario];
 }
 
 /// Estado da tela de dev (ADR-029). Nunca guarda o texto do QR, token, nonce, código nem valores de campos:
@@ -47,6 +59,7 @@ final class EstadoPareamentoDev extends Equatable {
     this.contas = const [],
     this.contaEscolhida,
     this.parecido,
+    this.avulso = false,
   });
 
   final FasePareamentoDev fase;
@@ -65,6 +78,9 @@ final class EstadoPareamentoDev extends Equatable {
   /// Sem conta para a origem, mas o domínio imita um site salvo (só aviso; dado público).
   final DominioParecido? parecido;
 
+  /// Login avulso (ADR-030): computador não pareado, tela reforçada.
+  final bool avulso;
+
   EstadoPareamentoDev copiar({
     FasePareamentoDev? fase,
     int? tentativasRestantes,
@@ -81,6 +97,7 @@ final class EstadoPareamentoDev extends Equatable {
     contas: contas,
     contaEscolhida: contaEscolhida ?? this.contaEscolhida,
     parecido: parecido,
+    avulso: avulso,
   );
 
   @override
@@ -94,11 +111,13 @@ final class EstadoPareamentoDev extends Equatable {
     contas,
     contaEscolhida,
     parecido,
+    avulso,
   ];
 }
 
 /// Cada leitura de QR usa serviços novos: eles são de uso único (descartam tudo ao terminar).
-/// QR assinado (pedido.assinatura) é login ou adicionar site, conforme o `type`; o resto é pareamento.
+/// QR assinado (pedido.assinatura) é login ou adicionar site, conforme o `type`; sem assinatura, pareamento
+/// ou login avulso (só por oferta explícita). Qualquer outro QR é recusado e a câmera para.
 class PareamentoDevCubit extends Cubit<EstadoPareamentoDev> {
   PareamentoDevCubit({
     required LeitorQrInterface leitor,
@@ -141,8 +160,9 @@ class PareamentoDevCubit extends Cubit<EstadoPareamentoDev> {
     if (state.fase != FasePareamentoDev.lendo || _ocupado) return;
     _ocupado = true;
     try {
-      final tipo = CodecPareamento.tipoDoQrAssinado(texto);
-      if (tipo == 'add_request') {
+      final assinado = texto.contains('.');
+      final tipo = CodecPareamento.tipoDoQr(texto);
+      if (assinado && tipo == 'add_request') {
         final adicionar = _novoAdicionar();
         await adicionar.iniciar(texto);
         _adicionar = adicionar;
@@ -158,29 +178,34 @@ class PareamentoDevCubit extends Cubit<EstadoPareamentoDev> {
             ),
           );
         }
-      } else if (tipo != null) {
+      } else if (assinado && tipo == 'login_request') {
         final login = _novoLogin();
         await login.iniciar(texto);
         _login = login;
+        await _mostrarLogin();
+      } else if (!assinado && tipo == 'login_avulso_request') {
+        // Valida já (nada é enviado); a confirmação só aparece se o usuário escolher "Login avulso".
+        final login = _novoLogin()..iniciarAvulso(texto);
+        _login = login;
         final e = login.estado;
         if (e is AguardandoConfirmacaoLogin) {
-          final (contas, parecido) = await _consultarOrigem(e.origem);
           emit(
             EstadoPareamentoDev(
-              fase: FasePareamentoDev.aguardandoLogin,
+              fase: FasePareamentoDev.ofertaAvulso,
               origem: e.origem,
-              camposPedidos: e.camposPedidos,
-              contas: contas,
-              contaEscolhida: contas.length == 1 ? contas.single.id : null,
-              parecido: parecido,
+              avulso: true,
+              aviso: 'Este QR-Code é de um computador não pareado.',
             ),
           );
         }
-      } else {
+      } else if (!assinado && tipo == 'pairing_request') {
         final pareamento = _novoPareamento();
         _pareamento = pareamento;
         await pareamento.iniciar(texto);
         _sincronizarPareamento();
+      } else {
+        emit(const EstadoPareamentoDev(fase: FasePareamentoDev.encerrado, aviso: 'Este QR-Code não é do Cofre.'));
+        await _pararCamera();
       }
     } on ExcecaoApp {
       _descartarServicos();
@@ -188,6 +213,30 @@ class PareamentoDevCubit extends Cubit<EstadoPareamentoDev> {
     } finally {
       _ocupado = false;
     }
+  }
+
+  /// O usuário escolheu "Login avulso" na oferta: abre a tela reforçada (conta e usuário à vista).
+  Future<void> aceitarAvulso() async {
+    if (state.fase != FasePareamentoDev.ofertaAvulso || _login == null) return;
+    await _mostrarLogin();
+  }
+
+  Future<void> _mostrarLogin() async {
+    final e = _login?.estado;
+    if (e is! AguardandoConfirmacaoLogin) return;
+    final (contas, parecido) = await _consultarOrigem(e.origem, comUsuario: e.avulso);
+    if (isClosed) return;
+    emit(
+      EstadoPareamentoDev(
+        fase: FasePareamentoDev.aguardandoLogin,
+        origem: e.origem,
+        camposPedidos: e.camposPedidos,
+        contas: contas,
+        contaEscolhida: contas.length == 1 ? contas.single.id : null,
+        parecido: parecido,
+        avulso: e.avulso,
+      ),
+    );
   }
 
   Future<void> confirmarCodigo(String digitado) async {
@@ -330,11 +379,12 @@ class PareamentoDevCubit extends Cubit<EstadoPareamentoDev> {
 
   /// Valores só existem aqui, dentro da chamada; vão direto ao serviço e não entram em estado nem log.
   /// Contas da origem; sem nenhuma, vê se o domínio imita o de um site salvo.
-  Future<(List<ContaOpcao>, DominioParecido?)> _consultarOrigem(String origem) async {
+  Future<(List<ContaOpcao>, DominioParecido?)> _consultarOrigem(String origem, {bool comUsuario = false}) async {
     final resumos = await _credenciais.listarResumos();
     final contas = [
       for (final r in resumos)
-        if (r.origensPermitidas.contains(origem)) ContaOpcao(id: r.id, nome: r.nome),
+        if (r.origensPermitidas.contains(origem))
+          ContaOpcao(id: r.id, nome: r.nome, usuario: comUsuario ? await _usuarioDa(r.id) : ''),
     ];
     if (contas.isNotEmpty) return (contas, null);
     final salvos = [
@@ -343,6 +393,9 @@ class PareamentoDevCubit extends Cubit<EstadoPareamentoDev> {
     ];
     return (contas, DetectorDominioParecido.verificar(Uri.tryParse(origem)?.host ?? '', salvos));
   }
+
+  /// Usuário/e-mail da conta: identificador exibível, nunca a senha.
+  Future<String> _usuarioDa(String id) async => (await _camposDaCredencial(id, const ['username']))['username'] ?? '';
 
   Future<Map<String, String>> _camposDaCredencial(String? id, List<String> pedidos) async {
     final credencial = id == null ? null : await _credenciais.obter(id);
@@ -378,11 +431,15 @@ class PareamentoDevCubit extends Cubit<EstadoPareamentoDev> {
     _pareamento?.cancelar();
     _login?.recusar();
     _adicionar?.cancelar();
+    await _pararCamera();
+    return super.close();
+  }
+
+  Future<void> _pararCamera() async {
     try {
       await _leitor.parar();
     } on Object {
       // Câmera que nunca iniciou: nada a parar.
     }
-    return super.close();
   }
 }
