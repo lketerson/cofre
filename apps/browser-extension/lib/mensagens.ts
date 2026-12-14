@@ -5,6 +5,7 @@ export type Pedido =
   | { tipo: "aguardarPareamento"; sessionId: string }
   | { tipo: "confirmarPareamento"; sessionId: string }
   | { tipo: "login"; tabId: number; campos: string[] }
+  | { tipo: "loginAvulso"; tabId: number; campos: string[] }
   | { tipo: "aguardarLogin"; sessionId: string }
   | { tipo: "adicionar"; tabId: number }
   | { tipo: "aguardarAdicionar"; sessionId: string }

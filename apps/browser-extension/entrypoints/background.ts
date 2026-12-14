@@ -43,6 +43,11 @@ export default defineBackground(() => {
         if (!alvo) throw new ErroSessao("alvo");
         return obter().iniciarLogin(alvo, p.campos);
       }
+      case "loginAvulso": {
+        const alvo = await capturar(p.tabId);
+        if (!alvo) throw new ErroSessao("alvo");
+        return obter().iniciarLoginAvulso(alvo, p.campos);
+      }
       case "aguardarLogin":
         return obter().aguardarLogin(p.sessionId);
       case "adicionar": {

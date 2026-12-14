@@ -92,4 +92,24 @@ http.route({
   }),
 });
 
+// #44.2: o celular recusa (escritor) e a extensão vê "cancelled" na hora, em vez de esperar o TTL.
+const PAPEIS = { escritor: "writer", leitor: "reader" } as const;
+http.route({
+  path: "/login/sessions/cancel",
+  method: "POST",
+  handler: httpAction(async (ctx, req) => {
+    const l = await lerCorpo(req);
+    if ("erro" in l) return l.erro;
+    const { corpo } = l;
+    if (corpo.papel !== "escritor" && corpo.papel !== "leitor") return resposta(400, { codigo: "dados_invalidos" });
+    return responder(
+      await ctx.runMutation(api.sessoes_login.cancelar, {
+        sessionId: texto(corpo.sessionId),
+        token: texto(corpo.token),
+        papel: PAPEIS[corpo.papel],
+      }),
+    );
+  }),
+});
+
 export default http;

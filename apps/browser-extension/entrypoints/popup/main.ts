@@ -195,6 +195,13 @@ function falhou(e: unknown, deNovo?: () => Promise<void>, minha = geracao) {
   );
 }
 
+/** ADR-030: sempre à mostra, inclusive pareado (o vínculo pode ser com o celular de outra pessoa). */
+const botaoAvulso = () =>
+  botao("Entrar sem parear", "fantasma bloco sm", () => {
+    mostrar([orbe("working")]); // nova geração: a recusa do pedido assinado que o avulso cancela não aparece
+    void entrarAvulso().catch((e) => falhou(e, entrarAvulso));
+  });
+
 /** `automatico`: ao abrir numa página de login já pareada, o QR aparece sem clique (ADR-031). */
 async function inicio(automatico = false) {
   cabecalho();
@@ -215,6 +222,7 @@ async function inicio(automatico = false) {
           () => void parear().catch((e) => falhou(e, parear)),
           "link",
         ),
+        botaoAvulso(),
       ],
     );
   mostrar(
@@ -239,6 +247,7 @@ async function inicio(automatico = false) {
             () => void adicionar().catch((e) => falhou(e, adicionar)),
             "plus",
           ),
+          botaoAvulso(),
         ]
       : [
           botao(
@@ -247,17 +256,21 @@ async function inicio(automatico = false) {
             () => void entrar().catch((e) => falhou(e, entrar)),
             "sign-in",
           ),
+          botaoAvulso(),
         ],
   );
 }
 
 /** QR com contagem; Cancelar encerra a sessão e volta ao início. */
-function telaQr(qr: string, sessionId: string) {
+function telaQr(qr: string, sessionId: string, avulso = false) {
   const cancelar = botao("Cancelar", "fantasma bloco sm", () => {
     ++geracao;
     void chamar({ tipo: "cancelar", sessionId }).finally(() => void inicio().catch((e) => falhou(e)));
   });
-  const minha = mostrar([el("h3", "", "Leia com o Cofre no celular"), blocoQr(qr)], [cancelar]);
+  const corpo: Node[] = [el("h3", "", "Leia com o Cofre no celular"), blocoQr(qr)];
+  if (avulso) corpo.push(paragrafo("Login avulso: só preenche, e nada fica salvo neste computador."));
+  // no login assinado (que pode ter começado sozinho) o avulso continua a um clique
+  const minha = mostrar(corpo, avulso ? [cancelar] : [botaoAvulso(), cancelar]);
   tela.firstElementChild!.append(contagem(minha));
   return minha;
 }
@@ -300,15 +313,19 @@ async function parear() {
   );
 }
 
-async function entrar() {
+const entrarAvulso = (): Promise<void> => entrar(true);
+
+/** `avulso` (ADR-030): QR sem assinatura, sem pareamento e sem envio automático. */
+async function entrar(avulso = false): Promise<void> {
   const [aba] = await browser.tabs.query({ active: true, currentWindow: true });
   if (aba?.id === undefined) throw new Error("alvo");
   const { sessionId, qr } = await chamar<{ sessionId: string; qr: string }>({
-    tipo: "login",
+    tipo: avulso ? "loginAvulso" : "login",
     tabId: aba.id,
     campos: ["username", "password"],
   });
-  const minha = telaQr(qr, sessionId);
+  const minha = telaQr(qr, sessionId, avulso);
+  const deNovo = avulso ? entrarAvulso : () => entrar();
   let etapa: "pronto" | "senha";
   let enviou: boolean;
   try {
@@ -317,7 +334,7 @@ async function entrar() {
       sessionId,
     }));
   } catch (e) {
-    return falhou(e, entrar, minha);
+    return falhou(e, deNovo, minha);
   }
   if (minha !== geracao) return;
   if (etapa === "senha") {

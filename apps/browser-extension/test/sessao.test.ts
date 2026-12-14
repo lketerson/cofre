@@ -5,8 +5,10 @@ import {
   decodificarBase64Url,
   infoAdicionar,
   infoLogin,
+  infoLoginAvulso,
   infoPareamento,
   lerAddRequest,
+  lerLoginAvulsoRequest,
   lerLoginRequest,
   lerPairingRequest,
   montarAddResponse,
@@ -81,6 +83,12 @@ class RelayFalso implements RelayInterface {
     s.envelope = envelope;
     s.status = "authorized";
     s.ouvintes.forEach((f) => f("authorized"));
+  }
+  /** #44.2: o celular recusou e cancelou a sessão no relay (writer). */
+  recusar(sessionId: string) {
+    const s = this.sessoes.get(sessionId)!;
+    s.status = "cancelled";
+    s.ouvintes.forEach((f) => f("cancelled"));
   }
 }
 
@@ -631,5 +639,123 @@ describe("ADR-032: adicionar site", () => {
     await responderAdicionar(ctx, qr, sessionId);
     await rejeitada;
     expect(ctx.relay.reivindicacoes).toBe(antes);
+  });
+});
+
+describe("#44.2: recusa no celular", () => {
+  it("status cancelled vira 'cancelada' na hora (popup mostra recusado), sem esperar o prazo", async () => {
+    vi.useFakeTimers();
+    try {
+      const ctx = montar();
+      await parearComCelular(ctx);
+      const { sessionId } = await ctx.s.iniciarLogin(alvo, campos);
+      const espera = ctx.s.aguardarLogin(sessionId);
+      const rejeitada = expect(espera).rejects.toMatchObject({ causa: "cancelada" });
+      await vi.advanceTimersByTimeAsync(1_000);
+      ctx.relay.recusar(sessionId);
+      await vi.advanceTimersByTimeAsync(0);
+      await rejeitada;
+      expect(ctx.porta.preenchidos).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe("ADR-030: login avulso", () => {
+  /** Celular fictício no modo avulso: lê o QR sem assinatura e sela com `infoLoginAvulso` (ou outro info). */
+  async function responderAvulso(
+    ctx: ReturnType<typeof montar>,
+    qr: string,
+    sessionId: string,
+    o: { info?: typeof infoLogin; hashErrado?: boolean; origemNoInfo?: string } = {},
+  ) {
+    const { request, hash } = await lerLoginAvulsoRequest(qr, {
+      agoraMs: Date.now(),
+      relaysPermitidos: [RELAY],
+      origemAba: ORIGEM,
+    });
+    const h = o.hashErrado ? new Uint8Array(32).fill(3) : hash;
+    const resposta = montarLoginResponse({
+      sessionId,
+      requestHash: b64(h),
+      origin: request.origin,
+      fields: { username: "usuario@exemplo.test", password: "senha-ficticia-123" },
+    });
+    const env = await cripto.selar(
+      decodificarBase64Url(request.extensionPublicKey, 32),
+      (o.info ?? infoLoginAvulso)(sessionId, o.origemNoInfo ?? request.origin, h),
+      resposta,
+    );
+    ctx.relay.autorizar(sessionId, { encapsulatedKey: b64(env.chaveEncapsulada), ciphertext: b64(env.textoCifrado) });
+  }
+
+  it("funciona sem pareamento e não persiste nada (nem identidade)", async () => {
+    const ctx = montar();
+    const { sessionId, qr } = await ctx.s.iniciarLoginAvulso(alvo, campos);
+    expect(qr).not.toContain(".");
+    const espera = ctx.s.aguardarLogin(sessionId);
+    await responderAvulso(ctx, qr, sessionId);
+    expect(await espera).toEqual({ etapa: "pronto", enviou: false });
+    expect(ctx.porta.preenchidos).toEqual([{ username: "usuario@exemplo.test", password: "senha-ficticia-123" }]);
+    expect(ctx.armazem.m.size).toBe(0);
+  });
+
+  it("pareado e com envio automático ligado: grava nada novo e não envia", async () => {
+    const ctx = montar();
+    await parearComCelular(ctx);
+    await gravarEnvioAutomatico(ctx.armazem, true);
+    const antes = new Map(ctx.armazem.m);
+    const { sessionId, qr } = await ctx.s.iniciarLoginAvulso(alvo, campos);
+    const espera = ctx.s.aguardarLogin(sessionId);
+    await responderAvulso(ctx, qr, sessionId);
+    expect(await espera).toEqual({ etapa: "pronto", enviou: false });
+    expect(ctx.porta.envios).toEqual([false]);
+    expect(ctx.armazem.m).toEqual(antes);
+  });
+
+  it("resposta selada com info do login assinado, outra origem ou outro hash é recusada", async () => {
+    for (const o of [{ info: infoLogin }, { origemNoInfo: "https://atacante.test" }, { hashErrado: true }]) {
+      const ctx = montar();
+      const { sessionId, qr } = await ctx.s.iniciarLoginAvulso(alvo, campos);
+      const espera = ctx.s.aguardarLogin(sessionId);
+      const rejeitada = expect(espera).rejects.toBeInstanceOf(Error);
+      await responderAvulso(ctx, qr, sessionId, o);
+      await rejeitada;
+      expect(ctx.porta.preenchidos).toEqual([]);
+      expect(ctx.armazem.m.size).toBe(0);
+    }
+  });
+
+  it("o login assinado não abre resposta selada como avulso", async () => {
+    const ctx = montar();
+    await parearComCelular(ctx);
+    const { sessionId, qr } = await ctx.s.iniciarLogin(alvo, campos);
+    const espera = ctx.s.aguardarLogin(sessionId);
+    const rejeitada = expect(espera).rejects.toMatchObject({ causa: "envelope" });
+    const identidade = await obterIdentidade(ctx.armazem);
+    const { request, hash } = await lerLoginRequest(qr, {
+      agoraMs: Date.now(),
+      relaysPermitidos: [RELAY],
+      identidades: new Map([[b64(celular.deviceId), identidade.chavePublica]]),
+      origemAba: ORIGEM,
+    });
+    const resposta = montarLoginResponse({
+      sessionId,
+      requestHash: b64(hash),
+      origin: request.origin,
+      fields: { username: "u" },
+    });
+    const env = await cripto.selar(
+      decodificarBase64Url(request.extensionPublicKey, 32),
+      infoLoginAvulso(sessionId, request.origin, hash),
+      resposta,
+    );
+    ctx.relay.autorizar(sessionId, { encapsulatedKey: b64(env.chaveEncapsulada), ciphertext: b64(env.textoCifrado) });
+    await rejeitada;
+  });
+
+  it("'Adicionar ao cofre' continua só pareado", async () => {
+    await expect(montar().s.iniciarAdicionar(ORIGEM)).rejects.toMatchObject({ causa: "nao_pareado" });
   });
 });

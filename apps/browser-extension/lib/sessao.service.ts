@@ -6,16 +6,19 @@ import {
   decodificarBase64Url,
   infoAdicionar,
   infoLogin,
+  infoLoginAvulso,
   infoPareamento,
   lerAddResponse,
   lerLoginResponse,
   lerPairingResponse,
   montarAddRequest,
+  montarLoginAvulsoRequest,
   montarLoginRequest,
   montarPairingRequest,
   normalizarOrigem,
   qrAdicionar,
   qrLogin,
+  qrLoginAvulso,
   qrPareamento,
   sha256,
   type ServicoCriptografiaInterface,
@@ -82,6 +85,8 @@ interface Pendente {
   alvo?: AlvoAba;
   campos?: string[];
   pareado?: { deviceId: string };
+  /** Login avulso (ADR-030): sem assinatura, info próprio e nunca envia o formulário. */
+  avulso?: boolean;
   /** Adicionar site (ADR-032): a origem que o celular tem de devolver. */
   origemAdicionar?: string;
 }
@@ -178,10 +183,7 @@ export class ServicoSessoes {
   async iniciarLogin(alvo: AlvoAba, campos: string[]): Promise<{ sessionId: string; qr: string }> {
     const pareamento = await lerPareamento(this.d.armazem);
     if (!pareamento) throw new ErroSessao("nao_pareado");
-    this.segundasEtapas.get(alvo.tabId)?.(); // um login novo na aba substitui a senha que esperava
-    // popup reaberto na mesma aba (o login começa sozinho, ADR-031): o pedido anterior não fica órfão no relay
-    const anteriores = [...this.pendentes.values()].filter((q) => q.alvo?.tabId === alvo.tabId);
-    await Promise.all(anteriores.map((q) => this.cancelar(q.sessionId)));
+    await this.liberarAba(alvo);
     const identidade = await obterIdentidade(this.d.armazem);
     const par = await this.d.cripto.gerarParChaves();
     const sessionId = codificarBase64Url(this.aleatorio(16));
@@ -214,6 +216,48 @@ export class ServicoSessoes {
   }
 
   /**
+   * Login avulso (ADR-030): sem pareamento e sem assinatura. Não lê nem grava nada no armazém (nem a identidade):
+   * a chave efêmera e o request vivem só em `pendentes` e somem no `encerrar`.
+   */
+  async iniciarLoginAvulso(alvo: AlvoAba, campos: string[]): Promise<{ sessionId: string; qr: string }> {
+    await this.liberarAba(alvo);
+    const par = await this.d.cripto.gerarParChaves();
+    const sessionId = codificarBase64Url(this.aleatorio(16));
+    const readerToken = this.token();
+    const writerToken = this.token();
+    const expiraEm = this.agora() + PRAZO_SESSAO_MS;
+    const request = montarLoginAvulsoRequest({
+      sessionId,
+      relayId: this.d.relayId,
+      extensionPublicKey: codificarBase64Url(par.chavePublica),
+      writerToken,
+      origin: alvo.origin,
+      requestedFields: campos,
+      expiresAt: expiraEm,
+    });
+    await this.abrirSessao(sessionId, readerToken, writerToken);
+    this.pendentes.set(sessionId, {
+      sessionId,
+      readerToken,
+      privada: par.chavePrivada,
+      hash: await sha256(request),
+      expiraEm,
+      aguardando: false,
+      alvo,
+      campos,
+      avulso: true,
+    });
+    return { sessionId, qr: qrLoginAvulso(request) };
+  }
+
+  /** Um login novo na aba substitui a senha que esperava e cancela o pedido anterior (popup reaberto, ADR-031). */
+  private async liberarAba(alvo: AlvoAba) {
+    this.segundasEtapas.get(alvo.tabId)?.();
+    const anteriores = [...this.pendentes.values()].filter((q) => q.alvo?.tabId === alvo.tabId);
+    await Promise.all(anteriores.map((q) => this.cancelar(q.sessionId)));
+  }
+
+  /**
    * Resolve depois de preencher; qualquer falha (origem, replay, aba trocada) rejeita e nada é escrito.
    * `enviou` diz se o formulário foi enviado ou a primeira etapa avançada (ADR-031/033); quando não, o usuário envia.
    */
@@ -221,11 +265,13 @@ export class ServicoSessoes {
     const p = this.obter(sessionId);
     const { alvo, campos } = p;
     if (!alvo || !campos) throw new ErroSessao("sessao_perdida");
-    const texto = await this.esperarEnvelope(p, infoLogin(sessionId, alvo.origin, p.hash));
+    const info = (p.avulso ? infoLoginAvulso : infoLogin)(sessionId, alvo.origin, p.hash);
+    const texto = await this.esperarEnvelope(p, info);
     try {
       const r = lerLoginResponse(texto, { sessionId, hash: p.hash, origin: alvo.origin, requestedFields: campos });
       if (!(await alvoContinuaValido(this.d.porta, alvo))) throw new ErroSessao("alvo");
-      const enviar = await lerEnvioAutomatico(this.d.armazem);
+      // ADR-030 item 7: no avulso só preenche, mesmo com o envio automático ligado
+      const enviar = !p.avulso && (await lerEnvioAutomatico(this.d.armazem));
       // tenta tudo de uma vez; se a tela só tem o usuário, preenche, avança e a senha espera a próxima tela
       const feito = await this.d.porta.preencher(alvo, r.fields, enviar);
       if (feito.etapa === "completo") return { etapa: "pronto", enviou: feito.enviou };
