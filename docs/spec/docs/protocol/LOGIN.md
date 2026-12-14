@@ -25,3 +25,6 @@ O cofre pode ter mais de uma Credencial para a mesma origem (ex.: duas contas Go
 
 ## Domínio parecido com site salvo — proposta (aguarda aprovação)
 Sem credencial para a origem exata, o app compara o domínio do pedido com os domínios das credenciais salvas (`DetectorDominioParecido`). Se um imita o outro, por troca de letras que parecem iguais (`rn`/`m`, `vv`/`w`, `cl`/`d`, `0`/`o`, `1`/`l`) ou por uma letra de diferença em nomes com 5+ letras, o app mostra o aviso crítico "Este endereço parece falso" e só oferece recusar. No adicionar, o mesmo aviso aparece acima dos campos e o salvar continua. É só aviso: a recusa sem resposta já vale para qualquer origem sem credencial, e nenhuma regra de envio muda. Limites conhecidos: sem Public Suffix List (só sufixos genéricos de dois níveis, como `com.br`); `exemplo.com.atacante.net` não é pego; punycode (`xn--`) é comparado como texto.
+
+## Adicionar ao cofre pelo navegador
+Fluxo irmão do login, decidido no ADR-032: o popup oferece "Adicionar ao cofre"; o QR leva um `add_request` assinado só com a origem da aba (sem campos nem segredo); o celular abre "Nova credencial" com o site travado e o usuário digita ou gera a senha no celular. A volta é um `add_response` selado com `status:"salvo"`, sem nenhum dado da credencial. Só em modo pareado no v1; nunca sobrescreve conta existente da mesma origem.
