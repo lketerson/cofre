@@ -21,8 +21,12 @@ function preencher(origem: string, campos: Record<string, string>, enviar: boole
   const deTexto = (e: HTMLInputElement) => ["text", "email", "tel", ""].includes(e.type);
   const escrever = (e: HTMLInputElement | undefined, valor: string | undefined) => {
     if (!e || valor === undefined) return false;
-    // setter nativo + eventos para frameworks que observam o input
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(e, valor);
+    // setter nativo + eventos para frameworks que observam o input; limpa antes, para o framework ver o campo vazio
+    // e o valor final ser só o nosso (sem resto de autocompletar ou do que já estava escrito)
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+    setter.call(e, "");
+    e.dispatchEvent(new Event("input", { bubbles: true }));
+    setter.call(e, valor);
     e.dispatchEvent(new Event("input", { bubbles: true }));
     e.dispatchEvent(new Event("change", { bubbles: true }));
     return true;
@@ -60,7 +64,10 @@ function preencher(origem: string, campos: Record<string, string>, enviar: boole
     : undefined;
   const origemDe = (url: string) => {
     try {
-      return new URL(url, location.href).origin;
+      const u = new URL(url, location.href);
+      // React 19 põe `action="javascript:throw ..."` em form com action-função: não há envio nativo, quem envia é o JS
+      // da própria página (ADR-031). `data:` e o resto continuam caindo em "null".
+      return u.protocol === "javascript:" ? location.origin : u.origin;
     } catch {
       return "null";
     }

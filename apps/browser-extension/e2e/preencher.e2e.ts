@@ -79,6 +79,15 @@ test("recusa dentro de iframe, mesmo com a origem igual", async ({ page }) => {
   await expect(frame.locator("#fs")).toHaveValue("");
 });
 
+test("limpa o que já estava nos campos antes de escrever", async ({ page }) => {
+  await abrir(page);
+  await page.fill("#u", "resto@antigo.test");
+  await page.fill("#s", "lixo");
+  expect(await rodar(page, ORIGEM, false)).toEqual({ etapa: "completo", enviou: false });
+  await expect(page.locator("#u")).toHaveValue(CAMPOS.username);
+  await expect(page.locator("#s")).toHaveValue(CAMPOS.password);
+});
+
 test("duas etapas: tela só de e-mail recebe o usuário e a próxima só a senha", async ({ page }) => {
   await abrir(page, SO_EMAIL);
   expect(await rodar(page, ORIGEM, false)).toEqual({ etapa: "so_usuario", enviou: false });
@@ -97,6 +106,20 @@ test("duas etapas: com envio, a primeira etapa envia o formulário e a segunda e
   const entrar = page.waitForRequest((r) => r.method() === "POST" && r.url() === `${ORIGEM}/entrar`);
   expect(await rodar(page, ORIGEM, true, { password: CAMPOS.password })).toEqual({ etapa: "completo", enviou: true });
   await entrar;
+});
+
+// React 19: form com action-função vira `action="javascript:throw ..."`; o JS da página trata o submit
+const REACT = (campo: string) =>
+  `<form action="javascript:throw new Error('React')">${campo}<button type="submit">Continue with email</button></form>
+  <script>document.querySelector("form").addEventListener("submit", (e) => { e.preventDefault(); document.body.dataset.enviou = "sim"; });</script>`;
+
+test("form React (action javascript:) envia nas duas etapas", async ({ page }) => {
+  await abrir(page, REACT(`<input id="u" type="email" name="email" autocomplete="username">`));
+  expect(await rodar(page, ORIGEM, true)).toEqual({ etapa: "so_usuario", enviou: true });
+  await expect(page.locator("body")).toHaveAttribute("data-enviou", "sim");
+  await abrir(page, REACT(`<input id="s" type="password">`));
+  expect(await rodar(page, ORIGEM, true, { password: CAMPOS.password })).toEqual({ etapa: "completo", enviou: true });
+  await expect(page.locator("body")).toHaveAttribute("data-enviou", "sim");
 });
 
 test("duas etapas em SPA sem <form>: clica só no botão Continuar", async ({ page }) => {

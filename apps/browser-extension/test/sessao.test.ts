@@ -714,6 +714,17 @@ describe("ADR-030: login avulso", () => {
     expect(ctx.armazem.m).toEqual(antes);
   });
 
+  it("duas etapas: avança o e-mail sozinho, mas não envia a senha", async () => {
+    const ctx = montar();
+    ctx.porta.soUsuario = true;
+    const { sessionId, qr } = await ctx.s.iniciarLoginAvulso(alvo, campos);
+    const espera = ctx.s.aguardarLogin(sessionId);
+    await responderAvulso(ctx, qr, sessionId);
+    expect(await espera).toEqual({ etapa: "senha", enviou: true });
+    expect(ctx.porta.envios).toEqual([false, true]);
+    expect(ctx.porta.preenchidos).toEqual([{ username: "usuario@exemplo.test" }, { username: "usuario@exemplo.test" }]);
+  });
+
   it("resposta selada com info do login assinado, outra origem ou outro hash é recusada", async () => {
     for (const o of [{ info: infoLogin }, { origemNoInfo: "https://atacante.test" }, { hashErrado: true }]) {
       const ctx = montar();
