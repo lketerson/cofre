@@ -16,10 +16,6 @@ final class RotaCofre extends RotaApp {
   const RotaCofre();
 }
 
-final class RotaLeitorQr extends RotaApp {
-  const RotaLeitorQr();
-}
-
 final class RotaPareamento extends RotaApp {
   const RotaPareamento();
 }

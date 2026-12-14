@@ -5,9 +5,11 @@ import 'package:cofre/core/cryptography/servico_criptografia.interface.dart';
 import 'package:cofre/core/errors/app.exception.dart';
 import 'package:cofre/core/http/cliente.http.interface.dart';
 import 'package:cofre/core/storage/sqlite3.adapter.dart';
+import 'package:cofre/features/pareamento/data/historico_login_avulso_sqlite.repository.dart';
 import 'package:cofre/features/pareamento/data/relay_pareamento_http.repository.dart';
 import 'package:cofre/features/pareamento/data/repositorio_pareamentos_sqlite.repository.dart';
 import 'package:cofre/features/pareamento/domain/entities/parceiro_pareado.entity.dart';
+import 'package:cofre/features/pareamento/domain/entities/registro_login_avulso.entity.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../credenciais/apoio.fake.dart';
@@ -56,6 +58,15 @@ void main() {
       );
     });
 
+    test('cancelar: POST /login/sessions/cancel com o token de escrita só no corpo', () async {
+      final http = _Http(resposta: {'ok': true});
+      await RelayPareamentoHttp(http).cancelar(idSessao: 'sessao-1', tokenEscrita: 'token-ficticio');
+      final r = http.ultima!;
+      expect(r.metodo, MetodoHttp.post);
+      expect(r.caminho, '/login/sessions/cancel');
+      expect(r.corpo, {'sessionId': 'sessao-1', 'token': 'token-ficticio', 'papel': 'escritor'});
+    });
+
     test('falha de rede propaga como ExcecaoApp', () async {
       final relay = RelayPareamentoHttp(_Http(erro: const ExcecaoRede(causaSegura: 'badResponse')));
       expect(() => relay.autorizar(idSessao: 's', tokenEscrita: 't', envelope: envelope), throwsA(isA<ExcecaoRede>()));
@@ -100,6 +111,35 @@ void main() {
       await banco.fechar();
       await banco.abrir(chave);
       expect(await RepositorioPareamentosSqlite(banco).identidades(), {'d1': 'k1'});
+    });
+  });
+
+  group('HistoricoLoginAvulsoSqlite', () {
+    late Directory dir;
+    late BancoLocalSqlite banco;
+    final chave = Uint8List.fromList(List.generate(32, (i) => i + 5));
+
+    setUp(() async {
+      dir = Directory.systemTemp.createTempSync('cofre_historico_');
+      banco = BancoLocalSqlite.arquivo(caminho: '${dir.path}/cofre.db', exclusaoBackup: ExclusaoBackupNula());
+      await banco.abrir(chave);
+    });
+    tearDown(() async {
+      await banco.fechar();
+      dir.deleteSync(recursive: true);
+    });
+
+    test('grava só origem e data, persiste e ignora repetidos na importação', () async {
+      final r1 = RegistroLoginAvulso(origem: 'https://exemplo.test', emUtc: DateTime.utc(2026, 12, 1, 10));
+      final r2 = RegistroLoginAvulso(origem: 'https://outro.test', emUtc: DateTime.utc(2026, 12, 2, 10));
+      await HistoricoLoginAvulsoSqlite(banco).registrar(r1);
+      await banco.fechar();
+      await banco.abrir(chave);
+      final repo = HistoricoLoginAvulsoSqlite(banco);
+      await repo.importar([r1, r2]);
+      expect(await repo.listar(), [r1, r2]);
+      final colunas = await banco.consultar('select name from pragma_table_info(?)', ['historico_login_avulso']);
+      expect([for (final c in colunas) c['name']], ['origem', 'em']);
     });
   });
 }

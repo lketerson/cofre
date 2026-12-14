@@ -21,13 +21,13 @@ import '../../core/storage/sqlite3.adapter.dart';
 import '../../features/cofre/domain/services/acesso_cofre.service.dart';
 import '../../features/cofre/domain/services/sessao_cofre.service.dart';
 import '../../features/cofre/presentation/controllers/desbloqueio.cubit.dart';
-import '../../features/cofre/presentation/controllers/leitor_qr.cubit.dart';
 import '../../features/cofre/presentation/pages/cofre_dev.page.dart';
 import '../../features/cofre/presentation/pages/credencial_form_dev.page.dart';
 import '../../features/cofre/presentation/pages/desbloqueio.page.dart';
-import '../../features/cofre/presentation/pages/leitor_qr_dev.page.dart';
 import '../../features/pareamento/data/relay_pareamento_http.repository.dart';
 import '../../features/pareamento/data/repositorio_pareamentos_sqlite.repository.dart';
+import '../../features/pareamento/data/historico_login_avulso_sqlite.repository.dart';
+import '../../features/pareamento/domain/services/adicionar_celular.service.dart';
 import '../../features/pareamento/domain/services/codec_pareamento.util.dart';
 import '../../features/pareamento/domain/services/login_celular.service.dart';
 import '../../features/pareamento/domain/services/pareamento_celular.service.dart';
@@ -52,6 +52,7 @@ class ComposicaoDev {
     required this.leitor,
     required this.novoPareamento,
     required this.novoLogin,
+    required this.novoAdicionar,
   });
 
   static Future<ComposicaoDev> montar() async {
@@ -73,6 +74,7 @@ class ComposicaoDev {
     final codec = CodecPareamento(Sha256Crypto(), await AssinaturaEd25519Sodium.criar());
     final relay = RelayPareamentoHttp(ClienteHttpDio(urlBase: Uri.parse(ConfiguracaoAmbiente.urlRelay)));
     final pareamentos = RepositorioPareamentosSqlite(banco);
+    final historicoAvulso = HistoricoLoginAvulsoSqlite(banco);
     const criptografia = HpkeNativoAdapter();
     // O QR traz o id lógico do relay (ex.: "relay-dev"), não o host.
     const relays = {'relay-dev'};
@@ -96,6 +98,16 @@ class ComposicaoDev {
         criptografia: criptografia,
         relay: relay,
         repositorio: pareamentos,
+        historico: historicoAvulso,
+        biometria: biometria,
+        relogio: relogio,
+        relaysPermitidos: relays,
+      ),
+      novoAdicionar: () => AdicionarCelular(
+        codec: codec,
+        criptografia: criptografia,
+        relay: relay,
+        repositorio: pareamentos,
         biometria: biometria,
         relogio: relogio,
         relaysPermitidos: relays,
@@ -109,6 +121,7 @@ class ComposicaoDev {
   final LeitorQrDev leitor;
   final PareamentoCelular Function() novoPareamento;
   final LoginCelular Function() novoLogin;
+  final AdicionarCelular Function() novoAdicionar;
 
   static String _caminhoBanco() {
     // Sem path_provider: o diretório temporário do app fica ao lado de files/ (Android) e Library/ (iOS).
@@ -137,13 +150,11 @@ class ComposicaoDev {
           leitor: leitor,
           novoPareamento: novoPareamento,
           novoLogin: novoLogin,
+          novoAdicionar: novoAdicionar,
           credenciais: repositorio,
+          salvar: SalvarCredencialUseCase(repositorio, RelogioSistema(), FonteAleatoriaSegura()),
         )..iniciar(),
         child: PareamentoDevPage(leitor: leitor),
-      ),
-      const RotaLeitorQr(): (_) => BlocProvider(
-        create: (_) => LeitorQrCubit(leitor)..iniciar(),
-        child: LeitorQrDevPage(leitor: leitor),
       ),
     };
   }

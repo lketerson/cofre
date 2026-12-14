@@ -39,13 +39,14 @@ Use **só dados fictícios**: nada de senha ou conta real em nenhum passo.
 | # | Passo | Esperado |
 |---|-------|----------|
 | C1 | Abra `https://the-internet.herokuapp.com/login` no Chrome | Formulário de usuário e senha vazio |
-| C2 | Abra o popup → **Entrar nesta página** | Aparece um QR e "Leia o QR no app do Cofre para autorizar." |
+| C2 | Abra o popup pelo ícone | O QR aparece sozinho (ADR-031) com "Leia o QR no app do Cofre para autorizar." |
 | C3 | No app, **Parear / login** → leia o QR | Mostra "Login em https://the-internet.herokuapp.com" e os campos pedidos |
-| C4 | **Confirmar com biometria** | Pede biometria; após confirmar, o popup mostra "Preenchido." e os campos da página ficam preenchidos |
+| C4 | **Confirmar com biometria** | Pede biometria; após confirmar, a página é preenchida e enviada sozinha ("You logged into a secure area!") e o popup mostra "Pronto, você entrou" |
+| C4b | Em Configurações, desligue **Entrar sozinho depois de preencher** e repita C2–C4 | Preenche sem enviar; o popup mostra "Login preenchido" e pede para enviar na página |
 | C5 | Com duas credenciais para a mesma origem, repita C2–C3 | O app mostra a lista de contas; o botão só habilita depois de escolher uma |
 | C6 (negativo) | Repita C2–C3 e toque em **Recusar** | Nada é preenchido; o popup avisa a falha |
 | C7 (negativo) | Repita C2 numa página de outra origem sem credencial | O app diz que nenhuma credencial serve para a origem; nada é preenchido |
-| C8 (negativo) | Gere o QR (C2) e espere mais de 10 minutos antes de ler | O app recusa o QR expirado |
+| C8 (negativo) | Gere o QR (C2) e espere mais de 2 minutos (TTL da sessão) antes de ler | O app recusa o QR expirado |
 
 ## D. Câmera lendo QR (issue #12)
 
@@ -68,6 +69,39 @@ passo manual possível. Quando a tela entrar, o teste será:
 | E3 | Concluir | As credenciais fictícias aparecem no destino, iguais às da origem; a origem não perde nada |
 | E4 (negativo) | Interromper no meio (fechar o app de destino) | O destino não fica com cofre parcial (importação transacional) |
 | E5 | Medir o tempo da transferência de 100 credenciais fictícias | Registrar para o benchmark do gate F3 |
+
+## F. Login avulso, sem parear (ADR-030, issue #42)
+
+Use um perfil do Chrome **sem** pareamento (ou desfaça o pareamento) e uma credencial fictícia para
+`https://the-internet.herokuapp.com`.
+
+| # | Passo | Esperado |
+|---|-------|----------|
+| F1 | Abra `https://the-internet.herokuapp.com/login` e o popup | Aparece **Entrar sem parear** (também aparece num computador pareado) |
+| F2 | Clique em **Entrar sem parear** | QR com "Login avulso: só preenche, e nada fica salvo neste computador." |
+| F3 | No app, **Ler QR** e leia o QR | O app não segue no fluxo normal: oferece **Login avulso** |
+| F4 | Toque em **Login avulso** | Tela reforçada: "computador não pareado", o site, a conta e o usuário; sem código |
+| F5 | **Confirmar com biometria** | Pede biometria; a página é preenchida e **não** é enviada, mesmo com o envio automático ligado |
+| F6 | Feche e abra o popup; repita F2 sem ler e confira o armazenamento da extensão (DevTools → Application) | Nada do login avulso ficou salvo |
+| F7 | Leia o mesmo QR de F2 de novo | Recusado (uso único) |
+| F8 (negativo) | Repita F2–F4 e toque em **Recusar** | O popup mostra "Pedido recusado" na hora |
+| F9 (negativo) | Leia no app um QR qualquer que não seja do Cofre | "Este QR-Code não é do Cofre." e a câmera fecha |
+| F10 | Exporte um backup e importe em outro aparelho (quando a tela existir) | O histórico (site e data) dos logins avulsos vem junto |
+
+## G. Adicionar ao cofre pelo navegador (ADR-032, issue #46)
+
+Use só dados fictícios (ex.: usuário `teste@exemplo.com`, senha gerada pelo app).
+
+| # | Passo | Esperado |
+|---|-------|----------|
+| G1 | Com a extensão pareada (B), abra `https://the-internet.herokuapp.com/login` e o popup | Botão **Adicionar ao cofre** abaixo de "Entrar com o celular" |
+| G2 | Toque em **Adicionar ao cofre** | O popup mostra o QR |
+| G3 | Leia o QR no app | Tela "Nova credencial" com o site travado ("Veio do navegador. Não dá para editar.") |
+| G4 | Preencha Nome e Usuário, toque em **Gerar senha** e salve com a biometria | O app salva; o popup mostra "Salvo no cofre" |
+| G5 | Repita G2–G3 no mesmo site | O app avisa que já existe 1 conta para o site e que esta será outra |
+| G6 | Confira o armazenamento da extensão (DevTools → Application) | Nenhum usuário ou senha salvo no computador |
+| G7 (negativo) | Gere o QR (G2) e espere mais de 2 minutos antes de ler | O app recusa o QR expirado |
+| G8 (negativo) | Leia o QR de G2 e toque em **Cancelar** sem salvar | Nada é gravado; a sessão expira no popup |
 
 ## O que reportar
 

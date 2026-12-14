@@ -1,22 +1,31 @@
 import {
+  assinarAddRequest,
   assinarLoginRequest,
   codificarBase64Url,
   codigoPareamento,
   decodificarBase64Url,
+  infoAdicionar,
   infoLogin,
+  infoLoginAvulso,
   infoPareamento,
+  lerAddResponse,
   lerLoginResponse,
   lerPairingResponse,
+  montarAddRequest,
+  montarLoginAvulsoRequest,
   montarLoginRequest,
   montarPairingRequest,
+  normalizarOrigem,
+  qrAdicionar,
   qrLogin,
+  qrLoginAvulso,
   qrPareamento,
   sha256,
   type ServicoCriptografiaInterface,
 } from "@cofre/protocol";
-import { alvoContinuaValido, type AlvoAba, type PortaAbaInterface } from "./alvo";
+import { alvoContinuaValido, type AlvoAba, type PortaAbaInterface, type ResultadoPreenchimento } from "./alvo";
 import type { ArmazemInterface } from "./armazem.interface";
-import { gravarPareamento, lerPareamento, obterIdentidade } from "./identidade.service";
+import { gravarPareamento, lerEnvioAutomatico, lerPareamento, obterIdentidade } from "./identidade.service";
 import type { RelayInterface } from "./relay.interface";
 
 export type CausaSessao =
@@ -28,6 +37,8 @@ export type CausaSessao =
   | "ja_reivindicada"
   | "envelope"
   | "alvo"
+  | "aba"
+  | "origem"
   | "preenchimento";
 
 export class ErroSessao extends Error {
@@ -38,6 +49,13 @@ export class ErroSessao extends Error {
 }
 
 export const PRAZO_SESSAO_MS = 120_000; // igual ao TTL do relay
+/** Login em duas etapas (#49, ADR-033): quanto tempo a senha espera a próxima tela, e de quanto em quanto olha. */
+export const PRAZO_SEGUNDA_ETAPA_MS = 60_000;
+export const INTERVALO_SEGUNDA_ETAPA_MS = 500;
+
+/** `pronto`: preencheu tudo. `senha`: preencheu o usuário; a senha entra na próxima tela da mesma origem. */
+export type EtapaLogin = "pronto" | "senha";
+export type ResultadoLogin = { etapa: EtapaLogin; enviou: boolean };
 
 export interface DependenciasSessao {
   relay: RelayInterface;
@@ -47,6 +65,7 @@ export interface DependenciasSessao {
   relayId: string;
   agora?: () => number;
   aleatorio?: (n: number) => Uint8Array;
+  esperar?: (ms: number) => Promise<void>;
 }
 
 /**
@@ -61,19 +80,29 @@ interface Pendente {
   expiraEm: number;
   aguardando: boolean;
   desinscrever?: () => void;
+  /** Rejeita quem espera o envelope; sem isso, uma sessão cancelada só soltaria a espera no prazo. */
+  abortar?: () => void;
   alvo?: AlvoAba;
   campos?: string[];
   pareado?: { deviceId: string };
+  /** Login avulso (ADR-030): sem assinatura, info próprio e nunca envia o formulário. */
+  avulso?: boolean;
+  /** Adicionar site (ADR-032): a origem que o celular tem de devolver. */
+  origemAdicionar?: string;
 }
 
 export class ServicoSessoes {
   private readonly pendentes = new Map<string, Pendente>();
   private readonly agora: () => number;
   private readonly aleatorio: (n: number) => Uint8Array;
+  private readonly esperar: (ms: number) => Promise<void>;
+  /** Segundas etapas em andamento, por aba: a função para a espera e solta a senha. */
+  private readonly segundasEtapas = new Map<number, () => void>();
 
   constructor(private readonly d: DependenciasSessao) {
     this.agora = d.agora ?? Date.now;
     this.aleatorio = d.aleatorio ?? ((n) => crypto.getRandomValues(new Uint8Array(n)));
+    this.esperar = d.esperar ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
   }
 
   private token = () => codificarBase64Url(this.aleatorio(32));
@@ -154,6 +183,7 @@ export class ServicoSessoes {
   async iniciarLogin(alvo: AlvoAba, campos: string[]): Promise<{ sessionId: string; qr: string }> {
     const pareamento = await lerPareamento(this.d.armazem);
     if (!pareamento) throw new ErroSessao("nao_pareado");
+    await this.liberarAba(alvo);
     const identidade = await obterIdentidade(this.d.armazem);
     const par = await this.d.cripto.gerarParChaves();
     const sessionId = codificarBase64Url(this.aleatorio(16));
@@ -185,16 +215,118 @@ export class ServicoSessoes {
     return { sessionId, qr: qrLogin(request, assinatura) };
   }
 
-  /** Resolve depois de preencher; qualquer falha (origem, replay, aba trocada) rejeita e nada é escrito. */
-  async aguardarLogin(sessionId: string): Promise<void> {
+  /**
+   * Login avulso (ADR-030): sem pareamento e sem assinatura. Não lê nem grava nada no armazém (nem a identidade):
+   * a chave efêmera e o request vivem só em `pendentes` e somem no `encerrar`.
+   */
+  async iniciarLoginAvulso(alvo: AlvoAba, campos: string[]): Promise<{ sessionId: string; qr: string }> {
+    await this.liberarAba(alvo);
+    const par = await this.d.cripto.gerarParChaves();
+    const sessionId = codificarBase64Url(this.aleatorio(16));
+    const readerToken = this.token();
+    const writerToken = this.token();
+    const expiraEm = this.agora() + PRAZO_SESSAO_MS;
+    const request = montarLoginAvulsoRequest({
+      sessionId,
+      relayId: this.d.relayId,
+      extensionPublicKey: codificarBase64Url(par.chavePublica),
+      writerToken,
+      origin: alvo.origin,
+      requestedFields: campos,
+      expiresAt: expiraEm,
+    });
+    await this.abrirSessao(sessionId, readerToken, writerToken);
+    this.pendentes.set(sessionId, {
+      sessionId,
+      readerToken,
+      privada: par.chavePrivada,
+      hash: await sha256(request),
+      expiraEm,
+      aguardando: false,
+      alvo,
+      campos,
+      avulso: true,
+    });
+    return { sessionId, qr: qrLoginAvulso(request) };
+  }
+
+  /** Um login novo na aba substitui a senha que esperava e cancela o pedido anterior (popup reaberto, ADR-031). */
+  private async liberarAba(alvo: AlvoAba) {
+    this.segundasEtapas.get(alvo.tabId)?.();
+    const anteriores = [...this.pendentes.values()].filter((q) => q.alvo?.tabId === alvo.tabId);
+    await Promise.all(anteriores.map((q) => this.cancelar(q.sessionId)));
+  }
+
+  /**
+   * Resolve depois de preencher; qualquer falha (origem, replay, aba trocada) rejeita e nada é escrito.
+   * `enviou` diz se o formulário foi enviado ou a primeira etapa avançada (ADR-031/033); quando não, o usuário envia.
+   */
+  async aguardarLogin(sessionId: string): Promise<ResultadoLogin> {
     const p = this.obter(sessionId);
     const { alvo, campos } = p;
     if (!alvo || !campos) throw new ErroSessao("sessao_perdida");
-    const texto = await this.esperarEnvelope(p, infoLogin(sessionId, alvo.origin, p.hash));
+    const info = (p.avulso ? infoLoginAvulso : infoLogin)(sessionId, alvo.origin, p.hash);
+    const texto = await this.esperarEnvelope(p, info);
     try {
       const r = lerLoginResponse(texto, { sessionId, hash: p.hash, origin: alvo.origin, requestedFields: campos });
       if (!(await alvoContinuaValido(this.d.porta, alvo))) throw new ErroSessao("alvo");
-      if (!(await this.d.porta.preencher(alvo, r.fields))) throw new ErroSessao("preenchimento");
+      // ADR-030 item 7: no avulso só preenche, mesmo com o envio automático ligado
+      const enviar = !p.avulso && (await lerEnvioAutomatico(this.d.armazem));
+      // tenta tudo de uma vez; se a tela só tem o usuário, preenche, avança e a senha espera a próxima tela
+      const feito = await this.d.porta.preencher(alvo, r.fields, enviar);
+      if (feito.etapa === "completo") return { etapa: "pronto", enviou: feito.enviou };
+      if (feito.etapa !== "so_usuario") throw new ErroSessao("preenchimento");
+      if (r.fields.password === undefined) return { etapa: "pronto", enviou: feito.enviou };
+      this.aguardarSenha(alvo, r.fields.password, enviar);
+      return { etapa: "senha", enviou: feito.enviou };
+    } finally {
+      this.encerrar(p);
+    }
+  }
+
+  /** Adicionar site (ADR-032): só pareado e só https. O celular salva e devolve `{status:"salvo"}`, sem segredo. */
+  async iniciarAdicionar(origemAba: string): Promise<{ sessionId: string; qr: string; origem: string }> {
+    const pareamento = await lerPareamento(this.d.armazem);
+    if (!pareamento) throw new ErroSessao("nao_pareado");
+    const origem = normalizarOrigem(origemAba);
+    if (!origem) throw new ErroSessao("origem");
+    const identidade = await obterIdentidade(this.d.armazem);
+    const par = await this.d.cripto.gerarParChaves();
+    const sessionId = codificarBase64Url(this.aleatorio(16));
+    const readerToken = this.token();
+    const writerToken = this.token();
+    const expiraEm = this.agora() + PRAZO_SESSAO_MS;
+    const request = montarAddRequest({
+      sessionId,
+      relayId: this.d.relayId,
+      extensionPublicKey: codificarBase64Url(par.chavePublica),
+      writerToken,
+      origin: origem,
+      expiresAt: expiraEm,
+      deviceId: pareamento.deviceId,
+    });
+    const assinatura = await assinarAddRequest(identidade.privada, request);
+    await this.abrirSessao(sessionId, readerToken, writerToken);
+    this.pendentes.set(sessionId, {
+      sessionId,
+      readerToken,
+      privada: par.chavePrivada,
+      hash: await sha256(request),
+      expiraEm,
+      aguardando: false,
+      origemAdicionar: origem,
+    });
+    return { sessionId, qr: qrAdicionar(request, assinatura), origem };
+  }
+
+  /** Resolve quando o celular confirmou que salvou; a resposta é reivindicada uma vez só. */
+  async aguardarAdicionar(sessionId: string): Promise<void> {
+    const p = this.obter(sessionId);
+    const origem = p.origemAdicionar;
+    if (!origem) throw new ErroSessao("sessao_perdida");
+    const texto = await this.esperarEnvelope(p, infoAdicionar(sessionId, origem, p.hash));
+    try {
+      lerAddResponse(texto, { sessionId, hash: p.hash, origin: origem });
     } finally {
       this.encerrar(p);
     }
@@ -204,12 +336,48 @@ export class ServicoSessoes {
     const p = this.pendentes.get(sessionId);
     if (!p) return;
     await this.d.relay.cancelar(p.sessionId, p.readerToken).catch(() => undefined);
+    p.abortar?.();
     this.encerrar(p);
   }
 
   /** Chamado no `onSuspend` do worker: cancela o que der; o resto expira no relay em até 2 min. */
   async cancelarTodas(): Promise<void> {
+    [...this.segundasEtapas.values()].forEach((parar) => parar());
     await Promise.all([...this.pendentes.keys()].map((id) => this.cancelar(id)));
+  }
+
+  /**
+   * Segunda etapa (ADR-033): a senha fica só nesta closure, nunca em storage, e só entra no frame principal da
+   * mesma aba e da mesma origem; o documento pode ser outro (o site navegou depois do "Continuar"). Para ao
+   * preencher, ao sair da origem, no prazo, num login novo na aba ou no `cancelarTodas`.
+   */
+  private aguardarSenha(alvo: AlvoAba, senhaRecebida: string, enviar: boolean) {
+    let senha: string | undefined = senhaRecebida;
+    const parar = () => {
+      senha = undefined;
+      if (this.segundasEtapas.get(alvo.tabId) === parar) this.segundasEtapas.delete(alvo.tabId);
+    };
+    this.segundasEtapas.set(alvo.tabId, parar);
+    const limite = this.agora() + PRAZO_SEGUNDA_ETAPA_MS;
+    void (async () => {
+      try {
+        while (this.agora() < limite) {
+          await this.esperar(INTERVALO_SEGUNDA_ETAPA_MS);
+          if (senha === undefined) return;
+          // null ou erro: página carregando, ou já sem acesso (outra origem); tenta até o prazo
+          const atual = await this.d.porta.situacaoAtual(alvo).catch(() => null);
+          if (!atual) continue;
+          if (atual.tabId !== alvo.tabId || atual.frameId !== 0) return;
+          if (normalizarOrigem(atual.origin) !== alvo.origin) return;
+          const r = await this.d.porta
+            .preencher({ ...alvo, documentId: atual.documentId }, { password: senha }, enviar)
+            .catch((): ResultadoPreenchimento => ({ etapa: "nada", enviou: false }));
+          if (r.etapa === "completo") return;
+        }
+      } finally {
+        parar();
+      }
+    })();
   }
 
   private obter(sessionId: string): Pendente {
@@ -234,6 +402,7 @@ export class ServicoSessoes {
       const falhar = (causa: CausaSessao) => {
         if (fim) return;
         fim = true;
+        p.abortar = undefined;
         if (causa !== "ja_reivindicada") void this.d.relay.cancelar(p.sessionId, p.readerToken).catch(() => undefined);
         this.encerrar(p);
         reject(new ErroSessao(causa));
@@ -253,12 +422,14 @@ export class ServicoSessoes {
           );
           if (fim) return;
           fim = true;
+          p.abortar = undefined;
           p.desinscrever?.();
           resolve(texto);
         } catch {
           falhar("envelope");
         }
       };
+      p.abortar = () => falhar("cancelada");
       p.desinscrever = this.d.relay.observar(p.sessionId, p.readerToken, (status) => {
         if (fim) return;
         if (status === "authorized") {

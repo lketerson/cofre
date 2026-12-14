@@ -1,12 +1,16 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/design_system/cofre.theme.dart';
+import '../../../../core/design_system/componentes.widget.dart';
+import '../../../../core/design_system/icones.theme.dart';
+import '../../../../core/design_system/orbe.widget.dart';
 import '../../../../core/errors/app.failure.dart';
 import '../../../../core/navigation/app.router.interface.dart';
 import '../../../../core/state/base.state.dart';
 import '../controllers/desbloqueio.cubit.dart';
 
-/// Tela provisória de dev (ADR-029): só um botão que pede a biometria.
+/// Prancheta "Desbloqueio" (#23): orbe, título e o botão que pede a biometria.
 class DesbloqueioPage extends StatelessWidget {
   const DesbloqueioPage({super.key, required this.roteador});
 
@@ -22,24 +26,42 @@ class DesbloqueioPage extends StatelessWidget {
         final carregando = estado is EstadoCarregando<bool>;
         return Scaffold(
           appBar: AppBar(title: const Text('Cofre (dev)')),
-          body: Center(
+          body: SingleChildScrollView(
             child: Column(
-              mainAxisSize: MainAxisSize.min,
               children: [
-                const Text('Cofre bloqueado'),
-                const SizedBox(height: 16),
-                FilledButton(
-                  key: const Key('botao-desbloquear'),
-                  onPressed: carregando ? null : () => context.read<DesbloqueioCubit>().desbloquear(),
-                  child: Text(carregando ? 'Aguardando…' : 'Desbloquear'),
+                EstadoCentral(
+                  topo: Orbe(
+                    tamanho: TamanhoOrbe.grande,
+                    variante: carregando ? VarianteOrbe.trabalhando : VarianteOrbe.parado,
+                    rotulo: carregando ? 'Aguardando a biometria' : null,
+                  ),
+                  titulo: 'Cofre bloqueado',
+                  texto: 'Use a biometria do celular para abrir as suas credenciais.',
                 ),
                 if (estado case EstadoErro<bool>(:final falha))
                   Padding(
-                    padding: const EdgeInsets.only(top: 16),
-                    child: Text(_mensagem(falha), key: const Key('erro-desbloqueio')),
+                    padding: EdgeInsets.symmetric(horizontal: context.medidas.margem),
+                    child: AvisoBanner(
+                      key: const Key('erro-desbloqueio'),
+                      icone: IconesCofre.warningCircle,
+                      tom: TomCofre.critico,
+                      titulo: _mensagem(falha),
+                      texto: 'Tente de novo.',
+                    ),
                   ),
               ],
             ),
+          ),
+          bottomNavigationBar: RodapeAcoes(
+            children: [
+              FilledButton.icon(
+                key: const Key('botao-desbloquear'),
+                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+                onPressed: carregando ? null : () => context.read<DesbloqueioCubit>().desbloquear(),
+                icon: const Icon(IconesCofre.fingerprint),
+                label: Text(carregando ? 'Aguardando…' : 'Desbloquear'),
+              ),
+            ],
           ),
         );
       },

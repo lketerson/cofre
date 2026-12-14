@@ -35,6 +35,12 @@ Identificadores próprios em PT-BR, sem acentos: classes PascalCase, métodos e 
 
 Filtros IDE: `*.usecase.dart`, `*.interface.dart`, `*.http.dart`, `*.cubit.dart`, `*.repository.interface.dart`. Para Dart, o sufixo `_test.dart` é exceção necessária à descoberta de testes. A convenção de pontos é deliberada; configurar somente a regra file_names do linter se necessário, sem desativar outras análises. Verificar ferramentas de geração de código antes de adotar; preservar nomes gerados. Pastas estruturais técnicas (core, features, domain, data, presentation) podem permanecer em inglês; nomes das features em PT-BR. Commits conventional commits com descrição em PT-BR.
 
+## Tema e estilo no app Flutter
+- Dois temas completos, claro e escuro, em `lib/core/design_system/cofre.theme.dart` (`TemaCofre.claro()` / `TemaCofre.escuro()`); o app segue o modo do sistema. Os valores espelham `packages/design-system/tokens.css`; mudou um token, muda nos dois lugares.
+- O tema carrega os estilos dos componentes: `textTheme` (textos), `inputDecorationTheme` (campos), `filledButtonTheme`, `outlinedButtonTheme`, `textButtonTheme` e `elevatedButtonTheme` (botões), `cardTheme`, `dialogTheme`, `bottomSheetTheme` e `listTileTheme` (contêineres), além de `appBarTheme`, `snackBarTheme`, `radioTheme` e `progressIndicatorTheme`.
+- Telas acessam estilo só pelo `BuildContext`: `context.cores` (`CoresCofre`), `context.medidas` (`MedidasCofre`: espaçamentos e raios), `context.textos` (`TextTheme`) e `context.decoracaoCartao` / `context.decoracaoRebaixada` (contêineres). Para botão, campo e texto, usar o widget Material sem `style:` local; variação nova entra no tema, não na tela.
+- Proibido fora de `lib/core/design_system/`: `Color(0x...)`, `Colors.*`, `EdgeInsets`/`SizedBox`/`BorderRadius.circular` com número literal, `fontSize`, `letterSpacing` e `fontFamily`. O gate `test/architecture/arquitetura_test.dart` falha o CI nesses casos. Exceção: dimensão própria de um componente (ex.: altura do preview da câmera), escrita fora do padrão do gate e comentada.
+
 ## Catálogo de utilitários
 - NormalizadorOrigem: parser URL padrão, HTTPS, host IDNA ASCII, porta efetiva, rejeita userinfo; compara origem exata; não usa contains/endsWith. Testar Unicode, porta, subdomínio e redirect.
 - CodecBase64Url: codificação canônica, rejeita entradas inválidas e limita tamanho.

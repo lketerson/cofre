@@ -16,11 +16,17 @@ class ArmazenamentoSeguroFlutter implements ArmazenamentoSeguroInterface {
             iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock_this_device),
           );
 
-  /// Perfil da chave do banco (ADR-024): no Android o Keystore exige biometria a cada acesso; no iOS a
+  /// Perfil da chave do banco (ADR-024): no Android o Keystore exige biometria a cada acesso
+  /// (`requireBiometricsPerOperation`: sem ele o plugin guarda o cipher após a primeira leitura do processo
+  /// e os desbloqueios seguintes não pediriam biometria); no iOS a
   /// chave só existe com o aparelho desbloqueado e nunca migra para outro aparelho nem para backup.
   ArmazenamentoSeguroFlutter.paraChaveBanco()
     : _armazenamento = const FlutterSecureStorage(
-        aOptions: AndroidOptions.biometric(enforceBiometrics: true),
+        aOptions: AndroidOptions.biometric(
+          enforceBiometrics: true,
+          requireBiometricsPerOperation: true,
+          biometricPromptTitle: 'Desbloquear o cofre',
+        ),
         // biometryCurrentSet: a chave só abre com a biometria cadastrada e é invalidada se o conjunto mudar
         // (cofre bloqueado, ADR-024). Sem biometria cadastrada a gravação falha: o app trata como bloqueado.
         iOptions: IOSOptions(
@@ -56,6 +62,15 @@ class ArmazenamentoSeguroFlutter implements ArmazenamentoSeguroInterface {
       await _armazenamento.delete(key: chave);
     } on Object {
       throw const ExcecaoArmazenamento(causaSegura: 'falha ao excluir');
+    }
+  }
+
+  @override
+  Future<bool> contem(String chave) async {
+    try {
+      return await _armazenamento.containsKey(key: chave);
+    } on Object {
+      throw const ExcecaoArmazenamento(causaSegura: 'falha ao consultar');
     }
   }
 }

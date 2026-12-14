@@ -13,7 +13,9 @@ import 'package:cofre/core/protocol/base64_url.util.dart';
 import 'package:cofre/core/protocol/relogio.util.dart';
 import 'package:cofre/features/pareamento/domain/entities/estado_pareamento.entity.dart';
 import 'package:cofre/features/pareamento/domain/entities/parceiro_pareado.entity.dart';
+import 'package:cofre/features/pareamento/domain/entities/registro_login_avulso.entity.dart';
 import 'package:cofre/features/pareamento/domain/services/codec_pareamento.util.dart';
+import 'package:cofre/features/pareamento/domain/services/historico_login_avulso.interface.dart';
 import 'package:cofre/features/pareamento/domain/services/login_celular.service.dart';
 import 'package:cofre/features/pareamento/domain/services/pareamento_celular.service.dart';
 import 'package:cofre/features/pareamento/domain/services/relay_pareamento.interface.dart';
@@ -87,6 +89,26 @@ final class _Relay implements RelayPareamentoInterface {
     token = tokenEscrita;
     if (recusa) throw const ExcecaoProtocolo(causaSegura: 'relay_recusou');
   }
+
+  final cancelados = <String>[];
+  bool falhaCancelar = false;
+
+  @override
+  Future<void> cancelar({required String idSessao, required String tokenEscrita}) async {
+    cancelados.add('$idSessao/$tokenEscrita');
+    if (falhaCancelar) throw const ExcecaoProtocolo(causaSegura: 'rede');
+  }
+}
+
+final class _Historico implements HistoricoLoginAvulsoInterface {
+  final registros = <RegistroLoginAvulso>[];
+  @override
+  Future<void> registrar(RegistroLoginAvulso r) async => registros.add(r);
+  @override
+  Future<List<RegistroLoginAvulso>> listar() async => List.of(registros);
+  @override
+  Future<void> importar(List<RegistroLoginAvulso> rs) async =>
+      registros.addAll(rs.where((r) => !registros.contains(r)));
 }
 
 final class _Repo implements RepositorioPareamentosInterface {
@@ -113,6 +135,7 @@ void main() {
   final ent = v['entrada']! as Map<String, Object?>;
   final par = v['pareamento']! as Map<String, Object?>;
   final log = v['login']! as Map<String, Object?>;
+  final avu = v['loginAvulso']! as Map<String, Object?>;
   final relays = {ent['relayId']! as String};
   final idDispositivoB64 = CodecBase64Url.codificar(_deHex(ent['deviceId']! as String));
   final chaveIdentidadeB64 = CodecBase64Url.codificar(_deHex((v['identidade']! as Map)['chavePublica']! as String));
@@ -249,6 +272,59 @@ void main() {
     recusa('login: sem assinatura', () => (log['qr']! as String).split('.')[0], 'formato', login: true);
     recusa('login: expirado', () => log['qr']! as String, 'expirado', agora: 1800000240000, login: true);
     recusa('login: relay fora da allowlist', () => log['qr']! as String, 'relay', rel: {'outro'}, login: true);
+
+    test('avulso: hash, info e resposta batem com os vetores', () {
+      final lido = codec.lerPedidoLoginAvulso(avu['qr']! as String, tAgoraPar, relays);
+      expect(lido.pedido.avulso, isTrue);
+      expect(_hex(lido.hash), avu['requestHash']);
+      expect(_hex(codec.infoLoginAvulso(lido.pedido.idSessao, lido.pedido.origem, lido.hash)), avu['info']);
+      final r = codec.montarRespostaLogin(
+        idSessao: lido.pedido.idSessao,
+        hash: lido.hash,
+        origem: lido.pedido.origem,
+        campos: (ent['camposRespondidos']! as Map).cast<String, String>(),
+      );
+      expect(utf8.decode(r), avu['response']);
+      expect(CodecPareamento.tipoDoQr(avu['qr']! as String), 'login_avulso_request');
+    });
+
+    void recusaAvulso(String descricao, String Function() qr, String causa, {int agora = tAgoraPar, Set<String>? rel}) {
+      test(descricao, () {
+        expect(
+          () => codec.lerPedidoLoginAvulso(qr(), agora, rel ?? relays),
+          throwsA(isA<ExcecaoProtocolo>().having((x) => x.causaSegura, 'causa', causa)),
+        );
+      });
+    }
+
+    recusaAvulso('avulso: QR assinado é recusado', () => log['qr']! as String, 'formato');
+    recusaAvulso(
+      'avulso: login assinado sem a assinatura é recusado',
+      () => (log['qr']! as String).split('.')[0],
+      'tipo',
+    );
+    recusaAvulso(
+      'avulso: deviceId extra é recusado',
+      () => b64(edita(avu['request']! as String, '"relayId"', '"deviceId":"AAAA","relayId"')),
+      'campos',
+    );
+    recusaAvulso('avulso: expirado', () => avu['qr']! as String, 'expirado', agora: 1800000120000);
+    recusaAvulso('avulso: relay fora da allowlist', () => avu['qr']! as String, 'relay', rel: {'outro'});
+    recusaAvulso(
+      'avulso: origin não canônica',
+      () => b64(edita(avu['request']! as String, 'https://exemplo.test', 'https://Exemplo.test')),
+      'origem',
+    );
+    recusa('login assinado: QR avulso é recusado', () => avu['qr']! as String, 'formato', login: true);
+    test('avulso com assinatura anexada: o leitor assinado não o aceita como login', () {
+      final c = CodecPareamento(Sha256Crypto(), _AssinaturaQualquer());
+      expect(
+        () => c.lerPedidoLogin('${avu['qr']}.${(log['qr']! as String).split('.')[1]}', tAgoraPar, relays, {
+          idDispositivoB64: chaveIdentidadeB64,
+        }),
+        throwsA(isA<ExcecaoProtocolo>()),
+      );
+    });
   });
 
   group('serviço de pareamento', () {
@@ -334,6 +410,7 @@ void main() {
     late _Relay relay;
     late _Repo repo;
     late _Bio bio;
+    late _Historico historico;
     late _Relogio relogio;
     late LoginCelular s;
     final campos = (ent['camposRespondidos']! as Map).cast<String, String>();
@@ -351,11 +428,13 @@ void main() {
         );
       bio = _Bio(true);
       relogio = _Relogio(tAgoraPar);
+      historico = _Historico();
       s = LoginCelular(
         codec: codec,
         criptografia: hpke,
         relay: relay,
         repositorio: repo,
+        historico: historico,
         biometria: bio,
         relogio: relogio,
         relaysPermitidos: relays,
@@ -412,6 +491,46 @@ void main() {
       await expectLater(s.responder(campos), throwsA(isA<ExcecaoProtocolo>()));
       expect(bio.chamadas, 0);
       expect(relay.chamadas, 0);
+    });
+
+    test('recusar cancela a sessão no relay (melhor esforço, erro ignorado)', () async {
+      relay.falhaCancelar = true;
+      await s.iniciar(log['qr']! as String);
+      s.recusar();
+      await Future<void>.delayed(Duration.zero);
+      expect(relay.cancelados, ['${ent['sessionIdLogin']}/${ent['writerTokenLogin']}']);
+      expect((s.estado as LoginEncerrado).motivo, MotivoLoginEncerrado.recusado);
+      expect(relay.chamadas, 0);
+    });
+
+    test('avulso: info avulso, biometria, autoriza e grava só site e data no histórico', () async {
+      s.iniciarAvulso(avu['qr']! as String);
+      final e = s.estado as AguardandoConfirmacaoLogin;
+      expect(e.avulso, isTrue);
+      expect(await s.responder(campos), isTrue);
+      expect(bio.chamadas, 1);
+      expect(_hex(hpke.info!), avu['info']);
+      expect(utf8.decode(hpke.claro!), avu['response']);
+      expect(relay.token, ent['writerTokenAvulso']);
+      expect(historico.registros, [RegistroLoginAvulso(origem: 'https://exemplo.test', emUtc: relogio.agora)]);
+      // Uso único.
+      await expectLater(s.responder(campos), throwsA(isA<ExcecaoProtocolo>()));
+      expect(() => s.iniciarAvulso(avu['qr']! as String), throwsA(isA<ExcecaoProtocolo>()));
+    });
+
+    test('avulso: biometria negada não envia nem registra', () async {
+      bio.ok = false;
+      s.iniciarAvulso(avu['qr']! as String);
+      expect(await s.responder(campos), isFalse);
+      expect(relay.chamadas, 0);
+      expect(historico.registros, isEmpty);
+    });
+
+    test('avulso: relay recusa não registra no histórico', () async {
+      relay.recusa = true;
+      s.iniciarAvulso(avu['qr']! as String);
+      await expectLater(s.responder(campos), throwsA(isA<ExcecaoProtocolo>()));
+      expect(historico.registros, isEmpty);
     });
   });
 }

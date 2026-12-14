@@ -316,6 +316,30 @@ describe("HTTP actions", () => {
     expect((await post(t, "/login/sessions/authorize", { sessionId: ID, writerToken: ESCRITA })).status).toBe(400);
   });
 
+  test("#44.2: o celular recusa (escritor) e o leitor vê cancelled", async () => {
+    const { t } = await novaSessao();
+    const errado = await post(t, "/login/sessions/cancel", { sessionId: ID, token: LEITURA, papel: "escritor" });
+    expect(errado.status).toBe(404);
+    expect(await errado.json()).toEqual({ codigo: "sessao_invalida" });
+    const r = await post(t, "/login/sessions/cancel", { sessionId: ID, token: ESCRITA, papel: "escritor" });
+    expect(r.status).toBe(200);
+    expect(r.headers.get("Cache-Control")).toBe("no-store");
+    expect(await consultar(t, LEITURA, "reader")).toMatchObject({ status: "cancelled" });
+    const repetido = await post(t, "/login/sessions/cancel", { sessionId: ID, token: LEITURA, papel: "leitor" });
+    expect(repetido.status).toBe(409);
+    expect(await repetido.json()).toEqual({ codigo: "estado_invalido", status: "cancelled" });
+  });
+
+  test("cancelar: leitor também cancela; papel fora de escritor/leitor é 400", async () => {
+    const { t } = await novaSessao();
+    expect((await post(t, "/login/sessions/cancel", { sessionId: ID, token: ESCRITA, papel: "writer" })).status).toBe(
+      400,
+    );
+    expect((await post(t, "/login/sessions/cancel", { sessionId: ID, token: LEITURA, papel: "leitor" })).status).toBe(
+      200,
+    );
+  });
+
   test("GET não é aceito nas rotas de login (token fora de URL)", async () => {
     const { t } = await novaSessao();
     const r = await t.fetch(`/login/sessions/status?sessionId=${ID}&token=${ESCRITA}`, { method: "GET" });

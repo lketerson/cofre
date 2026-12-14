@@ -56,6 +56,26 @@ void main() {
     expect(violacoes((caminho, i) => caminho.startsWith('lib/core/') && i.contains('features/')), isEmpty);
   });
 
+  // Cor, espaçamento e tipografia só pelo tema (context.cores / medidas / textos); valores fixos ficam no design_system.
+  test('telas não fixam cor, espaçamento nem tipografia', () {
+    final proibidos = [
+      RegExp(r'\bColor\(0x'),
+      RegExp(r'\bColors\.'),
+      RegExp(r'\bEdgeInsets\.\w+\(\s*\d'),
+      RegExp(r'\bEdgeInsets\.\w+\([^)]*:\s*\d'),
+      RegExp(r'\bSizedBox\((height|width):\s*\d'),
+      RegExp(r'\b(fontSize|letterSpacing|fontFamily):'),
+      RegExp(r'\bBorderRadius\.circular\(\s*\d'),
+    ];
+    final fora = [
+      for (final f in Directory('lib').listSync(recursive: true).whereType<File>())
+        if (f.path.endsWith('.dart') && !f.path.replaceAll(r'\', '/').startsWith('lib/core/design_system/'))
+          for (final (n, linha) in f.readAsLinesSync().indexed)
+            if (proibidos.any((r) => r.hasMatch(linha))) '${f.path}:${n + 1}: ${linha.trim()}',
+    ];
+    expect(fora, isEmpty);
+  });
+
   test('arquivos seguem nome.tipo.dart', () {
     final nome = RegExp(r'^[a-z0-9_]+(\.[a-z0-9_]+)+\.dart$');
     final fora = [

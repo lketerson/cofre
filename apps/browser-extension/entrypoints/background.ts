@@ -1,7 +1,7 @@
 import { ServicoCriptografia } from "@cofre/protocol";
 import { ArmazemIndexedDb } from "../lib/armazem.indexeddb";
-import { lerPareamento, revogarPareamento } from "../lib/identidade.service";
-import type { Pedido, Resposta } from "../lib/mensagens";
+import { gravarEnvioAutomatico, lerEnvioAutomatico, lerPareamento, revogarPareamento } from "../lib/identidade.service";
+import type { Estado, Pedido, Resposta } from "../lib/mensagens";
 import { PortaChrome } from "../lib/porta.chrome";
 import { RelayConvex } from "../lib/relay.convex";
 import { ErroSessao, ServicoSessoes } from "../lib/sessao.service";
@@ -26,8 +26,12 @@ export default defineBackground(() => {
 
   async function tratar(p: Pedido): Promise<unknown> {
     switch (p.tipo) {
-      case "estado":
-        return { pareado: (await lerPareamento(armazem)) !== undefined };
+      case "estado": {
+        const pareado = (await lerPareamento(armazem)) !== undefined;
+        // página sem permissão (chrome://, loja) só não tem formulário
+        const formulario = p.tabId !== undefined && (await porta.temFormulario(p.tabId).catch(() => false));
+        return { pareado, formulario, envioAutomatico: await lerEnvioAutomatico(armazem) } satisfies Estado;
+      }
       case "parear":
         return obter().iniciarPareamento();
       case "aguardarPareamento":
@@ -35,17 +39,41 @@ export default defineBackground(() => {
       case "confirmarPareamento":
         return obter().confirmarPareamento(p.sessionId);
       case "login": {
-        const alvo = await porta.capturar(p.tabId);
+        const alvo = await capturar(p.tabId);
         if (!alvo) throw new ErroSessao("alvo");
         return obter().iniciarLogin(alvo, p.campos);
       }
+      case "loginAvulso": {
+        const alvo = await capturar(p.tabId);
+        if (!alvo) throw new ErroSessao("alvo");
+        return obter().iniciarLoginAvulso(alvo, p.campos);
+      }
       case "aguardarLogin":
         return obter().aguardarLogin(p.sessionId);
+      case "adicionar": {
+        // só a origem da aba importa aqui: nada é escrito na página
+        const alvo = await capturar(p.tabId);
+        if (!alvo) throw new ErroSessao("aba");
+        return obter().iniciarAdicionar(alvo.origin);
+      }
+      case "aguardarAdicionar":
+        return obter().aguardarAdicionar(p.sessionId);
       case "cancelar":
         return obter().cancelar(p.sessionId);
       case "desparear":
         await servico?.cancelarTodas();
         return revogarPareamento(armazem);
+      case "envioAutomatico":
+        return gravarEnvioAutomatico(armazem, p.ligado);
+    }
+  }
+
+  /** Sem a permissão da aba (activeTab caiu ao navegar, página do navegador) o executeScript lança: vira "aba" (#50). */
+  async function capturar(tabId: number) {
+    try {
+      return await porta.capturar(tabId);
+    } catch {
+      throw new ErroSessao("aba");
     }
   }
 
@@ -54,7 +82,12 @@ export default defineBackground(() => {
     if (remetente.id !== browser.runtime.id || remetente.tab) return false;
     tratar(p).then(
       (dados) => sendResponse({ ok: true, dados } satisfies Resposta),
-      (e) => sendResponse({ ok: false, erro: e instanceof ErroSessao ? e.causa : "falha" } satisfies Resposta),
+      (e) => {
+        if (e instanceof ErroSessao) return sendResponse({ ok: false, erro: e.causa } satisfies Resposta);
+        // só o nome do erro: a mensagem pode trazer dados (#45)
+        console.warn("cofre: falha inesperada", e instanceof Error ? e.name : typeof e);
+        sendResponse({ ok: false, erro: "falha" } satisfies Resposta);
+      },
     );
     return true; // resposta assíncrona
   });
