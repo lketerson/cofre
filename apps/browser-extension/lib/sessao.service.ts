@@ -85,7 +85,7 @@ interface Pendente {
   alvo?: AlvoAba;
   campos?: string[];
   pareado?: { deviceId: string };
-  /** Login avulso (ADR-030): sem assinatura, info próprio e nunca envia o formulário. */
+  /** Login avulso (ADR-030): sem assinatura, info próprio; avança o e-mail, mas nunca envia a senha. */
   avulso?: boolean;
   /** Adicionar site (ADR-032): a origem que o celular tem de devolver. */
   origemAdicionar?: string;
@@ -270,12 +270,14 @@ export class ServicoSessoes {
     try {
       const r = lerLoginResponse(texto, { sessionId, hash: p.hash, origin: alvo.origin, requestedFields: campos });
       if (!(await alvoContinuaValido(this.d.porta, alvo))) throw new ErroSessao("alvo");
-      // ADR-030 item 7: no avulso só preenche, mesmo com o envio automático ligado
+      // ADR-030 item 7: no avulso não envia a senha, mesmo com o envio automático ligado
       const enviar = !p.avulso && (await lerEnvioAutomatico(this.d.armazem));
       // tenta tudo de uma vez; se a tela só tem o usuário, preenche, avança e a senha espera a próxima tela
-      const feito = await this.d.porta.preencher(alvo, r.fields, enviar);
+      let feito = await this.d.porta.preencher(alvo, r.fields, enviar);
       if (feito.etapa === "completo") return { etapa: "pronto", enviou: feito.enviou };
       if (feito.etapa !== "so_usuario") throw new ErroSessao("preenchimento");
+      // avulso em duas etapas: o "Continuar" do e-mail avança sozinho; só o envio da senha fica com o usuário
+      if (p.avulso) feito = await this.d.porta.preencher(alvo, { username: r.fields.username! }, true);
       if (r.fields.password === undefined) return { etapa: "pronto", enviou: feito.enviou };
       this.aguardarSenha(alvo, r.fields.password, enviar);
       return { etapa: "senha", enviou: feito.enviou };

@@ -79,6 +79,15 @@ test("recusa dentro de iframe, mesmo com a origem igual", async ({ page }) => {
   await expect(frame.locator("#fs")).toHaveValue("");
 });
 
+test("limpa o que já estava nos campos antes de escrever", async ({ page }) => {
+  await abrir(page);
+  await page.fill("#u", "resto@antigo.test");
+  await page.fill("#s", "lixo");
+  expect(await rodar(page, ORIGEM, false)).toEqual({ etapa: "completo", enviou: false });
+  await expect(page.locator("#u")).toHaveValue(CAMPOS.username);
+  await expect(page.locator("#s")).toHaveValue(CAMPOS.password);
+});
+
 test("duas etapas: tela só de e-mail recebe o usuário e a próxima só a senha", async ({ page }) => {
   await abrir(page, SO_EMAIL);
   expect(await rodar(page, ORIGEM, false)).toEqual({ etapa: "so_usuario", enviou: false });

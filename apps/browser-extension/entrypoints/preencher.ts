@@ -21,8 +21,12 @@ function preencher(origem: string, campos: Record<string, string>, enviar: boole
   const deTexto = (e: HTMLInputElement) => ["text", "email", "tel", ""].includes(e.type);
   const escrever = (e: HTMLInputElement | undefined, valor: string | undefined) => {
     if (!e || valor === undefined) return false;
-    // setter nativo + eventos para frameworks que observam o input
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(e, valor);
+    // setter nativo + eventos para frameworks que observam o input; limpa antes, para o framework ver o campo vazio
+    // e o valor final ser só o nosso (sem resto de autocompletar ou do que já estava escrito)
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+    setter.call(e, "");
+    e.dispatchEvent(new Event("input", { bubbles: true }));
+    setter.call(e, valor);
     e.dispatchEvent(new Event("input", { bubbles: true }));
     e.dispatchEvent(new Event("change", { bubbles: true }));
     return true;
