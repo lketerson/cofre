@@ -60,7 +60,10 @@ function preencher(origem: string, campos: Record<string, string>, enviar: boole
     : undefined;
   const origemDe = (url: string) => {
     try {
-      return new URL(url, location.href).origin;
+      const u = new URL(url, location.href);
+      // React 19 põe `action="javascript:throw ..."` em form com action-função: não há envio nativo, quem envia é o JS
+      // da própria página (ADR-031). `data:` e o resto continuam caindo em "null".
+      return u.protocol === "javascript:" ? location.origin : u.origin;
     } catch {
       return "null";
     }
